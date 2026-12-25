@@ -58,7 +58,7 @@ export default function TopBar({
         <button
           type="button"
           onClick={onOpenNewTopic}
-          className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-transparent border border-[#2d3338] hover:border-[#d99b3e] hover:bg-[#1e2225]/50 text-xs font-medium text-[#f2efe6] transition-colors cursor-pointer"
+          className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md bg-transparent hover:bg-[#1e2225]/70 text-xs font-medium text-[#f2efe6] hover:text-[#e5ad54] transition-colors cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5 text-[#d99b3e]" />
           <span>New Topic</span>
@@ -73,7 +73,7 @@ export default function TopBar({
             value={language}
             disabled={translating}
             onChange={(e) => onChangeLanguage(e.target.value as LanguageCode)}
-            className="appearance-none h-8 pl-2.5 pr-7 rounded-md bg-transparent border border-[#2d3338] hover:border-[#4b535b] text-xs text-[#e3e7ea] whitespace-nowrap shrink-0 focus:outline-none focus:border-[#d99b3e] cursor-pointer disabled:opacity-60"
+            className="appearance-none h-8 pl-2 pr-6 rounded-md bg-transparent hover:bg-[#1e2225]/70 text-xs text-[#cfd5da] hover:text-[#f2efe6] whitespace-nowrap shrink-0 focus:outline-none cursor-pointer disabled:opacity-60 transition-colors"
           >
             {(Object.keys(VOICE_PROFILES) as LanguageCode[]).map((code) => (
               <option key={code} value={code} className="bg-[#181c1f]">
@@ -81,7 +81,7 @@ export default function TopBar({
               </option>
             ))}
           </select>
-          <ChevronDown className="pointer-events-none w-3.5 h-3.5 text-[#8e959b] absolute right-2" />
+          <ChevronDown className="pointer-events-none w-3.5 h-3.5 text-[#7c848b] absolute right-1.5" />
           {translating && (
             <Loader2 className="w-3.5 h-3.5 animate-spin text-[#d99b3e] ml-1.5 shrink-0" />
           )}
@@ -95,7 +95,7 @@ export default function TopBar({
             id="slatelab-level"
             value={level}
             onChange={(e) => onChangeLevel(e.target.value as LessonLevel)}
-            className="appearance-none h-8 pl-2.5 pr-7 rounded-md bg-transparent border border-[#2d3338] hover:border-[#4b535b] text-xs text-[#e3e7ea] whitespace-nowrap shrink-0 focus:outline-none focus:border-[#d99b3e] cursor-pointer"
+            className="appearance-none h-8 pl-2 pr-6 rounded-md bg-transparent hover:bg-[#1e2225]/70 text-xs text-[#cfd5da] hover:text-[#f2efe6] whitespace-nowrap shrink-0 focus:outline-none cursor-pointer transition-colors"
           >
             {LEVELS.map((l) => (
               <option key={l.id} value={l.id} className="bg-[#181c1f]">
@@ -103,7 +103,7 @@ export default function TopBar({
               </option>
             ))}
           </select>
-          <ChevronDown className="pointer-events-none w-3.5 h-3.5 text-[#8e959b] absolute right-2" />
+          <ChevronDown className="pointer-events-none w-3.5 h-3.5 text-[#7c848b] absolute right-1.5" />
         </div>
 
         {levelDiffers && (
@@ -123,10 +123,10 @@ export default function TopBar({
           onClick={onToggleMute}
           aria-label={muted ? "Unmute teacher voice" : "Mute teacher voice"}
           title={muted ? "Voice muted (Silent Office Mode)" : "Bulbul v4 Voice On"}
-          className={`h-8 w-8 rounded-md bg-transparent border flex items-center justify-center transition-colors cursor-pointer ${
+          className={`h-8 w-8 rounded-md bg-transparent hover:bg-[#1e2225]/70 flex items-center justify-center transition-colors cursor-pointer ${
             muted
-              ? "border-[#2d3338] text-[#7c848b] hover:text-[#cfd5da]"
-              : "border-[#2d3338] hover:border-[#d99b3e] text-[#e5ad54]"
+              ? "text-[#6c747b] hover:text-[#cfd5da]"
+              : "text-[#e5ad54]"
           }`}
         >
           {muted ? (
