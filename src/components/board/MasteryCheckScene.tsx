@@ -157,15 +157,13 @@ export default function MasteryCheckScene({
                 }`}
               >
                 {result.understood
-                  ? result.masteryScore >= 3.2
-                    ? "Spot on — Mastered"
-                    : "Correct"
+                  ? "Spot on — Concept Mastered"
                   : result.masteryScore >= 1.5
                     ? "Almost there"
                     : "Not quite"}
               </span>
-              <span className="font-mono-tech text-[11px] text-[#7c848b]">
-                Prism · {result.masteryScore} / 4.0
+              <span className="font-mono-tech text-[10px] uppercase tracking-wider text-[#7c848b]">
+                Sarvam Prism
               </span>
             </div>
             <p className="text-sm text-[#cfd5da] leading-relaxed">

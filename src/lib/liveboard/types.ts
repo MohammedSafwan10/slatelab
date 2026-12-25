@@ -1,0 +1,108 @@
+import { z } from "zod";
+
+export const KINDS = ["box", "circle", "note", "formula", "array", "bars", "axes", "triangle", "verdict"] as const;
+export const ICONS = [
+  "phone", "laptop", "router", "server", "cloud", "database", "globe", "user", "lock", "key", "mail", "package",
+  "sun", "leaf", "droplet", "flame", "wind", "atom", "zap", "cpu", "bank", "coins", "book", "brain", "heart", "factory", "car", "plane",
+] as const;
+export type IconName = (typeof ICONS)[number];
+export type Kind = (typeof KINDS)[number];
+
+const num = z.coerce.number().finite();
+const short = z.coerce.string().max(120);
+
+/** Properties that `add` and `set` share. Unknown keys are dropped by zod. */
+const props = {
+  label: short.optional(),
+  sub: short.optional(),
+  icon: z.enum(ICONS).optional().catch(undefined),
+  latex: z.string().max(200).optional(),
+  values: z.array(z.union([z.number().finite(), z.string().max(12)])).max(12).optional(),
+  labels: z.array(z.coerce.string().max(16)).max(12).optional(),
+  highlight: z.array(num).max(12).optional(),
+  dim: z.array(num).max(12).optional(),
+  pointers: z.record(num).optional(),
+  fn: z.string().max(80).optional(),
+  xMin: num.optional(),
+  xMax: num.optional(),
+  x: num.optional(),
+  h: num.optional(),
+  tangent: z.boolean().optional(),
+  a: num.optional(),
+  b: num.optional(),
+  squares: z.boolean().optional(),
+};
+
+const id = z.coerce.string().min(1).max(24);
+const ids = z.array(id).max(12);
+
+const PlaceSchema = z.union([
+  z.enum(["center", "left", "right", "top", "bottom"]),
+  z.object({ rightOf: id }),
+  z.object({ leftOf: id }),
+  z.object({ above: id }),
+  z.object({ below: id }),
+]);
+export type Place = z.infer<typeof PlaceSchema>;
+
+export const OpSchema = z.discriminatedUnion("op", [
+  z.object({ op: z.literal("add"), id, kind: z.enum(KINDS), at: PlaceSchema.optional().catch(undefined), ...props }),
+  z.object({ op: z.literal("set"), id, ...props }),
+  z.object({ op: z.literal("link"), from: id, to: id, label: short.optional(), flow: z.boolean().optional() }),
+  z.object({ op: z.literal("mark"), ids }),
+  z.object({ op: z.literal("focus"), ids }),
+  z.object({ op: z.literal("remove"), ids }),
+  z.object({ op: z.literal("search"), id, target: num }),
+  z.object({
+    op: z.literal("grow"),
+    id,
+    principal: num.pipe(z.number().positive().max(1e9)),
+    rate: num.pipe(z.number().positive().max(100)),
+    years: num,
+  }),
+]);
+export type Op = z.infer<typeof OpSchema>;
+
+export interface Step {
+  say: string;
+  ops: Op[];
+  chapter?: string;
+}
+
+/** Keeps every valid op and counts the rest, so one bad op never kills a step. */
+export function parseStep(raw: unknown): { step: Step; dropped: number } | null {
+  const r = raw as { say?: unknown; ops?: unknown };
+  if (!r || typeof r.say !== "string" || !r.say.trim()) return null;
+  const list = Array.isArray(r.ops) ? r.ops : [];
+  const ops: Op[] = [];
+  for (const item of list) {
+    const clean =
+      item && typeof item === "object"
+        ? Object.fromEntries(Object.entries(item).filter(([, v]) => v !== null))
+        : item;
+    // The model often writes {"op":"add","kind":"grow"} for the grow and search commands.
+    const c = clean as { op?: unknown; kind?: unknown } | null;
+    if (c && c.op === "add" && (c.kind === "grow" || c.kind === "search")) c.op = c.kind;
+    // Bars that are all the same height compare nothing; show them as a row of items instead.
+    const bars = clean as { op?: unknown; kind?: unknown; values?: unknown; labels?: unknown } | null;
+    if (
+      bars && bars.op === "add" && bars.kind === "bars" && Array.isArray(bars.values) && Array.isArray(bars.labels) &&
+      bars.values.length > 1 && bars.values[0] !== 0 && bars.values.every((v) => v === (bars.values as unknown[])[0])
+    ) {
+      bars.kind = "array";
+      bars.values = bars.labels;
+      delete bars.labels;
+    }
+    const parsed = OpSchema.safeParse(clean);
+    if (parsed.success) ops.push(parsed.data);
+  }
+  const chapter = (raw as { chapter?: unknown }).chapter;
+  return {
+    step: {
+      say: r.say.trim().slice(0, 500),
+      ops,
+      ...(typeof chapter === "string" && chapter.trim() ? { chapter: chapter.trim().slice(0, 40) } : {}),
+    },
+    dropped: list.length - ops.length,
+  };
+}

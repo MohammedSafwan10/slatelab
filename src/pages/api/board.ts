@@ -1,0 +1,104 @@
+import type { APIRoute } from "astro";
+import { z } from "zod";
+import { getSarvamClient } from "@/lib/sarvam/client";
+import { normalizeSarvamError } from "@/lib/sarvam/errors";
+import { checkGlobalBudget, checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
+import { LanguageCodeSchema, LevelSchema, type LanguageCode } from "@/lib/schemas/lesson";
+import { buildBoardPrompt } from "@/lib/liveboard/prompt";
+import { createStepExtractor } from "@/lib/liveboard/stepStream";
+import { parseStep } from "@/lib/liveboard/types";
+import { createFacts } from "@/lib/liveboard/facts";
+import { VOICE_PROFILES } from "@/lib/sarvam/voices";
+
+/** Code-written narration is English; translate it for the other voices. */
+async function localise(say: string, language: LanguageCode): Promise<string> {
+  if (language === "en-IN") return say;
+  try {
+    const res = await getSarvamClient().text.translate({
+      input: say,
+      source_language_code: "en-IN",
+      target_language_code: VOICE_PROFILES[language].ttsLanguageCode as never,
+      model: "mayura:v1",
+      mode: (language === "enhi" ? "code-mixed" : "modern-colloquial") as never,
+    });
+    return res.translated_text?.trim() || say;
+  } catch {
+    return say;
+  }
+}
+
+const RequestSchema = z.object({
+  topic: z.string().trim().min(2).max(200),
+  language: LanguageCodeSchema,
+  level: LevelSchema,
+});
+
+export const POST: APIRoute = async ({ request }) => {
+  const limit = checkRateLimit(`board:${getClientIp(request)}`, 12, 60_000);
+  if (!limit.allowed) {
+    return Response.json({ error: "Too many lessons. Please wait a moment." }, { status: 429 });
+  }
+  const parsed = RequestSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return Response.json({ error: "Invalid lesson request." }, { status: 400 });
+  if (!checkGlobalBudget("board", 150).allowed) {
+    return Response.json({ error: "Hourly capacity reached." }, { status: 429 });
+  }
+
+  const { topic, language, level } = parsed.data;
+  const started = Date.now();
+  let cancelled = false;
+
+  const body = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const encoder = new TextEncoder();
+      const send = (msg: object) => {
+        if (!cancelled) controller.enqueue(encoder.encode(`${JSON.stringify(msg)}\n`));
+      };
+      try {
+        const stream = (await getSarvamClient().chat.completionsV2({
+          model: "deepseekv4.1-flash-1017-interactive" as never,
+          messages: [
+            { role: "system", content: buildBoardPrompt(language, level) },
+            { role: "user", content: `Teach: ${topic}` },
+          ],
+          temperature: 0.4,
+          max_tokens: 4096,
+          reasoning_effort: "none" as never,
+          response_format: { type: "json_object" } as never,
+          stream: true,
+        })) as unknown as AsyncIterable<{ choices?: Array<{ delta?: { content?: string } }> }>;
+
+        const extract = createStepExtractor();
+        const expand = createFacts();
+        let count = 0;
+        for await (const chunk of stream) {
+          if (cancelled) break;
+          const text = chunk.choices?.[0]?.delta?.content;
+          if (!text) continue;
+          for (const raw of extract(text)) {
+            const result = parseStep(raw);
+            if (!result) continue;
+            let dropped = result.dropped;
+            for (const { step, computed } of expand(result.step)) {
+              if (computed) step.say = await localise(step.say, language);
+              count++;
+              send({ type: "step", step, dropped, ms: Date.now() - started });
+              dropped = 0;
+            }
+          }
+        }
+        send(count ? { type: "done", ms: Date.now() - started } : { type: "error", error: "The model drew nothing." });
+      } catch (err) {
+        send({ type: "error", error: normalizeSarvamError(err).message });
+      }
+      if (!cancelled) controller.close();
+    },
+    cancel() {
+      cancelled = true;
+    },
+  });
+
+  return new Response(body, {
+    headers: { "Content-Type": "application/x-ndjson", "Cache-Control": "no-store" },
+  });
+};

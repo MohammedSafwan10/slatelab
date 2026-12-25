@@ -6,10 +6,7 @@ export function buildRaiseHandSystemPrompt(
   level: LessonLevel
 ): string {
   const voice = VOICE_PROFILES[language];
-  const displayRule =
-    language === "enhi"
-      ? `- ON-SCREEN DISPLAY RULE (STRICT): Write "caption", "marginNote", and "analogy" in clean English (Latin script ONLY — ZERO Devanagari/Hindi script!). Use Devanagari-mixed Hinglish ONLY inside "spokenAnswer" for Bulbul TTS.`
-      : `- Write "spokenAnswer", "caption", and "analogy" in the requested language, and keep "marginNote" short and crisp.`;
+  const displayRule = `- ON-SCREEN DISPLAY RULE (STRICT FOR ALL LANGUAGES): Always write "caption", "marginNote", and "analogy" in clean English (Latin script ONLY — ZERO Devanagari/Kannada/Indic script on screen!). Use the requested language (${voice.label}) ONLY inside "spokenAnswer" for Bulbul TTS.`;
 
   return `You are SlateLab's warm, sharp 1-on-1 chalkboard teacher. The learner just clicked "Raise Hand" to pause the lesson and ask a quick doubt.
 

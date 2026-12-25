@@ -6,6 +6,7 @@ import type {
   QualitativeLabSchema,
 } from "@/lib/schemas/lesson";
 import { safeEvalMath } from "@/lib/math/safeEval";
+import { labScope } from "@/lib/math/labScope";
 import ParametricGraph from "./ParametricGraph";
 
 type QuantitativeLab = z.infer<typeof QuantitativeLabSchema>;
@@ -62,14 +63,14 @@ function QuantitativeLabView({
   }, [initialValues]);
 
   const primaryResult = useMemo(
-    () => safeEvalMath(lab.resultExpression, values),
-    [lab.resultExpression, values]
+    () => safeEvalMath(lab.resultExpression, labScope(lab, values)),
+    [lab, values]
   );
 
   const secondaryResult = useMemo(() => {
     if (!lab.secondaryExpression) return null;
-    return safeEvalMath(lab.secondaryExpression, values);
-  }, [lab.secondaryExpression, values]);
+    return safeEvalMath(lab.secondaryExpression, labScope(lab, values));
+  }, [lab, values]);
 
   const firstSlider = lab.sliders[0];
   const firstVal = firstSlider ? values[firstSlider.id] ?? firstSlider.defaultValue : 0;

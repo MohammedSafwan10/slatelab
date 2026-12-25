@@ -1,225 +1,58 @@
 import type { APIRoute } from "astro";
 import { getSarvamClient } from "@/lib/sarvam/client";
 import { normalizeSarvamError } from "@/lib/sarvam/errors";
-import {
-  checkGlobalBudget,
-  checkRateLimit,
-  getClientIp,
-} from "@/lib/security/rateLimit";
-import {
-  SceneGenerateRequestSchema,
-  SceneSchema,
-  type Scene,
-} from "@/lib/schemas/lesson";
-import {
-  buildSceneSystemPrompt,
-  buildSceneUserPrompt,
-} from "@/lib/prompts/lessonDirector";
+import { checkGlobalBudget, checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
+import { SceneRequestSchema, SceneSchema, type SceneType } from "@/lib/schemas/lesson";
+import { buildScenePrompt } from "@/lib/prompts/labAndCheck";
 
-const sceneCache = new Map<string, Scene>();
-const MAX_SCENE_CACHE = 300;
+const LABELS: Record<SceneType, { id: string; indexLabel: string; shortTitle: string; title: string }> = {
+  interactive_lab: { id: "lab", indexLabel: "L", shortTitle: "Try it", title: "Try it yourself" },
+  mastery_check: { id: "check", indexLabel: "Q", shortTitle: "Check", title: "Check your understanding" },
+};
 
-function stripNulls(val: unknown): unknown {
-  if (Array.isArray(val)) return val.map(stripNulls);
-  if (val && typeof val === "object") {
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
-      if (v !== null && v !== undefined) {
-        out[k] = stripNulls(v);
-      }
-    }
-    return out;
-  }
-  return val;
-}
+const stripNulls = (value: unknown): unknown =>
+  Array.isArray(value)
+    ? value.map(stripNulls)
+    : value && typeof value === "object"
+      ? Object.fromEntries(Object.entries(value).filter(([, v]) => v !== null).map(([k, v]) => [k, stripNulls(v)]))
+      : value;
 
-function extractJsonObject(raw: string): unknown {
-  const cleaned = raw
-    .trim()
-    .replace(/^```(?:json)?\s*/i, "")
-    .replace(/\s*```$/i, "")
-    .trim();
-  const start = cleaned.indexOf("{");
-  const end = cleaned.lastIndexOf("}");
-  if (start === -1 || end === -1 || end <= start) {
-    throw new Error("Scene response did not contain a valid JSON object.");
-  }
-  const slice = cleaned.slice(start, end + 1);
-  try {
-    return JSON.parse(slice);
-  } catch {
-    const repaired = slice.replace(/,\s*([}\]])/g, "$1");
-    return JSON.parse(repaired);
-  }
-}
-
+/** The lab and quiz that follow a board lesson. */
 export const POST: APIRoute = async ({ request }) => {
-  const ip = getClientIp(request);
-  const limit = checkRateLimit(`scene:${ip}`, 50, 60_000);
-  if (!limit.allowed) {
-    return Response.json(
-      { error: "Too many scene requests. Please wait a moment." },
-      { status: 429, headers: { "Retry-After": String(limit.retryAfterSec) } }
-    );
-  }
+  const limit = checkRateLimit(`scene:${getClientIp(request)}`, 30, 60_000);
+  if (!limit.allowed) return Response.json({ error: "Too many requests. Please wait a moment." }, { status: 429 });
+  const parsed = SceneRequestSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success) return Response.json({ error: "Invalid scene request." }, { status: 400 });
+  if (!checkGlobalBudget("scene", 600).allowed) return Response.json({ error: "Hourly capacity reached." }, { status: 429 });
 
-  const contentLength = Number(request.headers.get("content-length") ?? "0");
-  if (contentLength > 6_000_000) {
-    return Response.json({ error: "Payload too large." }, { status: 413 });
-  }
-
-  let body: unknown;
+  const { topic, language, level, type, taught } = parsed.data;
   try {
-    body = await request.json();
-  } catch {
-    return Response.json({ error: "Invalid JSON payload." }, { status: 400 });
-  }
-
-  const parsed = SceneGenerateRequestSchema.safeParse(body);
-  if (!parsed.success) {
-    return Response.json(
-      { error: "Invalid scene request.", details: parsed.error.flatten() },
-      { status: 400 }
-    );
-  }
-
-  const {
-    topic,
-    language,
-    level,
-    scenePlan,
-    allSceneTitles,
-    skipCache,
-    imageBase64,
-  } = parsed.data;
-
-  const cacheKey =
-    !imageBase64 && !skipCache
-      ? `${topic.toLowerCase().replace(/\s+/g, " ")}|${language}|${level}|${scenePlan.id}|${scenePlan.type}|${scenePlan.title}|${scenePlan.visualBrief.slice(0, 80)}`
-      : null;
-
-  if (cacheKey) {
-    const cached = sceneCache.get(cacheKey);
-    if (cached) {
-      return Response.json({
-        scene: cached,
-        model: "deepseekv4.1-flash-1017-interactive",
-        cached: true,
-      });
-    }
-  }
-
-  const globalLimit = checkGlobalBudget("scene", 600);
-  if (!globalLimit.allowed) {
-    return Response.json(
-      { error: "Hourly capacity reached. Please try again shortly." },
-      { status: 429, headers: { "Retry-After": String(globalLimit.retryAfterSec) } }
-    );
-  }
-
-  try {
-    const client = getSarvamClient();
-    const systemPrompt = buildSceneSystemPrompt(language, level, scenePlan);
-    const userText = buildSceneUserPrompt(
-      topic,
-      scenePlan,
-      allSceneTitles,
-      Boolean(imageBase64)
-    );
-
-    const userContent = imageBase64
-      ? [
-          { type: "text" as const, text: userText },
-          { type: "image_url" as const, image_url: { url: imageBase64 } },
-        ]
-      : userText;
-
-    let lastError = "Could not generate valid scene.";
     for (let attempt = 0; attempt < 2; attempt++) {
-      const t0 = Date.now();
-      const response = await client.chat.completionsV2({
+      const response = await getSarvamClient().chat.completionsV2({
         model: "deepseekv4.1-flash-1017-interactive" as never,
         messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userContent as never },
+          { role: "system", content: buildScenePrompt(type, language, level) },
+          { role: "user", content: `Topic: ${topic}\nThe lesson just taught: ${taught}` },
         ],
         temperature: attempt === 0 ? 0.3 : 0.12,
         max_tokens: 2800,
         reasoning_effort: "none" as never,
         response_format: { type: "json_object" } as never,
       });
-      console.log(
-        `[scene] ${scenePlan.indexLabel} (${scenePlan.type}) attempt=${attempt + 1} ${Date.now() - t0}ms`
-      );
-
-      const choice = response.choices?.[0];
-      if (choice?.finish_reason === "length" && !choice?.message?.content) {
-        lastError = "Scene generation ran long.";
-        continue;
-      }
-      const rawContent = choice?.message?.content ?? "";
-      if (!rawContent) {
-        lastError = "Scene generator returned empty content.";
-        continue;
-      }
-
+      let json: unknown;
       try {
-        const rawJson = stripNulls(extractJsonObject(rawContent));
-        const validated = SceneSchema.safeParse(rawJson);
-        if (validated.success) {
-          const d = validated.data;
-          if (d.type !== scenePlan.type) {
-            lastError = `Expected scene type ${scenePlan.type}, got ${d.type}.`;
-            continue;
-          }
-
-          if (d.type === "vector_board" && !d.board) {
-            lastError = "Vector board scene returned no board payload.";
-            continue;
-          } else if (d.type === "code_trace" && !d.codeTrace) {
-            lastError = "Code trace scene returned no codeTrace payload.";
-            continue;
-          } else if (d.type === "interactive_lab" && !d.lab) {
-            lastError = "Interactive lab returned no lab payload.";
-            continue;
-          } else if (d.type === "mastery_check") {
-            if (!d.check) {
-              lastError = "Mastery check returned no question payload.";
-              continue;
-            }
-            d.beats = d.beats.slice(0, 1);
-          }
-
-          if (cacheKey) {
-            if (sceneCache.size >= MAX_SCENE_CACHE) {
-              const oldest = sceneCache.keys().next().value;
-              if (oldest) sceneCache.delete(oldest);
-            }
-            sceneCache.set(cacheKey, d);
-          }
-          return Response.json({
-            scene: d,
-            model: "deepseekv4.1-flash-1017-interactive",
-            cached: false,
-          });
-        }
-        console.warn(
-          `[scene] Zod mismatch (${scenePlan.type}):`,
-          validated.error.issues.slice(0, 4)
-        );
-        lastError = "Generated scene did not match expected schema.";
-      } catch (parseErr) {
-        lastError =
-          parseErr instanceof Error ? parseErr.message : "Invalid JSON output.";
+        json = stripNulls(JSON.parse(response.choices?.[0]?.message?.content ?? ""));
+      } catch {
+        continue;
+      }
+      const scene = SceneSchema.safeParse({ ...(json as object), ...LABELS[type], type });
+      if (scene.success && (type === "interactive_lab" ? scene.data.lab : scene.data.check)) {
+        return Response.json({ scene: scene.data });
       }
     }
-
-    return Response.json({ error: lastError }, { status: 502 });
+    return Response.json({ error: "Could not build this screen." }, { status: 502 });
   } catch (err) {
     const normalized = normalizeSarvamError(err);
-    return Response.json(
-      { error: normalized.message, code: normalized.code },
-      { status: normalized.status }
-    );
+    return Response.json({ error: normalized.message, code: normalized.code }, { status: normalized.status });
   }
 };

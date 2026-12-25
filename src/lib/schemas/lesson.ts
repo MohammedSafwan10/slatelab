@@ -28,89 +28,6 @@ export const BeatSchema = z.object({
 
 export type Beat = z.infer<typeof BeatSchema>;
 
-/* ============================================================================
- * Engine 1: VectorBoardStage (Timed Semantic Vector Chalkboard)
- * Places crisp vector icons, equations, and curved arrows on a 5x3 studio grid
- * with sub-beat timing cues (at: 0..1) synced live to audio.currentTime!
- * ========================================================================== */
-
-export const BoardNodeSchema = z.object({
-  id: z.string().min(1),
-  /** Icon name from SlateLab's 65+ vector icon vocabulary (e.g. router, smartphone, sun, leaf, cpu, brain) */
-  icon: z.string().min(1).max(32).default("sparkles"),
-  label: z.string().min(1).max(36),
-  sublabel: z.string().max(64).optional(),
-  /** Optional short numeric badge (e.g. "2.4 GHz", "1000 Hz", "98%") */
-  badge: z.string().max(24).optional(),
-  /** Semantic 5x3 grid column (1=far-left .. 5=far-right) */
-  col: z.number().int().min(1).max(5),
-  /** Semantic 5x3 grid row (1=top, 2=middle, 3=bottom) */
-  row: z.number().int().min(1).max(3),
-  /** Which beat (0..4) introduces this node */
-  beatIndex: z.number().int().min(0).max(5).default(0),
-  /** Sub-beat fraction (0.0 .. 0.85) within beatIndex when this node draws in */
-  at: z.number().min(0).max(0.95).default(0),
-  /** Highlight this node in warm ochre */
-  accent: z.boolean().optional(),
-});
-
-export const BoardArrowSchema = z.object({
-  id: z.string().min(1),
-  from: z.string().min(1),
-  to: z.string().min(1),
-  label: z.string().max(28).optional(),
-  beatIndex: z.number().int().min(0).max(5).default(0),
-  /** Sub-beat fraction (0.0 .. 0.9) when this arrow shoots across */
-  at: z.number().min(0).max(0.95).default(0.35),
-  pulse: z.boolean().default(true),
-  dashed: z.boolean().optional(),
-});
-
-export const BoardCueSchema = z.object({
-  beatIndex: z.number().int().min(0).max(5),
-  /** Optional node ID to spotlight & gently focus during this beat */
-  focusNodeId: z.string().optional(),
-  /** Optional short chalk callout / equation appearing at top-right */
-  statValue: z.string().max(28).optional(),
-  statLabel: z.string().max(36).optional(),
-});
-
-export const VectorBoardPayloadSchema = z.object({
-  nodes: z.array(BoardNodeSchema).min(3).max(9),
-  arrows: z.array(BoardArrowSchema).min(2).max(10),
-  cues: z.array(BoardCueSchema).max(6).default([]),
-});
-
-/* ============================================================================
- * Engine 2: CodeTraceStage (Borderless Code Spotlight + Live Variable Rail)
- * ========================================================================== */
-
-export const TraceFrameSchema = z.object({
-  beatIndex: z.number().int().min(0).max(5),
-  activeLines: z.array(z.number().int().min(1)).min(1).max(4),
-  variables: z
-    .array(
-      z.object({
-        name: z.string().min(1).max(28),
-        value: z.string().min(1).max(60),
-        changed: z.boolean().optional(),
-      })
-    )
-    .min(1)
-    .max(6),
-  note: z.string().max(140),
-});
-
-export const CodeTracePayloadSchema = z.object({
-  filename: z.string().max(48).default("example.py"),
-  lines: z.array(z.string().max(110)).min(3).max(12),
-  frames: z.array(TraceFrameSchema).min(2).max(5),
-});
-
-/* ============================================================================
- * Engine 3: InteractiveLabPanel (Quantitative Sliders OR Qualitative What-If)
- * ========================================================================== */
-
 export const FormulaTermSchema = z.object({
   id: z.string().min(1),
   symbol: z.string().min(1).max(32),
@@ -148,7 +65,7 @@ export const QuantitativeLabSchema = z.object({
   secondaryExpression: z.string().max(220).optional(),
   highlightXSliderId: z.string().optional(),
   curveAnnotation: z.string().max(56).optional(),
-  sliders: z.array(LabSliderSchema).min(1).max(4),
+  sliders: z.array(LabSliderSchema).min(1).max(6),
 });
 
 export const WhatIfFactorSchema = z.object({
@@ -167,10 +84,6 @@ export const QualitativeLabSchema = z.object({
   factors: z.array(WhatIfFactorSchema).min(2).max(4),
 });
 
-/* ============================================================================
- * Engine 4: MasteryCheckScene (Sarvam Prism)
- * ========================================================================== */
-
 export const MasteryQuestionSchema = z.object({
   id: z.string().min(1),
   prompt: z.string().min(1).max(260),
@@ -179,19 +92,10 @@ export const MasteryQuestionSchema = z.object({
   hint: z.string().max(200).optional(),
 });
 
-/* ============================================================================
- * Unified Scene, Outline & Lesson Schemas
- * ========================================================================== */
-
-export const SceneTypeSchema = z.enum([
-  "vector_board",
-  "code_trace",
-  "interactive_lab",
-  "mastery_check",
-]);
-
+export const SceneTypeSchema = z.enum(["interactive_lab", "mastery_check"]);
 export type SceneType = z.infer<typeof SceneTypeSchema>;
 
+/** The two screens after a board lesson: the lab and the quiz. */
 export const SceneSchema = z.object({
   id: z.string().min(1),
   indexLabel: z.string().min(1).max(8),
@@ -199,74 +103,21 @@ export const SceneSchema = z.object({
   title: z.string().min(1).max(140),
   type: SceneTypeSchema,
   beats: z.array(BeatSchema).min(1).max(6),
-  board: VectorBoardPayloadSchema.optional(),
-  codeTrace: CodeTracePayloadSchema.optional(),
   lab: z.union([QuantitativeLabSchema, QualitativeLabSchema]).optional(),
   check: MasteryQuestionSchema.optional(),
 });
 
 export type Scene = z.infer<typeof SceneSchema>;
 
-export const OutlineSceneSchema = z.object({
-  id: z.string().min(1),
-  indexLabel: z.string().min(1).max(8),
-  shortTitle: z.string().min(1).max(36),
-  title: z.string().min(1).max(140),
-  type: SceneTypeSchema,
-  visualBrief: z.string().min(1).max(900),
-});
+/* API request schemas */
 
-export type OutlineScene = z.infer<typeof OutlineSceneSchema>;
-
-export const LessonOutlineSchema = z.object({
-  id: z.string().min(1),
-  topic: z.string().min(1).max(140),
-  subtitle: z.string().max(180).optional(),
-  language: LanguageCodeSchema,
-  level: LevelSchema,
-  scenes: z.array(OutlineSceneSchema).min(3).max(6),
-});
-
-export type LessonOutline = z.infer<typeof LessonOutlineSchema>;
-
-export const LessonSchema = z.object({
-  id: z.string().min(1),
-  topic: z.string().min(1).max(140),
-  subtitle: z.string().max(180).optional(),
-  language: LanguageCodeSchema,
-  level: LevelSchema,
-  scenes: z.array(SceneSchema).min(2).max(6),
-});
-
-export type Lesson = z.infer<typeof LessonSchema>;
-
-/* ============================================================================
- * API Request Schemas
- * ========================================================================== */
-
-export const LessonRequestSchema = z.object({
-  topic: z.string().trim().min(2).max(1000),
-  language: LanguageCodeSchema.default("enhi"),
-  level: LevelSchema.default("college"),
-  imageBase64: z
-    .string()
-    .max(5_500_000)
-    .regex(/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/)
-    .optional(),
-});
-
-export const SceneGenerateRequestSchema = z.object({
+export const SceneRequestSchema = z.object({
   topic: z.string().trim().min(2).max(300),
   language: LanguageCodeSchema.default("enhi"),
   level: LevelSchema.default("college"),
-  scenePlan: OutlineSceneSchema,
-  allSceneTitles: z.array(z.string().max(180)).max(8).default([]),
-  skipCache: z.boolean().optional(),
-  imageBase64: z
-    .string()
-    .max(5_500_000)
-    .regex(/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/)
-    .optional(),
+  type: SceneTypeSchema,
+  /** What the board lesson said, so the lab and quiz continue the same example. */
+  taught: z.string().max(2000).default(""),
 });
 
 export const TtsRequestSchema = z.object({

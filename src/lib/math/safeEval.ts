@@ -18,6 +18,8 @@ const ALLOWED_FUNCS: Record<string, (...args: number[]) => number> = {
   sqrt: (x) => Math.sqrt(Math.max(0, x)),
   abs: (x) => Math.abs(x),
   log: (x) => Math.log10(Math.max(1e-9, x)),
+  log10: (x) => Math.log10(Math.max(1e-9, x)),
+  log2: (x) => Math.log2(Math.max(1e-9, x)),
   ln: (x) => Math.log(Math.max(1e-9, x)),
   exp: (x) => Math.exp(Math.min(50, x)),
   pow: (a, b) => Math.pow(a, b),
@@ -116,8 +118,12 @@ class Parser {
 
   private parseTerm(): number {
     let left = this.parseUnary();
-    while (this.peek().type === "OP" && (this.peek().value === "*" || this.peek().value === "/")) {
-      const op = this.consume().value;
+    for (;;) {
+      const next = this.peek();
+      // "2x" and "3(x+1)" mean multiplication.
+      const implied = next.type === "NUMBER" || next.type === "IDENT" || next.type === "LPAREN";
+      if (!implied && !(next.type === "OP" && (next.value === "*" || next.value === "/"))) break;
+      const op = implied ? "*" : this.consume().value;
       const right = this.parseUnary();
       left = op === "*" ? left * right : right === 0 ? 0 : left / right;
     }
@@ -153,7 +159,8 @@ class Parser {
     if (tok.type === "IDENT") {
       this.consume();
       const name = tok.value;
-      if (this.peek().type === "LPAREN") {
+      // "x(x+1)" is x times a bracket, not a call to a function named x.
+      if (this.peek().type === "LPAREN" && !(name in this.vars && !(name in ALLOWED_FUNCS))) {
         this.consume();
         const args: number[] = [];
         if (this.peek().type !== "RPAREN") {

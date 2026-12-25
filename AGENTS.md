@@ -6,7 +6,7 @@ Any AI coding agent (Antigravity, Claude Code, Cursor, Codex, etc.) working in t
 
 ## 1. Visual Craft & Anti-Slop Mandate (NON-NEGOTIABLE)
 
-- **Reference Mockup:** Inspect [`docs/design/mockup-main-board.jpg`](docs/design/mockup-main-board.jpg) before touching any UI component.
+- **Reference:** [`docs/design/preview.png`](docs/design/preview.png) shows the current look.
 - **Tactile Matte Aesthetic:** Dieter Rams × Teenage Engineering × 3Blue1Brown.
   - Matte dark charcoal-slate board (`#171A1C`) with subtle procedural grain and overhead lighting falloff.
   - Recessed flat matte panels (`#1E2225`, `1px solid #2E3439`).
@@ -18,15 +18,23 @@ Any AI coding agent (Antigravity, Claude Code, Cursor, Codex, etc.) working in t
   - NO neon purple/cyan/pink AI gradients or glowing bloom halos.
   - NO sparkle (`✨`) icons or AI-marketing copy inside the UI.
   - NO generic ChatGPT-style scrolling chat sidebar or floating popups that cover the chalkboard/lab.
-  - NO hardcoded scene templates (`Intuition / Formula / Lab / Check`) — always use `/api/outline` + `/api/scene` with `MotionStageScene` (`<iframe sandbox="allow-scripts">`, never `allow-same-origin`) + `InteractiveLabPanel` + `MasteryCheckScene`.
-  - Always use `deepseekv4.1-flash-1017-interactive` with `reasoning_effort: "none"` and `response_format: { type: "json_object" }` for `/api/outline` and `/api/scene` (~6× faster than `reasoning_effort: "low"`).
-  - NO robotic unstyled SVG rectangles when drawing on the chalkboard — use `rough.js` + the `#chalk-filter` SVG turbulence filter so strokes look like real chalk on slate.
+  - NO fixed per-topic scene templates. A lesson is one live board driven by drawing commands (see section 2).
+- The model NEVER outputs coordinates, HTML or code. It names objects and relations; `src/lib/liveboard/scene.ts` places them.
+- Anything that can be calculated (algorithm steps, sums, graph points) is calculated by code, never trusted from the model.
+- Always use `deepseekv4.1-flash-1017-interactive` with `reasoning_effort: "none"` and `response_format: { type: "json_object" }` for `/api/board` and `/api/scene`.
+- Chalk strokes use `rough.js` plus an SVG turbulence filter.
 
 ---
 
 ## 2. Architecture & Modern Web Standards (Dec 2026)
 
 - **Framework:** Astro `7.5.3` (`output: 'server'`, `@astrojs/node`) + React 19 + TypeScript + Tailwind CSS v4.
+- **Live board engine:**
+  - `/api/board` streams one lesson as NDJSON steps (`say` + `ops`).
+  - `src/lib/liveboard/types.ts` validates ops, `facts.ts` computes search and interest steps, `scene.ts` does layout and camera.
+  - `src/components/liveboard/` draws the board and plays it in time with the voice.
+  - `/api/scene` builds the lab and the quiz after the lesson.
+- **New visual kind:** add it to `KINDS` (`types.ts`), give it a size (`scene.ts`), a renderer (`BoardCanvas.tsx`) and one line in the prompt (`prompt.ts`).
 - **Modern Web Guidance Policy:**
   - Always check `npx -y modern-web-guidance@latest search "<pattern>"` before building custom popovers, range sliders, view transitions, or sanitization logic.
   - **Browser Support:** Target Baseline Widely Available features; allow Newly Available features (like CSS Anchor Positioning / Popover API / View Transitions) with lightweight progressive enhancement (≤ 20 lines, zero extra polyfill bloat).

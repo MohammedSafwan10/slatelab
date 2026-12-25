@@ -24,7 +24,7 @@ export const VOICE_PROFILES: Record<LanguageCode, VoiceProfile> = {
     label: "Hinglish",
     nativeName: "हिं-Eng",
     ttsLanguageCode: "hi-IN",
-    speaker: "shubh_enhi_ads",
+    speaker: "shubh_enhi_companion",
     promptInstruction:
       "Conversational Hinglish: write Hindi words in Devanagari script and keep English technical/everyday terms in Latin script (e.g. 'ध्यान दो कि Year 10 के बाद curve तेजी से ऊपर जाता है'). Never write romanized Hindi.",
   },
@@ -32,7 +32,7 @@ export const VOICE_PROFILES: Record<LanguageCode, VoiceProfile> = {
     label: "English",
     nativeName: "English (IN)",
     ttsLanguageCode: "en-IN",
-    speaker: "simran_en_customer",
+    speaker: "aparna_en_edtech",
     promptInstruction:
       "Clear, warm, natural Indian English. Conversational teacher tone, concise spoken sentences.",
   },
@@ -40,7 +40,7 @@ export const VOICE_PROFILES: Record<LanguageCode, VoiceProfile> = {
     label: "Hindi",
     nativeName: "हिन्दी",
     ttsLanguageCode: "hi-IN",
-    speaker: "aparna_hi_customer",
+    speaker: "ritu_hi_edtech",
     promptInstruction:
       "Natural spoken Hindi in Devanagari script, keeping standard STEM/tech terms in English Latin where natural.",
   },
@@ -48,7 +48,7 @@ export const VOICE_PROFILES: Record<LanguageCode, VoiceProfile> = {
     label: "Malayalam",
     nativeName: "മലയാളം",
     ttsLanguageCode: "ml-IN",
-    speaker: "simran_en_customer",
+    speaker: "anagha_ml_companion",
     promptInstruction:
       "Natural spoken Malayalam in Malayalam script, keeping standard STEM/tech terms in English Latin where natural.",
   },
@@ -64,7 +64,7 @@ export const VOICE_PROFILES: Record<LanguageCode, VoiceProfile> = {
     label: "Telugu",
     nativeName: "తెలుగు",
     ttsLanguageCode: "te-IN",
-    speaker: "kavitha_te_conversation",
+    speaker: "kavitha_te_narration",
     promptInstruction:
       "Natural spoken Telugu in Telugu script, keeping standard STEM/tech terms in English Latin where natural.",
   },
@@ -72,7 +72,7 @@ export const VOICE_PROFILES: Record<LanguageCode, VoiceProfile> = {
     label: "Kannada",
     nativeName: "ಕನ್ನಡ",
     ttsLanguageCode: "kn-IN",
-    speaker: "chaitra_kn_conversation",
+    speaker: "chaitra_kn_narration",
     promptInstruction:
       "Natural spoken Kannada in Kannada script, keeping standard STEM/tech terms in English Latin where natural.",
   },
@@ -88,7 +88,7 @@ export const VOICE_PROFILES: Record<LanguageCode, VoiceProfile> = {
     label: "Marathi",
     nativeName: "मराठी",
     ttsLanguageCode: "mr-IN",
-    speaker: "ishita_mr_conversational",
+    speaker: "soham_mr_narration",
     promptInstruction:
       "Natural spoken Marathi in Devanagari script, keeping standard STEM/tech terms in English Latin where natural.",
   },
@@ -104,7 +104,7 @@ export const VOICE_PROFILES: Record<LanguageCode, VoiceProfile> = {
     label: "Punjabi",
     nativeName: "ਪੰਜਾਬੀ",
     ttsLanguageCode: "pa-IN",
-    speaker: "anand_pa_conversation",
+    speaker: "harpreet_pa_narration",
     promptInstruction:
       "Natural spoken Punjabi in Gurmukhi script, keeping standard STEM/tech terms in English Latin where natural.",
   },

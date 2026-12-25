@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import type { z } from "zod";
 import type { QuantitativeLabSchema } from "@/lib/schemas/lesson";
 import { safeEvalMath } from "@/lib/math/safeEval";
+import { xSlider } from "@/lib/math/labScope";
 import ChalkMath from "@/components/board/ChalkMath";
 
 type QuantitativeLab = z.infer<typeof QuantitativeLabSchema>;
@@ -88,17 +89,8 @@ export default function ParametricGraph({
       )
       .join(" ");
 
-    // Pick the highlight slider cleanly: if LLM pointed to a tiny-scale slider (e.g. lr=0.1 on x=[0..100]), auto-match the X-axis slider!
     const xSpan = Math.max(1e-6, safeXMax - safeXMin);
-    const explicitSlider = lab.sliders.find(
-      (s) => s.id === lab.highlightXSliderId
-    );
-    const fitsXAxis = (s: (typeof lab.sliders)[number] | undefined) =>
-      Boolean(s && s.max > safeXMin + xSpan * 0.15 && s.min < safeXMax);
-    const resolvedSlider = fitsXAxis(explicitSlider)
-      ? explicitSlider
-      : lab.sliders.find((s) => s.id === lab.xVar && fitsXAxis(s)) ??
-        lab.sliders.find((s) => fitsXAxis(s));
+    const resolvedSlider = xSlider(lab);
 
     const hx = resolvedSlider
       ? values[resolvedSlider.id] ?? resolvedSlider.defaultValue

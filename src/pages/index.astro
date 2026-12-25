@@ -1,8 +1,8 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import SlateStudio from "@/components/studio/SlateStudio";
+import BoardStudio from "@/components/liveboard/BoardStudio";
 ---
 
 <BaseLayout title="SlateLab — Interactive AI Chalkboard Studio">
-  <SlateStudio client:load />
+  <BoardStudio client:only="react" />
 </BaseLayout>

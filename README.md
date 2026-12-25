@@ -1,6 +1,6 @@
 # SlateLab
 
-**Learn anything on a live interactive visual stage — narrated in 11 Indian languages & English, with 6 structured visual engines, interactive labs, live mid-lesson translation, and instant "Raise Hand" tutoring.**
+**Ask about a topic and watch it taught on a live chalkboard: drawings build and change in time with the voice, in English, Hinglish or an Indian language.**
 
 Built solo for the **Sarvam Year-End Hackathon (Dec 25–30, 2026)** · **Track 4: Learn a New Skill**.
 
@@ -8,17 +8,13 @@ Built solo for the **Sarvam Year-End Hackathon (Dec 25–30, 2026)** · **Track 
 
 ---
 
-## Why SlateLab?
+## How it works
 
-Most AI tutors dump walls of text in a scrolling chat box. **SlateLab** turns any topic in the world — or a photo of your textbook — into a **multi-scene interactive explainer** inspired by *3Blue1Brown*, *Veritasium*, *Fireship*, and *Dieter Rams*:
-
-- **Timed Semantic Vector Chalkboard (`VectorBoardStage`):** Places 65+ crisp vector icons, numeric badges, and curved brushed-chalk arrows with traveling warm-ochre pulses onto a deterministic 5×3 studio grid — drawing new elements **every ~2 seconds** synced live to Bulbul's `audio.currentTime / audio.duration`. Every topic gets a 100% unique visual metaphor (*Router → Waves → Phone*, *Sun + Water → Leaf → Sugar*, *Coins → Bank → Snowball Loop*).
-- **Code Trace Stage:** Borderless code spotlight with live execution variable rail for programming and algorithm topics.
-- **Interactive Lab:** Precision sliders + live parametric brushed-chalk KaTeX curves (zero `eval()`, safe AST math evaluator) or qualitative What-If toggle boards.
-- **Mastery Check:** Single-beat borderless on-slate conceptual check graded live by **Sarvam Prism** (`₹0` output cost).
-- **Live Mid-Lesson Language Switch:** Switch between **11 Indian languages + Hinglish** mid-lesson via **Sarvam Mayura v1** without losing your board or rebuilding scenes.
-- **Click Anything → "Raise Hand":** Click any element on the stage or hit **Raise Hand** to pause playback and ask a doubt in an inline dark matte bar (0% board overlap). **Sarvam 105B Conversations** answers in under a second and pins a chalk margin note.
-- **YouTube-Style Chapter Scrubber:** Drag or click any second on the segmented timeline to jump smoothly across scenes and beats, with next-beat audio prefetching and `localStorage` persistence.
+- **One board that stays alive.** The model sends small drawing commands (add, change, link, mark). Code decides positions, so it never picks pixels.
+- **Code does the maths.** Binary search steps, compound interest and graph points are calculated, not guessed.
+- **Chapters.** Each lesson goes from a question, to the obvious attempt, to the key idea, to a recap.
+- **Then you try it.** An interactive lab and a quiz graded by Sarvam Prism.
+- **Raise Hand** at any moment to ask a question.
 
 ---
 
@@ -26,7 +22,7 @@ Most AI tutors dump walls of text in a scrolling chat box. **SlateLab** turns an
 
 | Role | Sarvam AI Product | Model / Endpoint | Why We Chose It |
 | :--- | :--- | :--- | :--- |
-| **Curriculum & Stage Director + Native Vision** | **Token Factory** | `deepseekv4.1-flash-1017-interactive` (`/v2/chat/completions`, `reasoning_effort: "none"`) | >200 tok/s interactive speed, strict JSON mode, native textbook image vision |
+| **Lesson director, lab and quiz** | **Token Factory** | `deepseekv4.1-flash-1017-interactive` (`/v2/chat/completions`, `reasoning_effort: "none"`) | >200 tok/s interactive speed, strict JSON mode, streamed lessons |
 | **Instant "Raise Hand" Tutor** | **Sarvam 105B** | `sarvam-105b-conversations` (`/v1/chat/completions`) | Zero reasoning delay (<1s) for natural Indian-language & Hinglish Q&A |
 | **Beat-Synced Teacher Voice** | **Bulbul TTS** | `bulbul:v4-flash` (`/text-to-speech`) | Expressive Indian persona voices (`voice_language_style`) with native script preprocessing |
 | **Mastery Check Evaluator** | **Sarvam Prism** | `sarvam-prism` (`POST /v2/systemone`) | Batched typed decisions (`noul`, `score`, `choice`) with calibrated probabilities and ₹0 output tokens |
@@ -38,20 +34,17 @@ Most AI tutors dump walls of text in a scrolling chat box. **SlateLab** turns an
 
 ```mermaid
 flowchart LR
-  U["Learner (Topic / Photo / Click)"] --> S["SlateStudio (Astro 7.5 + React 19)"]
-  S --> O["/api/outline (DeepSeek Interactive)"]
-  O --> SC["/api/scene (DeepSeek Structured JSON)"]
-  SC --> ST["Timed Vector Chalkboard + CodeTrace + InteractiveLab + Prism Check"]
-  S --> TTS["/api/tts (Bulbul v4 Flash + Cache)"]
-  S --> TR["/api/translate-lesson (Mayura v1)"]
-  S --> RH["/api/raise-hand (Sarvam 105B Conversations)"]
-  S --> PR["/api/check (Sarvam Prism Decisions)"]
+  U["Learner"] --> S["BoardStudio (Astro + React)"]
+  S --> B["/api/board (DeepSeek, streamed commands)"]
+  B --> E["Layout + computed steps + SVG chalk renderer"]
+  S --> T["/api/tts (Bulbul)"]
+  S --> L["/api/scene (lab, quiz)"]
+  S --> R["/api/raise-hand (Sarvam 105B)"]
+  S --> C["/api/check (Sarvam Prism)"]
+  S --> M["/api/translate-lesson (Mayura)"]
 ```
 
-### Security & Craft Guardrails
-- **Strict Structured Output (Zero Raw LLM HTML, Zero External Image Scraping):** Every visual stage renders typed, Zod-validated React/SVG/Canvas components — zero `dangerouslySetInnerHTML`, zero `eval()`, zero broken third-party images.
-- **Safe Math Evaluator:** Interactive Lab formulas execute through a custom recursive-descent parser ([`src/lib/math/safeEval.ts`](src/lib/math/safeEval.ts)).
-- **Server-Only Secrets & Credit Protection:** `SARVAM_API_KEY` stays strictly server-side, paired with per-IP + global hourly rate limits, payload caps, and multi-layer caching (`/api/outline`, `/api/scene`, `/api/tts`, `/api/translate-lesson`, and `localStorage`).
+Model output is validated with Zod and drawn as SVG/React. No model HTML, no `eval()`. `SARVAM_API_KEY` stays on the server, with rate limits on the API routes.
 
 ---
 
@@ -85,6 +78,5 @@ HOST=0.0.0.0 PORT=4321 node ./dist/server/entry.mjs
 ---
 
 ## Project Documentation
-- [`PLAN.md`](PLAN.md) — Full architecture, visual design tokens, model routing & 5-day roadmap
-- [`AGENTS.md`](AGENTS.md) — Engineering conventions, anti-slop rules & Sarvam SDK gotchas
-- [`HANDOFF.md`](HANDOFF.md) — Live session status & next milestones
+- [`AGENTS.md`](AGENTS.md): engineering and design rules
+- [`HANDOFF.md`](HANDOFF.md): current state and next steps

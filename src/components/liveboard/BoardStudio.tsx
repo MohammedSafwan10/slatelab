@@ -1,0 +1,390 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
+import TopBar from "@/components/studio/TopBar";
+import BottomDock, { type DockSceneItem } from "@/components/studio/BottomDock";
+import OnSlatePrompt from "@/components/board/OnSlatePrompt";
+import RaiseHandCard from "@/components/board/RaiseHandCard";
+import MasteryCheckScene from "@/components/board/MasteryCheckScene";
+import InteractiveLabPanel from "@/components/lab/InteractiveLabPanel";
+import BoardCanvas from "./BoardCanvas";
+import { useNarration } from "./useNarration";
+import { applyStep, EMPTY, type BoardState } from "@/lib/liveboard/scene";
+import type { Step } from "@/lib/liveboard/types";
+import type { LanguageCode, LessonLevel, Scene } from "@/lib/schemas/lesson";
+import { VOICE_PROFILES } from "@/lib/sarvam/voices";
+
+interface Lesson {
+  id: string;
+  topic: string;
+  language: LanguageCode;
+  level: LessonLevel;
+  steps: Step[];
+  lab?: Scene;
+  check?: Scene;
+}
+
+const HISTORY = "slatelab:board_v1";
+const SUGGESTIONS = [
+  "How binary search works",
+  "Derivative as the slope of a tangent",
+  "How compound interest grows money",
+  "Pythagorean theorem",
+  "How a Wi-Fi router gets a web page to your phone",
+];
+const blank: Lesson = { id: "", topic: "", language: "en-IN", level: "college", steps: [] };
+const seconds = (say: string) => Math.max(3, Math.round(say.split(/\s+/).length * 0.4));
+
+function history(): Lesson[] {
+  try {
+    const list = JSON.parse(localStorage.getItem(HISTORY) ?? "[]");
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
+async function fetchScene(lesson: Lesson, type: "interactive_lab" | "mastery_check"): Promise<Scene | undefined> {
+  const res = await fetch("/api/scene", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      topic: lesson.topic.slice(0, 300),
+      language: lesson.language,
+      level: lesson.level,
+      type,
+      taught: lesson.steps.map((step) => step.say).join(" ").slice(0, 2000),
+    }),
+  }).catch(() => null);
+  if (!res?.ok) return undefined;
+  return ((await res.json()) as { scene?: Scene }).scene;
+}
+
+export default function BoardStudio() {
+  const [lesson, setLesson] = useState<Lesson>(blank);
+  const [language, setLanguage] = useState<LanguageCode>("enhi");
+  const [level, setLevel] = useState<LessonLevel>("college");
+  const [muted, setMuted] = useState(false);
+  const [prompting, setPrompting] = useState(true);
+  const [index, setIndex] = useState(0);
+  const [t, setT] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [translating, setTranslating] = useState(false);
+  const [error, setError] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [note, setNote] = useState("");
+  const [ended, setEnded] = useState(0);
+  const [recent, setRecent] = useState<Lesson[]>([]);
+  const abort = useRef<AbortController | null>(null);
+  const handled = useRef(0);
+  const { speak, stop, load, speaking } = useNarration(lesson.language, muted);
+
+  const { steps } = lesson;
+  const states = useMemo(() => {
+    const out: BoardState[] = [];
+    steps.reduce((board, step) => {
+      const next = applyStep(board, step);
+      out.push(next);
+      return next;
+    }, EMPTY);
+    return out;
+  }, [steps]);
+
+  // The timeline is the lesson's sentences, then the lab, then the quiz.
+  const slides = useMemo(
+    () => [
+      ...steps.map((s, i) => ({ kind: "board" as const, sec: seconds(s.say), chapter: states[i]?.chapter || "Lesson" })),
+      ...(lesson.lab ? [{ kind: "lab" as const, sec: 20, chapter: "Try it" }] : []),
+      ...(lesson.check ? [{ kind: "check" as const, sec: 15, chapter: "Check" }] : []),
+    ],
+    [steps, states, lesson.lab, lesson.check],
+  );
+  const slide = slides[Math.min(index, slides.length - 1)];
+  const onBoard = slide?.kind === "board";
+
+  const chapters = useMemo(() => {
+    const list: Array<DockSceneItem & { first: number }> = [];
+    slides.forEach((s, i) => {
+      const last = list[list.length - 1];
+      if (last && last.shortTitle === s.chapter) last.durationSec += s.sec;
+      else list.push({ id: `${i}`, first: i, indexLabel: String(list.length + 1).padStart(2, "0"), shortTitle: s.chapter, durationSec: s.sec, ready: true });
+    });
+    return list;
+  }, [slides]);
+  const activeChapter = Math.max(0, chapters.filter((c) => c.first <= index).length - 1);
+  const startOf = (i: number) => slides.slice(0, i).reduce((sum, s) => sum + s.sec, 0);
+  const total = startOf(slides.length);
+  const elapsed = startOf(index) + (slide ? slide.sec * (onBoard ? t : 1) : 0);
+
+  const say = onBoard ? steps[index]?.say : slide?.kind === "check" ? lesson.check?.beats[0]?.narration : lesson.lab?.beats[0]?.narration;
+
+  useEffect(() => {
+    if (!playing || asking || prompting || !say) return;
+    speak(say, setT, () => setEnded((n) => n + 1));
+    return stop;
+  }, [playing, asking, prompting, index, say, speak, stop]);
+
+  // Fetch the next voices while this sentence plays.
+  useEffect(() => {
+    if (!muted) steps.slice(index, index + 3).forEach((s) => void load(s.say));
+  }, [steps, index, muted, load]);
+
+  useEffect(() => {
+    if (ended === handled.current) return;
+    const next = slides[index + 1];
+    if (slide?.kind !== "board" || (!next && !loading)) {
+      // The lab and quiz wait for the learner.
+      handled.current = ended;
+      setPlaying(false);
+    } else if (next) {
+      handled.current = ended;
+      setT(0);
+      setIndex(index + 1);
+    }
+  }, [ended, index, slides, slide, loading]);
+
+  useEffect(() => setRecent(history()), []);
+  useEffect(() => {
+    if (!lesson.id || loading) return;
+    const next = [lesson, ...history().filter((l) => l.id !== lesson.id)].slice(0, 6);
+    try {
+      localStorage.setItem(HISTORY, JSON.stringify(next));
+      setRecent(next);
+    } catch {
+      // Storage full: the lesson still plays.
+    }
+  }, [lesson, loading]);
+
+  const reset = () => {
+    abort.current?.abort();
+    stop();
+    setIndex(0);
+    setT(0);
+    setError("");
+    setNote("");
+    setAsking(false);
+    setPrompting(false);
+  };
+
+  const teach = useCallback(
+    async (topic: string, atLevel: LessonLevel = level) => {
+      reset();
+      const controller = new AbortController();
+      abort.current = controller;
+      let draft: Lesson = { id: `${Date.now()}`, topic, language, level: atLevel, steps: [] };
+      setLesson(draft);
+      setLoading(true);
+      setPlaying(true);
+      try {
+        const res = await fetch("/api/board", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ topic, language, level: atLevel }),
+          signal: controller.signal,
+        });
+        if (!res.ok || !res.body) throw new Error((await res.json()).error ?? "Could not start the lesson.");
+        const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+        let buffer = "";
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          const lines = (buffer + value).split("\n");
+          buffer = lines.pop() ?? "";
+          for (const line of lines) {
+            if (!line) continue;
+            const msg = JSON.parse(line);
+            if (msg.type === "step") {
+              draft = { ...draft, steps: [...draft.steps, msg.step] };
+              setLesson((l) => ({ ...l, steps: draft.steps }));
+            } else if (msg.type === "error") setError(msg.error);
+          }
+        }
+      } catch (err) {
+        if (!controller.signal.aborted) setError(err instanceof Error ? err.message : "Could not start the lesson.");
+      }
+      if (abort.current !== controller) return;
+      setLoading(false);
+      if (!draft.steps.length) return;
+      const [lab, check] = await Promise.all([fetchScene(draft, "interactive_lab"), fetchScene(draft, "mastery_check")]);
+      if (abort.current === controller) setLesson((l) => ({ ...l, lab, check }));
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [language, level, stop],
+  );
+
+  const changeLanguage = async (lang: LanguageCode) => {
+    setLanguage(lang);
+    if (!lesson.steps.length || lang === lesson.language || loading) return;
+    stop();
+    setTranslating(true);
+    const res = await fetch("/api/translate-lesson", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ targetLanguage: lang, items: lesson.steps.map((s, i) => ({ id: `${i}`, text: s.say })) }),
+    }).catch(() => null);
+    if (res?.ok) {
+      const { translations } = (await res.json()) as { translations: Record<string, string> };
+      setLesson((l) => ({ ...l, language: lang, steps: l.steps.map((s, i) => ({ ...s, say: translations[`${i}`] ?? s.say })) }));
+    }
+    setTranslating(false);
+  };
+
+  const goTo = (i: number, play = playing) => {
+    stop();
+    setIndex(Math.max(0, Math.min(slides.length - 1, i)));
+    setT(play ? 0 : 1);
+    setPlaying(play);
+  };
+
+  const togglePlay = () => {
+    if (!slides.length) return;
+    setAsking(false);
+    setPrompting(false);
+    if (!playing && index >= slides.length - 1) goTo(0, true);
+    else setPlaying(!playing);
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPlaying(false);
+        setPrompting((v) => !v);
+      } else if (e.key === "Escape") {
+        setAsking(false);
+        if (lesson.id) setPrompting(false);
+      } else if (e.code === "Space" && !["INPUT", "TEXTAREA", "BUTTON"].includes((e.target as HTMLElement).tagName)) {
+        e.preventDefault();
+        togglePlay();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const caption = prompting || asking ? "" : translating ? `Switching to ${VOICE_PROFILES[language].label}...` : (say ?? "");
+
+  return (
+    <div className="flex h-dvh flex-col overflow-hidden bg-[#121517]">
+      <TopBar
+        topic={lesson.topic || "New board"}
+        language={language}
+        level={level}
+        lessonLevel={lesson.steps.length ? lesson.level : level}
+        muted={muted}
+        translating={translating}
+        onChangeLanguage={(l) => void changeLanguage(l)}
+        onChangeLevel={setLevel}
+        onReteachAtLevel={() => void teach(lesson.topic, level)}
+        onToggleMute={() => {
+          stop();
+          setMuted((m) => !m);
+        }}
+        onOpenNewTopic={() => {
+          stop();
+          setPlaying(false);
+          setAsking(false);
+          setPrompting(true);
+        }}
+      />
+
+      <main className="slate-surface relative flex min-h-0 flex-1 flex-col">
+        {prompting ? (
+          <div className="relative z-10 flex min-h-0 flex-1 overflow-y-auto px-5">
+            <OnSlatePrompt
+              suggestions={SUGGESTIONS}
+              recentTopics={recent.map((l) => ({ id: l.id, topic: l.topic }))}
+              onSelectRecent={(id) => {
+                const found = recent.find((l) => l.id === id);
+                if (!found) return;
+                reset();
+                setLoading(false);
+                setLesson(found);
+                setLanguage(found.language);
+                setLevel(found.level);
+                setPlaying(true);
+              }}
+              onCancel={() => lesson.id && setPrompting(false)}
+              onTopic={(topic) => void teach(topic)}
+            />
+          </div>
+        ) : !slide ? (
+          <div className="relative z-10 grid flex-1 place-items-center px-5 text-center">
+            <p className="font-chalk text-3xl text-[#98a0a6]">
+              {error || "Picking up the chalk..."}
+              {!error && <Loader2 className="mx-auto mt-3 h-6 w-6 animate-spin text-[#d99b3e]" />}
+            </p>
+          </div>
+        ) : onBoard ? (
+          <div className="absolute inset-0">
+            <BoardCanvas prev={states[index - 1] ?? EMPTY} next={states[index]} step={steps[index]} t={reduced ? 1 : t} />
+            {states[index].chapter && (
+              <h2 key={states[index].chapter} className="font-chalk chalk-write pointer-events-none absolute left-6 top-4 text-4xl text-[#f2efe6]">
+                {states[index].chapter}
+              </h2>
+            )}
+          </div>
+        ) : (
+          <div className="relative z-10 mx-auto flex min-h-0 w-full max-w-[1320px] flex-1 flex-col overflow-y-auto px-5 py-4">
+            {slide.kind === "lab" && lesson.lab?.lab && <InteractiveLabPanel lab={lesson.lab.lab} onSelectElement={() => setAsking(true)} />}
+            {slide.kind === "check" && lesson.check && (
+              <MasteryCheckScene topic={lesson.topic} scene={lesson.check} onReplayLesson={() => goTo(0, true)} />
+            )}
+          </div>
+        )}
+        {note && !prompting && (
+          <p className="font-chalk absolute bottom-2 left-6 z-20 rounded border border-[#d99b3e]/60 bg-[#1c2023] px-3 py-0.5 text-lg text-[#e5ad54]">{note}</p>
+        )}
+      </main>
+      <div className="walnut-rail h-3.5 w-full shrink-0" aria-hidden="true" />
+
+      {asking && !prompting && (
+        <RaiseHandCard
+          topic={lesson.topic}
+          language={lesson.language}
+          level={lesson.level}
+          sceneTitle={slide?.chapter ?? lesson.topic}
+          clickedElement={slide?.chapter ?? lesson.topic}
+          recentNarration={say}
+          onClose={() => {
+            stop();
+            setAsking(false);
+          }}
+          onResume={() => {
+            stop();
+            setAsking(false);
+            setPlaying(true);
+          }}
+          onAddMarginNote={(_, text) => setNote(text)}
+          onSpeakText={(text) => speak(text, () => {}, () => {})}
+        />
+      )}
+
+      <BottomDock
+        scenes={chapters}
+        activeSceneIndex={activeChapter}
+        caption={caption}
+        isPlaying={playing}
+        isSpeaking={speaking}
+        elapsedSec={elapsed}
+        totalSec={total}
+        onTogglePlay={togglePlay}
+        onScrubToSec={(sec, commit) => {
+          let cursor = 0;
+          let target = 0;
+          while (target < slides.length - 1 && cursor + slides[target].sec < sec) cursor += slides[target++].sec;
+          setPrompting(false);
+          goTo(target, commit ? playing : false);
+        }}
+        onRaiseHand={() => {
+          if (!lesson.steps.length) return;
+          stop();
+          setPlaying(false);
+          setPrompting(false);
+          setAsking(true);
+        }}
+      />
+    </div>
+  );
+}

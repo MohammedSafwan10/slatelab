@@ -195,59 +195,6 @@ input[type="range"].slate-slider:focus-visible {
   animation: chalkFadeIn 0.35s ease-out forwards;
 }
 
-@keyframes chalkPop {
-  0% {
-    opacity: 0;
-    transform: scale(0.86);
-  }
-  70% {
-    opacity: 1;
-    transform: scale(1.03);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-.animate-chalk-pop {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: chalkPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-@keyframes chalkSlideUp {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.animate-chalk-slide {
-  animation: chalkSlideUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-@keyframes chalkPulse {
-  0%, 100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.78;
-    transform: scale(1.04);
-  }
-}
-
-.animate-chalk-pulse {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: chalkPulse 2.4s ease-in-out infinite;
-}
-
 @keyframes eqPulse {
   0%, 100% {
     transform: scaleY(0.35);
@@ -262,25 +209,42 @@ input[type="range"].slate-slider:focus-visible {
   animation: eqPulse 0.75s ease-in-out infinite;
 }
 
-@keyframes kenBurnsZoom {
-  0% {
-    transform: scale(1) translate3d(0, 0, 0);
-  }
-  100% {
-    transform: scale(1.08) translate3d(-1.2%, -0.8%, 0);
-  }
-}
-
-.animate-ken-burns {
-  animation: kenBurnsZoom 10s ease-out forwards;
-  will-change: transform;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .animate-chalk-draw,
   .animate-chalk-fade,
-  .animate-ken-burns,
   .audio-bar-active {
     animation: none !important;
+  }
+}
+
+/* Live board prototype: travelling dashes along "flow" arrows */
+.board-flow {
+  animation: board-flow 1s linear infinite;
+}
+@keyframes board-flow {
+  to {
+    stroke-dashoffset: -38;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .board-flow {
+    animation: none;
+  }
+}
+
+.chalk-write {
+  animation: chalk-write 0.9s ease-out both;
+}
+@keyframes chalk-write {
+  from {
+    clip-path: inset(-40% 105% -40% -5%);
+  }
+  to {
+    clip-path: inset(-40% -10% -40% -5%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chalk-write {
+    animation: none;
   }
 }
