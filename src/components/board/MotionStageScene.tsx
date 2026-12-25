@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import type { Scene } from "@/lib/schemas/lesson";
+import { normalizeStageHtml } from "@/lib/stage/normalizeStageHtml";
 
 interface MotionStageSceneProps {
   scene: Scene;
@@ -12,7 +13,8 @@ interface MotionStageSceneProps {
  * Injects SlateLab's matte design tokens, Google Fonts, window.slateRaiseHand(),
  * beat-sync postMessage listener, and a clean window.onerror boundary.
  */
-function buildStageDocument(stageHtml: string, sceneId: string): string {
+function buildStageDocument(rawStageHtml: string, sceneId: string): string {
+  const stageHtml = normalizeStageHtml(rawStageHtml);
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -126,6 +128,7 @@ export default function MotionStageScene({
   useEffect(() => {
     function onMessage(ev: MessageEvent) {
       if (ev.source !== iframeRef.current?.contentWindow) return;
+      if (ev.origin !== "null") return;
       const msg = ev.data as {
         source?: string;
         sceneId?: string;
@@ -169,6 +172,7 @@ export default function MotionStageScene({
           title={scene.title}
           srcDoc={srcDoc}
           sandbox="allow-scripts"
+          referrerPolicy="no-referrer"
           onLoad={() => {
             loadedRef.current = true;
             iframeRef.current?.contentWindow?.postMessage(

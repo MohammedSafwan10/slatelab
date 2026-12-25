@@ -16,6 +16,7 @@ import {
   buildSceneUserPrompt,
 } from "@/lib/prompts/lessonDirector";
 import { fetchVerifiedMedia } from "@/lib/media/wikimedia";
+import { normalizeStageHtml } from "@/lib/stage/normalizeStageHtml";
 
 const sceneCache = new Map<string, Scene>();
 const MAX_SCENE_CACHE = 300;
@@ -166,9 +167,12 @@ export const POST: APIRoute = async ({ request }) => {
             lastError = `Expected scene type ${scenePlan.type}, got ${d.type}.`;
             continue;
           }
-          if (d.type === "motion_stage" && !d.stageHtml) {
-            lastError = "Motion stage returned no HTML visual.";
-            continue;
+          if (d.type === "motion_stage") {
+            if (!d.stageHtml) {
+              lastError = "Motion stage returned no HTML visual.";
+              continue;
+            }
+            d.stageHtml = normalizeStageHtml(d.stageHtml);
           }
           if (d.type === "interactive_lab" && !d.lab) {
             lastError = "Interactive lab returned no lab payload.";

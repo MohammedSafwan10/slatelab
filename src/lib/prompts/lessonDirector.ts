@@ -115,6 +115,7 @@ AESTHETIC MANDATE (DIETER RAMS × 3BLUE1BROWN × VERITASIUM):
 - Strictly matte dark editorial craft matching --bg (#181c1f), --ink (#f2efe6), --accent (#d99b3e), --muted (#98a0a6), plus subtle warm emerald (#6fbf8b) or terracotta (#d96b52) ONLY when semantically needed (e.g. cold vs hot, input vs output).
 - ZERO neon purple/cyan/magenta AI gradients, ZERO glassmorphism blur, ZERO scrollbars, ZERO cramped overlapping text.
 - Fit cleanly inside 100vw × 100vh (responsive, flexbox/grid or responsive SVG viewBox / ResizeObserver Canvas with devicePixelRatio!).
+- NEVER render your own scene title header, bottom caption/subtitle box, or play/pause controls inside stageHtml — SlateLab's host chrome already renders the scene heading above and the synced caption + scrubber below. Use 100% of the stage for the visual animation and concise diagram labels!
 
 TRUE BEAT-BY-BEAT VOICE CHOREOGRAPHY (REQUIRED!):
 - Break this scene into **3 progressive Beats** (beatIndex 0, 1, 2).
@@ -140,7 +141,8 @@ RETURN STRICT RAW JSON:
     { "id": "b3", "narration": "...", "caption": "...", "estimatedSec": 7 }
   ],
   "stageHtml": "<style>...</style><div class='stage'>...</div><script>...</script>"
-}`;
+}
+IMPORTANT: In "stageHtml", use standard single-escaped JSON newlines (\\n once, NEVER double-escaped \\\\n) and prefer single quotes inside HTML attributes so the string stays clean and bug-free.`;
   }
 
   if (scenePlan.type === "interactive_lab") {

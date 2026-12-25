@@ -26,16 +26,19 @@
 - **90% — Judges' Review:** Full review of every submission by Sarvam AI judges, who pick each track's winner.
 - **10% — Live Leaderboard:** Publicly tracked during build week.
 
-### Exact Leaderboard Points Formula (Target: 100/100)
+### Exact Live Leaderboard Points Formula (Updated Dec 25 Launch Rules)
 
-| Category | Points | Cap / Max | How to Max It Out |
-| :--- | :---: | :---: | :--- |
-| **Sarvam Products Verified** | 10 pts / product | **30 pts** (3 products) | Use **3+ distinct Sarvam products** in our public GitHub repo (auto-scanned). |
-| **Progress Stage** | 5 / 15 / 25 pts | **25 pts** (Shipped) | Submit updates as we move from Started → Building → **Shipped** (working live link + demo video). |
-| **Social Posts** | 10 pts / post | **20 pts** (2 posts) | Share **2 build-in-public posts** (X/LinkedIn/etc.) tagging `@SarvamAI` & `@SarvamForDevs`, then add links via the leaderboard form. |
-| **Build Streak** | 3 pts / day | **15 pts** (5 days) | Push at least **1 real commit per day** from Dec 25 to Dec 29. |
-| **Community / Feedback** | 5 pts / submission | **10 pts** (2 items) | Submit **2 detailed Sarvam product feedback forms** (bugs, DX notes, or suggestions). |
-| **Total** | | **100 pts** | |
+> **Review cadence:** Updates & posts are reviewed roughly every ~3 hours (no reviews 12 AM – 8 AM IST). Tie-breaker: first come, first served.
+
+| Category | Exact Rules | SlateLab Status |
+| :--- | :--- | :--- |
+| **Progress Stage** | `10` Started · `30` Building · **`50` Shipped** | Building (Day 1 submitted!) |
+| **Sarvam Products Verified** | `10` each for first 3 (`30`), then **`+5` each** for every extra product | **4 live (`35 pts`)**: Token Factory, Sarvam 105B, Bulbul, Sarvam Prism. *(Day 2 targets: `Mayura` +5, `Saaras` +5, `Document AI` +5 = `50 pts`)* |
+| **Build Streak** | `5` pts/day + **`15` bonus for all 5 days** (`40 pts` max) | Day 1 committed & pushed (`5 pts`) |
+| **Languages, Live Link, Demo & README** | `2`/Indian language (max **`10`**) + **`10`** live link + **`10`** demo video + **`5`** README | **10 Indian languages (`10/10`) + README (`5/5`) already done!** Live link (Coolify) + Demo video next. |
+| **Project Score** | `0` to **`50`** from Sarvam organizer review | Reviewed as we ship |
+| **Social Posts** | **`4` pts each**, up to **5 posts/day** (`@SarvamAI` `@SarvamForDevs` `#SarvamYearEndHackathon`) | Day 1 X post submitted (`+4 pts`) |
+| **Product Feedback** | **`10` pts** (one-time detailed feedback form) | Ready to submit (`+10 pts` quick win!) |
 
 ---
 
