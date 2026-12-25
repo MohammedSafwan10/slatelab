@@ -142,8 +142,8 @@ export const POST: APIRoute = async ({ request }) => {
           { role: "user", content: userContent as never },
         ],
         temperature: attempt === 0 ? 0.35 : 0.15,
-        max_tokens: 4500,
-        reasoning_effort: "none" as never,
+        max_tokens: 5500,
+        reasoning_effort: (scenePlan.type === "motion_stage" ? "low" : "none") as never,
         response_format: { type: "json_object" } as never,
       });
 

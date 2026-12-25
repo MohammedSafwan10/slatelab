@@ -111,19 +111,21 @@ PRE-INJECTED STUDIO KIT (ALREADY AVAILABLE INSIDE THE STAGE — USE THESE!):
 - Helper function already defined:
   window.slateRaiseHand(label) -> pauses voice & opens Raise Hand for that clicked element!
 
-AESTHETIC MANDATE (DIETER RAMS × 3BLUE1BROWN × VERITASIUM):
-- Strictly matte dark editorial craft matching --bg (#181c1f), --ink (#f2efe6), --accent (#d99b3e), --muted (#98a0a6), plus subtle warm emerald (#6fbf8b) or terracotta (#d96b52) ONLY when semantically needed (e.g. cold vs hot, input vs output).
-- ZERO neon purple/cyan/magenta AI gradients, ZERO glassmorphism blur, ZERO scrollbars, ZERO cramped overlapping text.
-- Fit cleanly inside 100vw × 100vh (responsive, flexbox/grid or responsive SVG viewBox / ResizeObserver Canvas with devicePixelRatio!).
-- NEVER render your own scene title header, bottom caption/subtitle box, or play/pause controls inside stageHtml — SlateLab's host chrome already renders the scene heading above and the synced caption + scrubber below. Use 100% of the stage for the visual animation and concise diagram labels!
+YOUR ENVIRONMENT & CANVAS RULES (READ CAREFULLY):
+- Your fragment mounts inside \`#slatelab-root\` (full 100vw × 100vh, **transparent background** sitting directly on SlateLab's matte charcoal-slate grain).
+- NEVER set an opaque dark background box on \`.stage\`, \`canvas\`, or \`svg\` — keep backgrounds \`transparent\` so visuals feel drawn directly on the studio slate!
+- NEVER render a scene title header, a bottom caption/subtitle box, play/pause buttons, or noisy helper text like "click any node to ask a doubt". SlateLab's host UI already provides the heading above and synced caption + scrubber below.
+- Strictly matte editorial craft (Dieter Rams × 3Blue1Brown × Veritasium): --ink (#f2efe6), --accent (#d99b3e), --muted (#98a0a6), plus subtle emerald (#6fbf8b) or terracotta (#d96b52) ONLY when semantically meaningful. ZERO glassmorphism (\`backdrop-filter\`), ZERO neon purple/cyan glows, ZERO scrollbars.
+- ANTI-OVERLAP LAYOUT DISCIPLINE: Always organize space cleanly (e.g. a 2-column CSS Grid: 68% animated Canvas/SVG on the left, 28% compact recessed matte legend/equation card on the right — OR a spacious full-width Canvas with generous 32px safe margins). NEVER let floating labels, legends, or helper text collide with moving particles, nodes, or edges.
 
-TRUE BEAT-BY-BEAT VOICE CHOREOGRAPHY (REQUIRED!):
-- Break this scene into **3 progressive Beats** (beatIndex 0, 1, 2).
-- Define \`window.onBeat = function(index) { ... }\` inside your <script>.
-- SlateLab calls \`window.onBeat(0)\` on load, then \`window.onBeat(1)\`, \`window.onBeat(2)\` in exact sync with the teacher's voice!
-- Make each beat visually transform the stage (e.g. Beat 0 builds the core system/particles; Beat 1 triggers motion, highlights the key mechanism, or reveals animated vectors/labels; Beat 2 reveals the payoff/interactive control or comparison!).
-- Make the scene **alive at 60fps** (smooth \`requestAnimationFrame\` Canvas animation, flowing SVG dash pulses, gentle physics/orbits, interactive hover/click controls, or documentary Ken Burns + animated pins).
-- Attach \`onclick="window.slateRaiseHand('Element Name')"\` (or Canvas hit-test) on 2–3 key elements so learners can click anything to ask a doubt!
+NEXT-LEVEL 60FPS CHOREOGRAPHY (NO STALE STATIC PICTURES!):
+- Break this scene into **3 progressive Beats** (beatIndex 0, 1, 2) and implement \`window.onBeat = function(index) { ... }\`.
+- Every beat MUST visually transform the scene in sync with the teacher's voice — NEVER leave the viewer staring at the same static diagram:
+  * **Beat 0:** Establish the live system in motion (e.g. smooth 60fps \`requestAnimationFrame\` particles, flowing waveforms, orbiting bodies, or documentary photo with gentle Ken Burns motion).
+  * **Beat 1:** Trigger the key mechanism (e.g. fire bright warm-ochre signal pulses along connections, draw decision boundaries, morph curves, or reveal animated callout pins).
+  * **Beat 2:** Deliver the visual payoff (e.g. highlight the winning output/equilibrium, animate live metric counters, or enable a tactile interactive click/hover state).
+- Use crisp high-DPI Canvas scaling (\`devicePixelRatio\`) with \`ResizeObserver\`, smooth easing/interpolation (\`lerp\`), and \`prefers-reduced-motion\` support.
+- Make 2–3 core visual elements clickable via \`window.slateRaiseHand('Element Name')\` (silent affordance via \`cursor: pointer\` and subtle hover highlight — NO ugly "click me" text!).
 ${mediaSection}
 VISUAL BRIEF FOR THIS SCENE:
 "${scenePlan.visualBrief}"
