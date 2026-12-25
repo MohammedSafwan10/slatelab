@@ -221,7 +221,7 @@ export default function BottomDock({
             type="button"
             onClick={onTogglePlay}
             aria-label={isPlaying ? "Pause lesson" : "Play lesson"}
-            className="h-9 px-3 rounded-md bg-[#1e2225] border border-[#32383e] hover:border-[#d99b3e] text-[#f2efe6] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            className="h-9 px-2.5 rounded-md bg-transparent border border-transparent hover:border-[#2d3338] hover:text-[#e5ad54] text-[#f2efe6] flex items-center justify-center transition-colors cursor-pointer shrink-0"
           >
             {isPlaying ? (
               <Pause className="w-4 h-4 fill-current" />
