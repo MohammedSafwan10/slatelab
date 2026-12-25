@@ -28,62 +28,6 @@ export const BeatSchema = z.object({
 
 export type Beat = z.infer<typeof BeatSchema>;
 
-export const FormulaTermSchema = z.object({
-  id: z.string().min(1),
-  symbol: z.string().min(1).max(32),
-  meaning: z.string().min(1).max(80),
-  accent: z.boolean().optional(),
-});
-
-export const LabSliderSchema = z.object({
-  id: z.string().min(1).max(24),
-  label: z.string().min(1).max(40),
-  min: z.number(),
-  max: z.number(),
-  step: z.number().positive(),
-  defaultValue: z.number(),
-  unit: z.string().max(12).default(""),
-  prefix: z.string().max(8).default(""),
-});
-
-export const QuantitativeLabSchema = z.object({
-  mode: z.literal("quantitative"),
-  title: z.string().min(1).max(50).default("INTERACTIVE LAB"),
-  formulaLatex: z.string().min(1).max(220),
-  formulaTerms: z.array(FormulaTermSchema).max(6).default([]),
-  xAxisLabel: z.string().min(1).max(48),
-  yAxisLabel: z.string().min(1).max(48),
-  xVar: z.string().min(1).max(12).default("x"),
-  xMin: z.number().default(0),
-  xMax: z.number().default(20),
-  curveExpression: z.string().min(1).max(220),
-  resultExpression: z.string().min(1).max(220),
-  resultLabel: z.string().min(1).max(64),
-  resultPrefix: z.string().max(8).default(""),
-  resultSuffix: z.string().max(16).default(""),
-  secondaryLabel: z.string().max(48).optional(),
-  secondaryExpression: z.string().max(220).optional(),
-  highlightXSliderId: z.string().optional(),
-  curveAnnotation: z.string().max(56).optional(),
-  sliders: z.array(LabSliderSchema).min(1).max(6),
-});
-
-export const WhatIfFactorSchema = z.object({
-  id: z.string().min(1),
-  label: z.string().min(1).max(60),
-  defaultOn: z.boolean().default(true),
-  effectWhenOn: z.string().min(1).max(180),
-  effectWhenOff: z.string().min(1).max(180),
-  impactMetric: z.string().min(1).max(48),
-});
-
-export const QualitativeLabSchema = z.object({
-  mode: z.literal("qualitative"),
-  title: z.string().min(1).max(50).default("WHAT-IF EXPLORER"),
-  centralQuestion: z.string().min(1).max(150),
-  factors: z.array(WhatIfFactorSchema).min(2).max(4),
-});
-
 export const MasteryQuestionSchema = z.object({
   id: z.string().min(1),
   // Room for Indian scripts, which run longer than English.
@@ -93,10 +37,16 @@ export const MasteryQuestionSchema = z.object({
   hint: z.string().max(300).optional(),
 });
 
-export const SceneTypeSchema = z.enum(["interactive_lab", "mastery_check"]);
+export const SceneTypeSchema = z.enum(["sort_game", "mastery_check"]);
 export type SceneType = z.infer<typeof SceneTypeSchema>;
 
-/** The two screens after a board lesson: the lab and the quiz. */
+/** Model-written extra: a sorting activity, used only when the board drew nothing playable. */
+export const SortGameSchema = z.object({
+  columns: z.array(z.string().min(1).max(30)).length(2),
+  cards: z.array(z.object({ text: z.string().min(1).max(60), column: z.number().int().min(0).max(1) })).min(4).max(8),
+});
+
+/** What /api/scene returns after a board lesson. */
 export const SceneSchema = z.object({
   id: z.string().min(1),
   indexLabel: z.string().min(1).max(8),
@@ -104,7 +54,7 @@ export const SceneSchema = z.object({
   title: z.string().min(1).max(140),
   type: SceneTypeSchema,
   beats: z.array(BeatSchema).min(1).max(6),
-  lab: z.union([QuantitativeLabSchema, QualitativeLabSchema]).optional(),
+  game: SortGameSchema.optional(),
   check: MasteryQuestionSchema.optional(),
 });
 

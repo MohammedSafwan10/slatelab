@@ -19,57 +19,14 @@ export function buildScenePrompt(type: SceneType, language: LanguageCode, level:
 - Narration: 2 short spoken sentences. No markdown, emojis or SSML.
 OUTPUT STRICT RAW JSON ONLY.`;
 
-  if (type === "interactive_lab") {
-    const hint =
-      level === "eli5"
-        ? 'Prefer mode="qualitative" unless there is a very easy formula.'
-        : 'Choose mode="quantitative" if the topic has a natural formula or scaling law; otherwise mode="qualitative".';
+  if (type === "sort_game") {
     return `${base}
 
-Write an interactive lab that continues the lesson's example. ${hint}
-
-IMPORTANT FORMULA RULES (for mode="quantitative"):
-- In "formulaTerms", use clean symbols like "P", "DPI", "d".
-- In "curveExpression" and "resultExpression", ONLY use xVar, slider IDs, numbers, and safe math operators (+ - * / ^ sin cos sqrt log ln exp).
-- Ensure "highlightXSliderId" matches the slider representing the X axis!
-
-For mode="quantitative", return:
-"lab": {
-  "mode": "quantitative",
-  "title": "INTERACTIVE LAB",
-  "formulaLatex": "KaTeX formula string",
-  "formulaTerms": [{ "id": "t1", "symbol": "x", "meaning": "Short meaning", "accent": true }],
-  "xAxisLabel": "X Axis (unit)",
-  "yAxisLabel": "Y Axis (unit)",
-  "xVar": "x",
-  "xMin": 0,
-  "xMax": 20,
-  "curveExpression": "safe math expression using xVar & slider IDs",
-  "resultExpression": "safe math expression using slider IDs",
-  "resultLabel": "Main Readout Label",
-  "resultPrefix": "",
-  "resultSuffix": "units",
-  "secondaryLabel": "Optional Secondary",
-  "secondaryExpression": "optional safe expression",
-  "highlightXSliderId": "matching slider id",
-  "curveAnnotation": "Short 2-4 word curve note",
-  "sliders": [
-    { "id": "v", "label": "Velocity", "min": 5, "max": 50, "step": 1, "defaultValue": 20, "prefix": "", "unit": " m/s" }
-  ]
-}
-
-OR for mode="qualitative", return:
-"lab": {
-  "mode": "qualitative",
-  "title": "WHAT-IF EXPLORER",
-  "centralQuestion": "Core system question?",
-  "factors": [
-    { "id": "f1", "label": "Factor Name", "defaultOn": true, "effectWhenOn": "What happens when active", "effectWhenOff": "What breaks when off", "impactMetric": "2-3 word badge" }
-  ]
-}
+Make a sorting activity from the lesson: two clearly different groups and 6 cards, 3 for each. Every card must belong to exactly one group, beyond argument. Use only well-established facts.
 
 RETURN:
-{"beats": [{"id": "b1", "narration": "...", "caption": "...", "estimatedSec": 8}], "lab": { ... }}`;
+{"beats": [{"id": "b1", "narration": "...", "caption": "...", "estimatedSec": 7}],
+ "game": {"columns": ["Group A", "Group B"], "cards": [{"text": "max 6 words", "column": 0}, {"text": "...", "column": 1}]}}`;
   }
 
   return `${base}

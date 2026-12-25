@@ -6,7 +6,7 @@ import { SceneRequestSchema, SceneSchema, type SceneType } from "@/lib/schemas/l
 import { buildScenePrompt } from "@/lib/prompts/labAndCheck";
 
 const LABELS: Record<SceneType, { id: string; indexLabel: string; shortTitle: string; title: string }> = {
-  interactive_lab: { id: "lab", indexLabel: "L", shortTitle: "Try it", title: "Try it yourself" },
+  sort_game: { id: "lab", indexLabel: "L", shortTitle: "Try it", title: "Try it yourself" },
   mastery_check: { id: "check", indexLabel: "Q", shortTitle: "Check", title: "Check your understanding" },
 };
 
@@ -17,7 +17,7 @@ const stripNulls = (value: unknown): unknown =>
       ? Object.fromEntries(Object.entries(value).filter(([, v]) => v !== null).map(([k, v]) => [k, stripNulls(v)]))
       : value;
 
-/** The lab and quiz that follow a board lesson. */
+/** The quiz that follows a board lesson, and a sorting activity when one is needed. */
 export const POST: APIRoute = async ({ request }) => {
   const limit = checkRateLimit(`scene:${getClientIp(request)}`, 30, 60_000);
   if (!limit.allowed) return Response.json({ error: "Too many requests. Please wait a moment." }, { status: 429 });
@@ -46,7 +46,7 @@ export const POST: APIRoute = async ({ request }) => {
         continue;
       }
       const scene = SceneSchema.safeParse({ ...(json as object), ...LABELS[type], type });
-      if (scene.success && (type === "interactive_lab" ? scene.data.lab : scene.data.check)) {
+      if (scene.success && (type === "sort_game" ? scene.data.game : scene.data.check)) {
         // The model tends to put the right answer second, so the order is shuffled here.
         const choices = scene.data.check?.quickChoices;
         for (let i = (choices?.length ?? 0) - 1; i > 0; i--) {

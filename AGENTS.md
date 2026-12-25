@@ -17,7 +17,7 @@ Any AI coding agent (Antigravity, Claude Code, Cursor, Codex, etc.) working in t
   - NO glassmorphism (`backdrop-filter: blur(...)` frosted glass cards).
   - NO neon purple/cyan/pink AI gradients or glowing bloom halos.
   - NO sparkle (`✨`) icons or AI-marketing copy inside the UI.
-  - NO generic ChatGPT-style scrolling chat sidebar or floating popups that cover the chalkboard/lab.
+  - NO generic ChatGPT-style scrolling chat sidebar or floating popups that cover the chalkboard.
   - NO fixed per-topic scene templates. A lesson is one live board driven by drawing commands (see section 2).
 - The model NEVER outputs coordinates, HTML or code. It names objects and relations; `src/lib/liveboard/scene.ts` places them.
 - Anything that can be calculated (algorithm steps, sums, graph points) is calculated by code, never trusted from the model.
@@ -33,12 +33,13 @@ Any AI coding agent (Antigravity, Claude Code, Cursor, Codex, etc.) working in t
   - `/api/board` streams one lesson as NDJSON steps (`say` + `ops`).
   - `src/lib/liveboard/types.ts` validates ops, `facts.ts` computes search and interest steps, `scene.ts` does layout and camera.
   - `src/components/liveboard/` draws the board and plays it in time with the voice.
-  - `/api/scene` builds the lab and the quiz after the lesson.
+  - `/api/scene` builds the quiz (and a sorting game if the board drew nothing playable).
+  - `src/lib/liveboard/play.ts` turns drawn figures into activities; code holds every answer and number.
 - **New visual kind:** add it to `KINDS` (`types.ts`), give it a size (`scene.ts`), a renderer (`figures.tsx`, or `BoardCanvas.tsx` for basic shapes) and one line in the prompt (`prompt.ts`).
 - **Modern Web Guidance Policy:**
   - Always check `npx -y modern-web-guidance@latest search "<pattern>"` before building custom popovers, range sliders, view transitions, or sanitization logic.
   - **Browser Support:** Target Baseline Widely Available features; allow Newly Available features (like CSS Anchor Positioning / Popover API / View Transitions) with lightweight progressive enhancement (≤ 20 lines, zero extra polyfill bloat).
-  - Style native `<input type="range">` for Interactive Lab sliders (preserve keyboard & screen-reader accessibility — never build fake div sliders).
+  - Style native `<input type="range">` for activity sliders (preserve keyboard & screen-reader accessibility — never build fake div sliders).
   - Respect `prefers-reduced-motion: reduce` on chalk-draw and wipe animations.
 
 ---
@@ -72,7 +73,7 @@ Local official Sarvam skills live in `.agents/skills/` (gitignored). Always foll
 
 ## 4. Security & Code Quality Rules
 
-- **Never use `eval()` or `new Function()`** for Interactive Lab math expressions. Always use `src/lib/math/safeEval.ts`.
+- **Never use `eval()` or `new Function()`** for math expressions. Always use `src/lib/math/safeEval.ts`.
 - **Validate every API route input with `zod`** and enforce payload size limits (text ≤ 2,000 chars, images ≤ 4 MB) + per-IP rate limiting.
 - **Never render raw LLM HTML** with `dangerouslySetInnerHTML`. Use escaped React nodes, structured SVG primitives, and KaTeX with `trust: false`.
 - **Keep `.env`, `.agents/`, `.claude/`, and `skills-lock.json` gitignored** so the public hackathon repository stays clean and secret-free.

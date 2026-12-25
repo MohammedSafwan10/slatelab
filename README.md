@@ -13,7 +13,7 @@ Built solo for the **Sarvam Year-End Hackathon (Dec 25–30, 2026)** · **Track 
 - **One board that stays alive.** The model sends small drawing commands (add, change, link, mark). Code decides positions, so it never picks pixels.
 - **Code does the maths.** Binary search steps, compound interest and graph points are calculated, not guessed.
 - **A story that fits the topic.** A puzzle, a journey, a face-off, a history or a build-up, with timelines, comparisons, cycles, trees, flows and waves.
-- **Then you try it.** An interactive lab and a quiz graded by Sarvam Prism.
+- **Then you try it.** Put a timeline in order, sort cards, run a binary search or match a note by ear, using what the board just drew. Then a quiz graded by Sarvam Prism.
 - **Raise Hand** at any moment to ask a question.
 
 ---
@@ -22,7 +22,7 @@ Built solo for the **Sarvam Year-End Hackathon (Dec 25–30, 2026)** · **Track 
 
 | Role | Sarvam AI Product | Model / Endpoint | Why We Chose It |
 | :--- | :--- | :--- | :--- |
-| **Lesson director, lab and quiz** | **Token Factory** | `deepseekv4.1-flash-1017-interactive` (`/v2/chat/completions`, `reasoning_effort: "none"`) | >200 tok/s interactive speed, strict JSON mode, streamed lessons |
+| **Lesson director and quiz** | **Token Factory** | `deepseekv4.1-flash-1017-interactive` (`/v2/chat/completions`, `reasoning_effort: "none"`) | >200 tok/s interactive speed, strict JSON mode, streamed lessons |
 | **Instant "Raise Hand" Tutor** | **Sarvam 105B** | `sarvam-105b-conversations` (`/v1/chat/completions`) | Zero reasoning delay (<1s) for natural Indian-language & Hinglish Q&A |
 | **Beat-Synced Teacher Voice** | **Bulbul TTS** | `bulbul:v4-flash` (`/text-to-speech`) | Expressive Indian persona voices (`voice_language_style`) with native script preprocessing |
 | **Mastery Check Evaluator** | **Sarvam Prism** | `sarvam-prism` (`POST /v2/systemone`) | Batched typed decisions (`noul`, `score`, `choice`) with calibrated probabilities and ₹0 output tokens |
@@ -38,7 +38,7 @@ flowchart LR
   S --> B["/api/board (DeepSeek, streamed commands)"]
   B --> E["Layout + computed steps + SVG chalk renderer"]
   S --> T["/api/tts (Bulbul)"]
-  S --> L["/api/scene (lab, quiz)"]
+  S --> L["/api/scene (quiz)"]
   S --> R["/api/raise-hand (Sarvam 105B)"]
   S --> C["/api/check (Sarvam Prism)"]
   S --> M["/api/translate-lesson (Mayura)"]

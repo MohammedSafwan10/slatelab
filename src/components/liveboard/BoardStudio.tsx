@@ -5,7 +5,8 @@ import BottomDock, { type DockSceneItem } from "@/components/studio/BottomDock";
 import OnSlatePrompt from "@/components/board/OnSlatePrompt";
 import RaiseHandCard from "@/components/board/RaiseHandCard";
 import MasteryCheckScene from "@/components/board/MasteryCheckScene";
-import InteractiveLabPanel from "@/components/lab/InteractiveLabPanel";
+import Playground from "@/components/play/Playground";
+import { buildPlays, INVITE, type Play } from "@/lib/liveboard/play";
 import BoardCanvas from "./BoardCanvas";
 import { useNarration } from "./useNarration";
 import { applyStep, EMPTY, type BoardState } from "@/lib/liveboard/scene";
@@ -19,7 +20,8 @@ interface Lesson {
   language: LanguageCode;
   level: LessonLevel;
   steps: Step[];
-  lab?: Scene;
+  /** A model-written sorting activity, only for lessons with nothing else to play with. */
+  extra?: Play;
   check?: Scene;
 }
 
@@ -35,6 +37,28 @@ const SUGGESTIONS = [
 const blank: Lesson = { id: "", topic: "", language: "en-IN", level: "college", steps: [] };
 const seconds = (say: string) => Math.max(3, Math.round(say.split(/\s+/).length * 0.4));
 
+/** The lab and quiz for a finished lesson. */
+async function followUps(lesson: Lesson): Promise<Pick<Lesson, "extra" | "check">> {
+  const states = lesson.steps.reduce<BoardState[]>((all, step) => [...all, applyStep(all[all.length - 1] ?? EMPTY, step)], []);
+  const [game, check] = await Promise.all([
+    buildPlays(states).length ? undefined : fetchScene(lesson, "sort_game"),
+    fetchScene(lesson, "mastery_check"),
+  ]);
+  const extra: Play | undefined = game?.game && { type: "sort", title: `${game.game.columns[0]} or ${game.game.columns[1]}?`, ...game.game };
+  return { extra, check };
+}
+
+/** The activity's spoken invitation, in the lesson's language. */
+async function localInvite(type: Play["type"], language: LanguageCode): Promise<string> {
+  if (language === "en-IN") return INVITE[type];
+  const res = await fetch("/api/translate-lesson", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ targetLanguage: language, items: [{ id: "p", text: INVITE[type] }] }),
+  }).catch(() => null);
+  return res?.ok ? (((await res.json()) as { translations: Record<string, string> }).translations.p ?? INVITE[type]) : INVITE[type];
+}
+
 function history(): Lesson[] {
   try {
     const list = JSON.parse(localStorage.getItem(HISTORY) ?? "[]");
@@ -44,7 +68,7 @@ function history(): Lesson[] {
   }
 }
 
-async function fetchScene(lesson: Lesson, type: "interactive_lab" | "mastery_check"): Promise<Scene | undefined> {
+async function fetchScene(lesson: Lesson, type: "sort_game" | "mastery_check"): Promise<Scene | undefined> {
   const res = await fetch("/api/scene", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -98,14 +122,31 @@ export default function BoardStudio() {
     return out;
   }, [steps, tall]);
 
+  // Activities appear once the lesson has finished drawing.
+  const plays = useMemo(() => {
+    if (loading) return [];
+    const drawn = buildPlays(states);
+    return drawn.length ? drawn : lesson.extra ? [lesson.extra] : [];
+  }, [states, loading, lesson.extra]);
+  const [invite, setInvite] = useState("");
+  const firstPlay = plays[0]?.type;
+  useEffect(() => {
+    setInvite("");
+    let live = true;
+    if (firstPlay) void localInvite(firstPlay, lesson.language).then((text) => live && setInvite(text));
+    return () => {
+      live = false;
+    };
+  }, [firstPlay, lesson.language]);
+
   // The timeline is the lesson's sentences, then the lab, then the quiz.
   const slides = useMemo(
     () => [
       ...steps.map((s, i) => ({ kind: "board" as const, sec: seconds(s.say), chapter: states[i]?.chapter || "Lesson" })),
-      ...(lesson.lab ? [{ kind: "lab" as const, sec: 20, chapter: "Try it" }] : []),
+      ...(plays.length ? [{ kind: "lab" as const, sec: 20, chapter: "Try it" }] : []),
       ...(lesson.check ? [{ kind: "check" as const, sec: 15, chapter: "Check" }] : []),
     ],
-    [steps, states, lesson.lab, lesson.check],
+    [steps, states, plays, lesson.check],
   );
   const slide = slides[Math.min(index, slides.length - 1)];
   const onBoard = slide?.kind === "board";
@@ -124,7 +165,7 @@ export default function BoardStudio() {
   const total = startOf(slides.length);
   const elapsed = startOf(index) + (slide ? slide.sec * (onBoard ? t : 1) : 0);
 
-  const say = onBoard ? steps[index]?.say : slide?.kind === "check" ? lesson.check?.beats[0]?.narration : lesson.lab?.beats[0]?.narration;
+  const say = onBoard ? steps[index]?.say : slide?.kind === "check" ? lesson.check?.beats[0]?.narration : invite;
 
   useEffect(() => {
     if (!playing || asking || prompting || !say) return;
@@ -213,8 +254,8 @@ export default function BoardStudio() {
       if (abort.current !== controller) return;
       setLoading(false);
       if (!draft.steps.length) return;
-      const [lab, check] = await Promise.all([fetchScene(draft, "interactive_lab"), fetchScene(draft, "mastery_check")]);
-      if (abort.current === controller) setLesson((l) => ({ ...l, lab, check }));
+      const after = await followUps(draft);
+      if (abort.current === controller) setLesson((l) => ({ ...l, ...after }));
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [language, level, stop],
@@ -234,9 +275,9 @@ export default function BoardStudio() {
       const { translations } = (await res.json()) as { translations: Record<string, string> };
       const moved = { ...lesson, language: lang, steps: lesson.steps.map((s, i) => ({ ...s, say: translations[`${i}`] ?? s.say })) };
       // The lab and quiz are written for one language, so build them again.
-      setLesson({ ...moved, lab: undefined, check: undefined });
-      const [lab, check] = await Promise.all([fetchScene(moved, "interactive_lab"), fetchScene(moved, "mastery_check")]);
-      setLesson((l) => (l.id === moved.id && l.language === lang ? { ...l, lab, check } : l));
+      setLesson({ ...moved, extra: undefined, check: undefined });
+      const after = await followUps(moved);
+      setLesson((l) => (l.id === moved.id && l.language === lang ? { ...l, ...after } : l));
     }
     setTranslating(false);
   };
@@ -339,7 +380,7 @@ export default function BoardStudio() {
           </div>
         ) : (
           <div className="relative z-10 mx-auto flex min-h-0 w-full max-w-[1320px] flex-1 flex-col overflow-y-auto px-5 py-4">
-            {slide.kind === "lab" && lesson.lab?.lab && <InteractiveLabPanel lab={lesson.lab.lab} onSelectElement={() => setAsking(true)} />}
+            {slide.kind === "lab" && <Playground key={lesson.id} plays={plays} />}
             {slide.kind === "check" && lesson.check && (
               <MasteryCheckScene key={lesson.check.check?.prompt} topic={lesson.topic} scene={lesson.check} onReplayLesson={() => goTo(0, true)} />
             )}
