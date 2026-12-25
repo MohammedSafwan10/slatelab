@@ -26,6 +26,9 @@ export interface Obj {
   a?: number;
   b?: number;
   squares?: boolean;
+  show?: number;
+  left?: string[];
+  right?: string[];
 }
 
 export interface Link {
@@ -46,8 +49,11 @@ export interface BoardState {
 
 export const EMPTY: BoardState = { objects: [], links: [], marks: [], focus: [], chapter: "" };
 
-const FIGURES: Kind[] = ["array", "bars", "axes", "triangle"];
+export type { Kind };
+const FIGURES: Kind[] = ["array", "bars", "axes", "triangle", "timeline", "compare", "cycle", "tree", "flow", "wave"];
 const NODES: Kind[] = ["box", "circle"];
+/** These explain their own parts, so only one extra shape may sit beside them. */
+const STORY: Kind[] = ["timeline", "compare", "cycle", "tree", "flow", "wave"];
 
 const GAP = 150;
 
@@ -80,6 +86,27 @@ function size(o: Partial<Obj> & { kind: Kind }): { w: number; h_: number } {
       return { w: 640, h_: 440 };
     case "triangle":
       return { w: 560, h_: 520 };
+    case "timeline":
+      return { w: Math.max(3, o.labels?.length ?? 3) * 200 + 60, h_: 300 };
+    case "compare":
+      return { w: 1000, h_: Math.max(o.left?.length ?? 2, o.right?.length ?? 2) * 82 + 160 };
+    case "cycle":
+      return { w: 800, h_: 490 };
+    case "tree": {
+      // Width follows the most crowded row.
+      const parents = (o.values ?? []).map(Number);
+      const rows: number[] = [];
+      parents.forEach((_, i) => {
+        let d = 0;
+        for (let j = parents[i]; j >= 0 && j < i && d < 4; j = parents[j]) d++;
+        rows[d] = (rows[d] ?? 0) + 1;
+      });
+      return { w: Math.max(3, ...rows.filter(Boolean)) * 280, h_: 440 };
+    }
+    case "flow":
+      return { w: Math.max(2, o.labels?.length ?? 2) * 320, h_: 250 };
+    case "wave":
+      return { w: 900, h_: 340 };
   }
 }
 
@@ -193,7 +220,7 @@ export function applyStep(prev: BoardState, step: Step): BoardState {
   objects = objects.filter((o) => o.kind !== "verdict");
   /** Old things make way, so the board never turns into a pile. */
   const makeRoom = (kind: Kind) => {
-    const [group, max] = FIGURES.includes(kind) ? [FIGURES, 1] : kind === "note" ? [["note"], 2] : NODES.includes(kind) ? [NODES, 5] : [[kind], 1];
+    const [group, max] = FIGURES.includes(kind) ? [FIGURES, 1] : kind === "note" ? [["note"], 2] : NODES.includes(kind) ? [NODES, objects.some((o) => STORY.includes(o.kind)) ? 1 : 5] : [[kind], 1];
     const same = objects.filter((o) => group.includes(o.kind));
     const gone = same.slice(0, Math.max(0, same.length - max + 1)).map((o) => o.id);
     objects = objects.filter((o) => !gone.includes(o.id));
@@ -210,9 +237,18 @@ export function applyStep(prev: BoardState, step: Step): BoardState {
         Object.assign(existing, patch, { kind: existing.kind });
         Object.assign(existing, size(existing));
       } else if (kindOfOp === "add") {
+        // A shape that only repeats a part of the story figure is noise.
+        const name = (patch as Partial<Obj>).label?.toLowerCase();
+        const repeats = NODES.includes((patch as { kind: Kind }).kind) && objects.some((o) => STORY.includes(o.kind) && o.labels?.some((l) => l.toLowerCase() === name));
+        if (repeats) continue;
         const draft = { ...(patch as Partial<Obj> & { kind: Kind }), id, cx: 0, cy: 0, w: 0, h_: 0 } as Obj;
         Object.assign(draft, size(draft));
         makeRoom(draft.kind);
+        // A story figure starts on a clear stage: shapes left from earlier sentences go.
+        if (STORY.includes(draft.kind)) {
+          objects = objects.filter((o) => !NODES.includes(o.kind) || !prev.objects.some((p) => p.id === o.id));
+          links = links.filter((l) => objects.some((o) => o.id === l.from) && objects.some((o) => o.id === l.to));
+        }
         // Words and sums sit centred above or below the drawing, where the eye expects them.
         const spot =
           draft.kind === "note" || draft.kind === "formula" ? (objects.some((o) => o.kind === "note" || o.kind === "formula") ? "bottom" : "top")

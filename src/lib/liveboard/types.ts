@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const KINDS = ["box", "circle", "note", "formula", "array", "bars", "axes", "triangle", "verdict"] as const;
+export const KINDS = ["box", "circle", "note", "formula", "array", "bars", "axes", "triangle", "verdict", "timeline", "compare", "cycle", "tree", "flow", "wave"] as const;
 export const ICONS = [
   "phone", "laptop", "router", "server", "cloud", "database", "globe", "user", "lock", "key", "mail", "package",
   "sun", "leaf", "droplet", "flame", "wind", "atom", "zap", "cpu", "bank", "coins", "book", "brain", "heart", "factory", "car", "plane",
@@ -18,7 +18,7 @@ const props = {
   icon: z.enum(ICONS).optional().catch(undefined),
   latex: z.string().max(200).optional(),
   values: z.array(z.union([z.number().finite(), z.string().max(12)])).max(12).optional(),
-  labels: z.array(z.coerce.string().max(16)).max(12).optional(),
+  labels: z.array(z.coerce.string().max(28)).max(12).optional(),
   highlight: z.array(num).max(12).optional(),
   dim: z.array(num).max(12).optional(),
   pointers: z.record(num).optional(),
@@ -31,6 +31,9 @@ const props = {
   a: num.optional(),
   b: num.optional(),
   squares: z.boolean().optional(),
+  show: num.optional(),
+  left: z.array(z.coerce.string().max(48)).max(5).optional(),
+  right: z.array(z.coerce.string().max(48)).max(5).optional(),
 };
 
 const id = z.coerce.string().min(1).max(24);

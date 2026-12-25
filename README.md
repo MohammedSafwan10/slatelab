@@ -12,7 +12,7 @@ Built solo for the **Sarvam Year-End Hackathon (Dec 25–30, 2026)** · **Track 
 
 - **One board that stays alive.** The model sends small drawing commands (add, change, link, mark). Code decides positions, so it never picks pixels.
 - **Code does the maths.** Binary search steps, compound interest and graph points are calculated, not guessed.
-- **Chapters.** Each lesson goes from a question, to the obvious attempt, to the key idea, to a recap.
+- **A story that fits the topic.** A puzzle, a journey, a face-off, a history or a build-up, with timelines, comparisons, cycles, trees, flows and waves.
 - **Then you try it.** An interactive lab and a quiz graded by Sarvam Prism.
 - **Raise Hand** at any moment to ask a question.
 

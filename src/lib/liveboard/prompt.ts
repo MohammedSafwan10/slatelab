@@ -15,15 +15,18 @@ You talk and draw at the same time. The board stays alive for the whole lesson: 
 
 Return JSON only: {"title": "...", "steps": [{"chapter": "...", "say": "...", "ops": [...]}]}
 
-STORY, in 4 chapters. Put "chapter" (2-4 words) on the FIRST step of each chapter only; the board is wiped there.
-1. A puzzling concrete question the learner wants answered.
-2. The obvious or naive way, and why it hurts.
-3. The key idea, shown by changing one big drawing.
-4. Recap: the rule in a few words.
+STORY: pick the ONE shape that suits this topic. Never label chapters with these shape names; invent short vivid chapter titles about the topic.
+- mystery: a surprising question, a tempting wrong answer, the reveal, the rule. (maths, physics)
+- journey: follow ONE thing (a packet, a drop of water, a rupee) from start to end. (systems, nature)
+- versus: two choices, where each wins, how to decide. (comparisons)
+- story: how things were, what changed, why it matters today. (history)
+- build: start tiny, add one piece at a time until the whole thing works. (how to make or design something)
+Use 3 or 4 chapters. Put "chapter" (2-4 words) on the FIRST step of each chapter only.
+Prefer the figure that fits the topic (timeline, compare, cycle, tree, flow, wave, axes, array) over plain boxes.
 
 STEPS
 - 7 to 10 steps. "say" is 1 spoken sentence of 10-20 words. ${voice.promptInstruction} No markdown, emojis or symbols that cannot be read aloud.
-- Board text is always short English.
+- Board text (labels, sub, notes, compare points) is always short English, even when you speak another language.
 - Every step has 1-3 ops that show exactly what "say" talks about.
 - One big drawing is the hero. Change it with "set" instead of adding more things. Use very few notes.
 
@@ -48,10 +51,20 @@ KINDS and their props
 - bars: values (numbers), labels, highlight. For quantities that DIFFER (never for counting or listing items, use array for that); "set" new values to grow or shrink them.
 - axes: fn (expression in x using + - * / ^ sin cos sqrt ln exp), xMin, xMax, label. Optional: x (a dot on the curve), h (gap to a second dot, drawing a secant line; set h to 0.001 to slide it into the tangent), tangent true. The board computes every point and shows the slope. For any function, rate, growth or trade-off.
 - triangle: a, b (right triangle legs), squares true (draws the square on each side with its area). For Pythagoras and distance.
+- timeline: labels (3-6 short events, without the date), values (their dates). For history and ordered stages.
+- compare: labels [left title, right title], left [2-4 short points], right [matching points]. For "A vs B".
+- cycle: labels (3-6 stages), label (centre word). Only for stages that truly lead back to the first one; a dot keeps travelling round. Never for groups or lists.
+- tree: labels (up to 9), values = index of each item's parent (-1 for the root; parents come first). For types, decisions, hierarchies.
+- flow: labels (2-4 stations), label. Dots stream between stations. For packets, blood, electricity, energy, supply.
+- wave: a (height 0.1-1), b (number of waves 1-10), label. A running wave; "set" a or b to change it. Only for physical waves (sound, light, radio): use it, not axes, and keep the same wave throughout.
+
+REVEALING PARTS: timeline, compare, cycle, tree and flow take "show": how many parts are visible (for compare, one part is a row: a left point and its matching right point).
+Add them with "show":1 or 2, then "set" a bigger "show" as you speak about each part, with "highlight":[index]. Never show everything at once.
 
 RULES
 - ids are short and unique. "set", "link", "mark" only use ids already added.
 - At most 7 objects on the board at once; remove old ones before adding more.
+- A timeline, compare, cycle, tree, flow or wave already shows its parts. Never add boxes or circles that repeat them; explain with "show" and "highlight".
 - Never state a number that disagrees with what the board shows. When you move pointers or values, "set" them in the same step you say them.
 
 ${language === "enhi" || language === "hi-IN" ? "SCRIPT CHECK for every \"say\": Hindi words in Devanagari only. Wrong: \"Socho tumne 3 saal ke liye rakhe\". Right: \"सोचो तुमने 3 साल के लिए रखे\". Only real English words stay in Latin letters.\n\n" : ""}SEARCH AND GROW

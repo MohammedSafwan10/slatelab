@@ -34,7 +34,7 @@ Any AI coding agent (Antigravity, Claude Code, Cursor, Codex, etc.) working in t
   - `src/lib/liveboard/types.ts` validates ops, `facts.ts` computes search and interest steps, `scene.ts` does layout and camera.
   - `src/components/liveboard/` draws the board and plays it in time with the voice.
   - `/api/scene` builds the lab and the quiz after the lesson.
-- **New visual kind:** add it to `KINDS` (`types.ts`), give it a size (`scene.ts`), a renderer (`BoardCanvas.tsx`) and one line in the prompt (`prompt.ts`).
+- **New visual kind:** add it to `KINDS` (`types.ts`), give it a size (`scene.ts`), a renderer (`figures.tsx`, or `BoardCanvas.tsx` for basic shapes) and one line in the prompt (`prompt.ts`).
 - **Modern Web Guidance Policy:**
   - Always check `npx -y modern-web-guidance@latest search "<pattern>"` before building custom popovers, range sliders, view transitions, or sanitization logic.
   - **Browser Support:** Target Baseline Widely Available features; allow Newly Available features (like CSS Anchor Positioning / Popover API / View Transitions) with lightweight progressive enhancement (≤ 20 lines, zero extra polyfill bloat).

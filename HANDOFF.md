@@ -7,7 +7,8 @@
 
 - One live chalkboard: DeepSeek streams drawing commands, code lays them out, Bulbul speaks each step and the drawing follows the voice.
 - Binary search and compound interest are computed and narrated by code.
-- Drawing kinds: box, circle, note, formula, array, bars, axes (with tangent), triangle, verdict, with icons and arrows.
+- Drawing kinds: box, circle, note, formula, array, bars, axes (with tangent), triangle, verdict, timeline, compare, cycle, tree, flow, wave, with icons and arrows.
+- Story shape follows the topic: mystery, journey, versus, story or build.
 - Chapter timeline, Raise Hand (Sarvam 105B), interactive lab, quiz (Sarvam Prism), language switch (Mayura), 10 Indian languages + English + Hinglish.
 
 ## Known gaps
@@ -20,6 +21,6 @@
 
 ## Next
 
-1. More drawing kinds: timeline, side-by-side comparison, tree, cycle, moving particles.
+1. Check voices by ear, phone screens, and quiz / Raise Hand answers.
 2. Deploy (standalone Node: `HOST=0.0.0.0 PORT=4321 node ./dist/server/entry.mjs`).
 3. Record the demo video.

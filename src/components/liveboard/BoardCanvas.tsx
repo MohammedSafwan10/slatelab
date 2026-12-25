@@ -3,7 +3,8 @@ import {
   Atom, BookOpen, Brain, Car, Cloud, Coins, Cpu, Database, Droplet, Factory, Flame, Globe, Heart, Key, Landmark, Laptop,
   Leaf, Lock, Mail, Package, Plane, Router, Server, Smartphone, Sun, User, Wind, Zap,
 } from "lucide-react";
-import rough from "roughjs";
+import { CHALK, MUTED, OCHRE, Stroke, Text, Written, clamp, seedOf, type Shape } from "./chalk";
+import Figure, { FIGURE_KINDS } from "./figures";
 import ChalkMath from "@/components/board/ChalkMath";
 import { safeEvalMath } from "@/lib/math/safeEval";
 import { bend, camera, cellWidth, wrap, type BoardState, type Obj } from "@/lib/liveboard/scene";
@@ -15,84 +16,6 @@ const ICON: Record<IconName, typeof Sun> = {
   wind: Wind, atom: Atom, zap: Zap, cpu: Cpu, bank: Landmark, coins: Coins, book: BookOpen, brain: Brain, heart: Heart,
   factory: Factory, car: Car, plane: Plane,
 };
-
-const CHALK = "#f2efe6";
-const OCHRE = "#e5ad54";
-const MUTED = "#98a0a6";
-
-const gen = rough.generator();
-const cache = new Map<string, string[]>();
-
-function seedOf(text: string): number {
-  let n = 7;
-  for (let i = 0; i < text.length; i++) n = (n * 31 + text.charCodeAt(i)) % 100000;
-  return n + 1;
-}
-
-type Shape =
-  | ["rect", number, number, number, number]
-  | ["ellipse", number, number, number, number]
-  | ["line", number, number, number, number]
-  | ["poly", [number, number][]];
-
-/** A fixed seed per object keeps strokes from shimmering between frames. */
-function paths(shape: Shape, seed: number): string[] {
-  const key = `${seed}:${JSON.stringify(shape)}`;
-  const hit = cache.get(key);
-  if (hit) return hit;
-  const o = { seed, roughness: 0.9, bowing: 0.8 };
-  const d =
-    shape[0] === "rect"
-      ? gen.rectangle(shape[1], shape[2], shape[3], shape[4], o)
-      : shape[0] === "ellipse"
-        ? gen.ellipse(shape[1], shape[2], shape[3], shape[4], o)
-        : shape[0] === "line"
-          ? gen.line(shape[1], shape[2], shape[3], shape[4], o)
-          : gen.polygon(shape[1], o);
-  // One path per stroke, so sides are drawn one after another instead of all at once.
-  const out = gen.toPaths(d).flatMap((p) => p.d.split(/(?=M)/).filter((part) => part.trim()));
-  if (cache.size > 3000) cache.clear();
-  cache.set(key, out);
-  return out;
-}
-
-function Stroke({ shape, seed, p, color = CHALK, width = 3 }: { shape: Shape; seed: number; p: number; color?: string; width?: number }) {
-  if (p <= 0) return null;
-  return (
-    <>
-      {paths(shape, seed).map((d, i, all) => {
-        const q = p >= 1 ? 1 : clamp(p * all.length - i);
-        if (q <= 0) return null;
-        return (
-          <path key={i} d={d} data-drawing={q < 1 ? q : undefined} pathLength={1} fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" strokeDasharray={q < 1 ? "1 1" : undefined} strokeDashoffset={q < 1 ? 1 - q : undefined} />
-        );
-      })}
-    </>
-  );
-}
-
-function Text({ x, y, children, size = 34, color = CHALK, anchor = "middle" }: { x: number; y: number; children: React.ReactNode; size?: number; color?: string; anchor?: "middle" | "start" | "end" }) {
-  return (
-    <text x={x} y={y} fill={color} fontSize={size} textAnchor={anchor} dominantBaseline="middle" className="font-chalk" stroke="#181c1f" strokeWidth={6} paintOrder="stroke">
-      {children}
-    </text>
-  );
-}
-
-/** Reveals words left to right, as a hand would write them. */
-function Written({ p, width, height, children }: { p: number; width: number; height: number; children: React.ReactNode }) {
-  const id = useId().replace(/:/g, "");
-  if (p >= 1) return <>{children}</>;
-  return (
-    <>
-      <clipPath id={id}>
-        <rect x={-width / 2} y={-height / 2} width={width * p} height={height} />
-      </clipPath>
-      <g clipPath={`url(#${id})`}>{children}</g>
-      {p > 0 && <g data-pen={p} transform={`translate(${-width / 2 + width * p} ${Math.sin(p * 40) * 12})`} />}
-    </>
-  );
-}
 
 const fmt = (n: number) => (Math.abs(n - Math.round(n)) < 0.005 ? String(Math.round(n)) : n.toFixed(2));
 
@@ -110,8 +33,8 @@ function Axes({ o, p, seed }: { o: Obj; p: number; seed: number }) {
   const x1 = o.xMax !== undefined && o.xMax > x0 ? o.xMax : x0 + 10;
   const expr = explicit(o.fn ?? "x");
   const f = (x: number) => safeEvalMath(expr, { x });
-  const samples = Array.from({ length: 81 }, (_, i) => {
-    const x = x0 + ((x1 - x0) * i) / 80;
+  const samples = Array.from({ length: 241 }, (_, i) => {
+    const x = x0 + ((x1 - x0) * i) / 240;
     return [x, f(x)] as const;
   });
   let lo = Math.min(0, ...samples.map((s) => s[1]));
@@ -278,6 +201,7 @@ function Shape_({ o, p, t, before }: { o: Obj; p: number; t: number; before?: Ob
       </foreignObject>
     );
   }
+  if (FIGURE_KINDS.includes(o.kind)) return <Figure o={o} p={p} seed={seed} />;
   if (o.kind === "verdict") {
     return (
       <Written p={p} width={o.w} height={o.h_}>
@@ -304,14 +228,13 @@ function Shape_({ o, p, t, before }: { o: Obj; p: number; t: number; before?: Ob
   );
 }
 
-const clamp = (n: number) => Math.min(1, Math.max(0, n));
 const ease = (n: number) => n * n * (3 - 2 * n);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /** Everything numeric glides from the previous board to the next one. */
 function tween(a: Obj, b: Obj, t: number): Obj {
   const out: Obj = { ...b };
-  for (const key of ["cx", "cy", "x", "h", "xMin", "xMax", "a", "b"] as const) {
+  for (const key of ["cx", "cy", "x", "h", "xMin", "xMax", "a", "b", "show"] as const) {
     const from = a[key];
     const to = b[key];
     if (from !== undefined && to !== undefined) out[key] = mix(from, to, t);
@@ -430,7 +353,7 @@ export default function BoardCanvas({ prev, next, step, t }: { prev: BoardState;
                 <g opacity={p}>
                   <Text
                     x={(x1 + x2) / 2 + ox + nx * bow + (steep ? 14 * side : 0)}
-                    y={(y1 + y2) / 2 + oy + ny * bow - (steep ? 0 : 24)}
+                    y={(y1 + y2) / 2 + oy + ny * bow - (steep ? 0 : two && oy > 0 ? -28 : 24)}
                     anchor={steep ? (side > 0 ? "start" : "end") : "middle"}
                     size={26}
                     color={OCHRE}
