@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Loader2, Play, Send, Volume2, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUp, Loader2, Play, Square, Volume2, X } from "lucide-react";
 import type { LanguageCode, LessonLevel } from "@/lib/schemas/lesson";
 
 interface RaiseHandCardProps {
@@ -7,12 +7,14 @@ interface RaiseHandCardProps {
   language: LanguageCode;
   level: LessonLevel;
   sceneTitle: string;
-  clickedElement: string;
   recentNarration?: string;
+  muted: boolean;
+  speaking: boolean;
   onClose: () => void;
   onResume: () => void;
-  onAddMarginNote: (elementLabel: string, note: string) => void;
+  onAddMarginNote: (note: string) => void;
   onSpeakText: (text: string) => void;
+  onStopSpeaking: () => void;
 }
 
 interface TutorReply {
@@ -22,159 +24,178 @@ interface TutorReply {
   analogy?: string;
 }
 
+const QUICK = ["Explain it more simply", "Give me an example", "Why does this matter?"];
+const QUIET_BUTTON = "inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-md border border-[#343b41] bg-[#1e2225] px-3 text-sm text-[#f2efe6] transition-colors hover:border-[#d99b3e]";
+
+/** The doubt panel. It takes the player's place under the chalk rail, so it never covers the board. */
 export default function RaiseHandCard({
   topic,
   language,
   level,
   sceneTitle,
-  clickedElement,
   recentNarration,
+  muted,
+  speaking,
   onClose,
   onResume,
   onAddMarginNote,
   onSpeakText,
+  onStopSpeaking,
 }: RaiseHandCardProps) {
   const [question, setQuestion] = useState("");
+  const [asked, setAsked] = useState("");
   const [loading, setLoading] = useState(false);
   const [reply, setReply] = useState<TutorReply | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const request = useRef<AbortController | null>(null);
+  const input = useRef<HTMLInputElement | null>(null);
+  const previous = useRef<{ question: string; answer: string } | undefined>(undefined);
 
-  const cleanContextLabel = (clickedElement || sceneTitle)
-    .replace(/\\[a-zA-Z]+/g, "")
-    .replace(/[{}]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
+  // A reply that arrives after the panel has closed must not start talking over the lesson.
+  useEffect(() => () => request.current?.abort(), []);
 
-  async function handleAsk(e: React.FormEvent) {
-    e.preventDefault();
-    if (!question.trim() || loading) return;
+  async function ask(text: string) {
+    const doubt = text.trim();
+    if (doubt.length < 2 || loading) return;
+    onStopSpeaking();
+    const controller = new AbortController();
+    request.current = controller;
+    const timeout = setTimeout(() => controller.abort("timeout"), 20_000);
+    setAsked(doubt);
+    setQuestion("");
+    setReply(null);
+    setError("");
     setLoading(true);
-    setError(null);
 
     try {
       const res = await fetch("/api/raise-hand", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
-          topic,
+          topic: topic.slice(0, 200),
           language,
           level,
-          sceneTitle,
-          clickedElement: cleanContextLabel,
-          recentNarration,
-          question: question.trim(),
+          sceneTitle: sceneTitle.slice(0, 120),
+          recentNarration: recentNarration?.slice(0, 600),
+          previous: previous.current,
+          question: doubt,
         }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Could not get answer");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.reply) throw new Error(data.error || "Your teacher could not answer. Try again.");
+      if (controller.signal.aborted) return;
 
-      const tutorReply = data.reply as TutorReply;
-      setReply(tutorReply);
-      setQuestion("");
-      if (tutorReply.marginNote) {
-        onAddMarginNote(cleanContextLabel, tutorReply.marginNote);
-      }
-      if (tutorReply.spokenAnswer) {
-        onSpeakText(tutorReply.spokenAnswer);
-      }
+      const answer = data.reply as TutorReply;
+      previous.current = { question: doubt, answer: answer.caption.slice(0, 400) };
+      setReply(answer);
+      if (answer.marginNote) onAddMarginNote(answer.marginNote);
+      onSpeakText(answer.spokenAnswer);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to reach tutor");
+      if (controller.signal.aborted && controller.signal.reason !== "timeout") return;
+      setError(
+        controller.signal.aborted
+          ? "That took too long. Try again."
+          : err instanceof TypeError
+            ? "No connection. Check your internet and try again."
+            : err instanceof Error
+              ? err.message
+              : "Your teacher could not answer. Try again.",
+      );
+      // Keep the question, so trying again is one press.
+      setQuestion(doubt);
     } finally {
+      clearTimeout(timeout);
       setLoading(false);
+      input.current?.focus();
     }
   }
 
   return (
-    <section
-      role="region"
-      aria-label="Raise Hand — Ask a doubt"
-      className="shrink-0 bg-[#171b1e] border-b border-[#2b3136] px-4 sm:px-7 py-3 animate-chalk-fade"
-    >
-      <div className="max-w-[1320px] mx-auto space-y-2.5">
-        {/* Teacher answer strip (dark matte, zero white glare, zero board overlap) */}
-        {reply && (
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-2.5 border-b border-[#252b30]">
-            <div className="space-y-1 min-w-0">
-              <p className="text-sm text-[#f2efe6] leading-relaxed">
-                {reply.caption}
-              </p>
-              {reply.analogy && (
-                <p className="text-xs text-[#9ea6ac] leading-relaxed">
-                  <span className="text-[#d99b3e] mr-1.5">Analogy:</span>
-                  {reply.analogy}
+    <section aria-label="Raise Hand" className="animate-chalk-fade shrink-0 bg-[#171b1e] px-4 pb-4 pt-3 sm:px-7 [@media(max-height:500px)]:py-2">
+      <div className="mx-auto max-w-3xl space-y-3 [@media(max-height:500px)]:space-y-1.5">
+        <div className="flex items-center justify-between gap-3">
+          <p className="min-w-0 truncate text-sm text-[#98a0a6]">
+            <span className="max-sm:hidden">Asking about </span>
+            <span className="text-[#f2efe6]">{sceneTitle}</span>
+          </p>
+          <div className="flex shrink-0 items-center gap-1">
+            <button type="button" onClick={onResume} className={QUIET_BUTTON}>
+              <Play className="h-3.5 w-3.5 fill-current text-[#d99b3e]" aria-hidden="true" />
+              Resume<span className="max-sm:hidden"> lesson</span>
+            </button>
+            <button type="button" onClick={onClose} aria-label="Close" title="Close (Esc)" className="grid h-9 w-9 cursor-pointer place-items-center rounded-md text-[#98a0a6] hover:bg-[#1e2225] hover:text-[#f2efe6]">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+
+        <div aria-live="polite">
+          {(loading || reply) && (
+            <div className="max-h-[30dvh] space-y-2 overflow-y-auto border-l-2 border-[#d99b3e] pl-3 [@media(max-height:500px)]:max-h-[16dvh] [@media(max-height:500px)]:space-y-1">
+              <p className="break-words text-sm text-[#98a0a6] [@media(max-height:500px)]:hidden">{asked}</p>
+              {loading && (
+                <p className="flex items-center gap-2 text-sm text-[#f2efe6]">
+                  <Loader2 className="h-4 w-4 animate-spin text-[#d99b3e]" aria-hidden="true" />
+                  Thinking...
                 </p>
               )}
+              {reply && (
+                <>
+                  <p className="break-words text-[15px] leading-relaxed text-[#f2efe6]">{reply.caption}</p>
+                  {reply.analogy && <p className="break-words text-sm leading-relaxed text-[#b4bbc0]">{reply.analogy}</p>}
+                  {!muted && (
+                    <button type="button" onClick={() => (speaking ? onStopSpeaking() : onSpeakText(reply.spokenAnswer))} className="inline-flex h-8 cursor-pointer items-center gap-1.5 text-sm text-[#d99b3e] hover:text-[#e5ad54]">
+                      {speaking ? <Square className="h-3 w-3 fill-current" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />}
+                      {speaking ? "Stop voice" : "Hear it again"}
+                    </button>
+                  )}
+                </>
+              )}
             </div>
-            <button
-              type="button"
-              onClick={() => onSpeakText(reply.spokenAnswer)}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#1f2428] border border-[#32383e] hover:border-[#d99b3e] text-xs text-[#d8dde1] shrink-0 cursor-pointer self-start"
-            >
-              <Volume2 className="w-3.5 h-3.5 text-[#d99b3e]" />
-              Replay
-            </button>
-          </div>
+          )}
+          {error && <p className="text-sm text-[#f28b82]">{error}</p>}
+        </div>
+
+        {!reply && !loading && (
+          <ul className="flex flex-wrap gap-2 [@media(max-height:500px)]:hidden">
+            {QUICK.map((text) => (
+              <li key={text}>
+                <button type="button" onClick={() => void ask(text)} className={QUIET_BUTTON}>
+                  {text}
+                </button>
+              </li>
+            ))}
+          </ul>
         )}
 
-        {/* Inline matte input bar */}
         <form
-          onSubmit={handleAsk}
-          className="flex flex-wrap sm:flex-nowrap items-center gap-2.5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void ask(question);
+          }}
+          className="flex h-12 items-center [@media(max-height:500px)]:h-10 gap-2 rounded-md border border-[#343b41] bg-[#121517] pl-3 pr-1.5 focus-within:border-[#d99b3e]"
         >
-          <span className="inline-flex items-center gap-2 font-mono-tech text-[11px] uppercase tracking-[0.1em] text-[#d99b3e] shrink-0">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#d99b3e]" />
-            {cleanContextLabel}
-          </span>
-
-          <div className="flex-1 min-w-[200px] flex items-center gap-2 bg-[#121517] border border-[#2f353a] focus-within:border-[#d99b3e] rounded-md px-3 py-1.5">
-            <input
-              type="text"
-              autoFocus
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              placeholder={
-                reply
-                  ? "Ask a follow-up doubt..."
-                  : "Ask anything about this step..."
-              }
-              className="flex-1 bg-transparent text-sm text-[#f2efe6] placeholder:text-[#687077] focus:outline-none"
-            />
-            <button
-              type="submit"
-              disabled={loading || !question.trim()}
-              aria-label="Send doubt"
-              className="p-1 rounded text-[#d99b3e] hover:text-[#e5ad54] disabled:opacity-35 cursor-pointer"
-            >
-              {loading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Send className="w-4 h-4" />
-              )}
-            </button>
-          </div>
-
-          <button
-            type="button"
-            onClick={onResume}
-            className="h-8 px-3 rounded-md bg-[#1f2428] border border-[#343b41] hover:border-[#d99b3e] text-xs font-medium text-[#f2efe6] inline-flex items-center gap-1.5 cursor-pointer shrink-0"
-          >
-            <Play className="w-3 h-3 fill-current text-[#d99b3e]" />
-            Resume
-          </button>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="p-1.5 rounded text-[#7c848b] hover:text-[#f2efe6] cursor-pointer shrink-0"
-          >
-            <X className="w-4 h-4" />
+          <input
+            ref={input}
+            type="text"
+            autoFocus
+            value={question}
+            maxLength={500}
+            aria-label="Your question"
+            enterKeyHint="send"
+            onChange={(e) => setQuestion(e.target.value)}
+            onKeyDown={(e) => {
+              // Enter that only confirms a Hindi or Tamil keyboard suggestion must not send.
+              if (e.key === "Enter" && e.nativeEvent.isComposing) e.preventDefault();
+            }}
+            placeholder={reply ? "Ask a follow-up..." : "Type your question..."}
+            className="min-w-0 flex-1 bg-transparent text-base text-[#f2efe6] placeholder:text-[#7c848b] focus:outline-none"
+          />
+          <button type="submit" disabled={loading || question.trim().length < 2} aria-label="Send question" className="grid h-9 w-9 shrink-0 cursor-pointer place-items-center rounded-md bg-[#d99b3e] text-[#17140f] [@media(max-height:500px)]:h-8 hover:bg-[#e5ad54] disabled:cursor-default disabled:bg-[#2b3136] disabled:text-[#7c848b]">
+            <ArrowUp className="h-4 w-4" />
           </button>
         </form>
-
-        {error && (
-          <p className="text-xs font-mono-tech text-[#f28b82]">{error}</p>
-        )}
       </div>
     </section>
   );

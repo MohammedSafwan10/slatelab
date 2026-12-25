@@ -9,7 +9,8 @@ export type IconName = (typeof ICONS)[number];
 export type Kind = (typeof KINDS)[number];
 
 const num = z.coerce.number().finite();
-const short = z.coerce.string().max(120);
+const clip = (max: number) => z.coerce.string().transform((s) => s.slice(0, max));
+const short = clip(120);
 
 /** Properties that `add` and `set` share. Unknown keys are dropped by zod. */
 const props = {
@@ -17,8 +18,8 @@ const props = {
   sub: short.optional(),
   icon: z.enum(ICONS).optional().catch(undefined),
   latex: z.string().max(200).optional(),
-  values: z.array(z.union([z.number().finite(), z.string().max(12)])).max(12).optional(),
-  labels: z.array(z.coerce.string().max(28)).max(12).optional(),
+  values: z.array(z.union([z.number().finite(), clip(12)])).max(12).optional(),
+  labels: z.array(clip(28)).max(12).optional(),
   highlight: z.array(num).max(12).optional(),
   dim: z.array(num).max(12).optional(),
   pointers: z.record(num).optional(),
@@ -32,8 +33,8 @@ const props = {
   b: num.optional(),
   squares: z.boolean().optional(),
   show: num.optional(),
-  left: z.array(z.coerce.string().max(48)).max(5).optional(),
-  right: z.array(z.coerce.string().max(48)).max(5).optional(),
+  left: z.array(clip(48)).max(5).optional(),
+  right: z.array(clip(48)).max(5).optional(),
 };
 
 const id = z.coerce.string().min(1).max(24);

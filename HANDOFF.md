@@ -9,7 +9,7 @@
 - Binary search and compound interest are computed and narrated by code.
 - Drawing kinds: box, circle, note, formula, array, bars, axes (with tangent), triangle, verdict, timeline, compare, cycle, tree, flow, wave, with icons and arrows.
 - Story shape follows the topic: mystery, journey, versus, story or build.
-- Chapter timeline, Raise Hand (Sarvam 105B), "Your turn" activities on the board, quiz (Sarvam Prism), language switch (Mayura), 10 Indian languages + English + Hinglish.
+- Chapter timeline, subtitles, voice speed and full screen, Raise Hand (Sarvam 105B, with quick questions and one follow-up of memory), "Your turn" activities on the board, quiz (Sarvam Prism), language switch (Mayura), 10 Indian languages + English + Hinglish.
 
 ## Known gaps
 

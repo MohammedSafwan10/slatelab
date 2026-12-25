@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, Play as PlayIcon } from "lucide-react";
 import TopBar from "@/components/studio/TopBar";
 import BottomDock, { type DockSceneItem } from "@/components/studio/BottomDock";
 import OnSlatePrompt from "@/components/board/OnSlatePrompt";
@@ -26,6 +26,8 @@ interface Lesson {
 }
 
 const HISTORY = "slatelab:board_v1";
+const CAPTIONS = "slatelab:captions";
+const RATES = [1, 1.25, 1.5, 0.75];
 const PHONE = "(orientation: portrait) and (max-width: 700px)";
 const blank: Lesson = { id: "", topic: "", language: "en-IN", level: "college", steps: [] };
 const seconds = (say: string) => Math.max(3, Math.round(say.split(/\s+/).length * 0.4));
@@ -82,6 +84,9 @@ export default function BoardStudio() {
   const [language, setLanguage] = useState<LanguageCode>("enhi");
   const [level, setLevel] = useState<LessonLevel>("college");
   const [muted, setMuted] = useState(false);
+  const [rate, setRate] = useState(1);
+  const [captions, setCaptions] = useState(() => localStorage.getItem(CAPTIONS) !== "off");
+  useEffect(() => localStorage.setItem(CAPTIONS, captions ? "on" : "off"), [captions]);
   const [prompting, setPrompting] = useState(true);
   const [index, setIndex] = useState(0);
   const [t, setT] = useState(0);
@@ -90,12 +95,12 @@ export default function BoardStudio() {
   const [translating, setTranslating] = useState(false);
   const [error, setError] = useState("");
   const [asking, setAsking] = useState(false);
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState<{ text: string; index: number } | null>(null);
   const [ended, setEnded] = useState(0);
   const [recent, setRecent] = useState<Lesson[]>([]);
   const abort = useRef<AbortController | null>(null);
   const handled = useRef(0);
-  const { speak, stop, load, speaking } = useNarration(lesson.language, muted);
+  const { speak, stop, load, speaking } = useNarration(lesson.language, muted, rate);
   const [tall, setTall] = useState(() => window.matchMedia(PHONE).matches);
   useEffect(() => {
     const query = window.matchMedia(PHONE);
@@ -203,7 +208,7 @@ export default function BoardStudio() {
     setIndex(0);
     setT(0);
     setError("");
-    setNote("");
+    setNote(null);
     setAsking(false);
     setPrompting(false);
   };
@@ -290,13 +295,29 @@ export default function BoardStudio() {
     else setPlaying(!playing);
   };
 
+  const fullscreen = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void document.documentElement.requestFullscreen?.();
+  };
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const typing = ["INPUT", "TEXTAREA"].includes((e.target as HTMLElement).tagName);
+      const onSlider = (e.target as HTMLElement).getAttribute("role") === "slider";
+      if (!typing && !prompting && !e.metaKey && !e.ctrlKey) {
+        if (e.key === "f") return fullscreen();
+        if (e.key === "c") return setCaptions((v) => !v);
+        if (!asking && !onSlider && e.key === "ArrowLeft") return goTo(index - 1);
+        if (!asking && !onSlider && e.key === "ArrowRight") return goTo(index + 1);
+      }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
+        stop();
         setPlaying(false);
+        setAsking(false);
         setPrompting((v) => !v);
       } else if (e.key === "Escape") {
+        if (asking) stop();
         setAsking(false);
         if (lesson.id) setPrompting(false);
       } else if (e.code === "Space" && !["INPUT", "TEXTAREA", "BUTTON"].includes((e.target as HTMLElement).tagName)) {
@@ -309,7 +330,7 @@ export default function BoardStudio() {
   });
 
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const caption = prompting || asking ? "" : translating ? `Switching to ${VOICE_PROFILES[language].label}...` : (say ?? "");
+  const caption = !captions || !onBoard || prompting || asking ? "" : translating ? `Switching to ${VOICE_PROFILES[language].label}...` : (say ?? "");
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-[#121517]">
@@ -363,12 +384,18 @@ export default function BoardStudio() {
             </p>
           </div>
         ) : onBoard ? (
-          <div className="absolute inset-0">
+          // Tapping the board pauses and resumes, as on a video.
+          <div className="absolute inset-0 cursor-pointer max-sm:pt-12" onClick={asking ? undefined : togglePlay}>
             <BoardCanvas prev={states[index - 1] ?? EMPTY} next={states[index]} step={steps[index]} t={reduced ? 1 : t} tall={tall} />
             {states[index].chapter && (
-              <h2 key={states[index].chapter} className="font-chalk chalk-write pointer-events-none absolute left-6 top-4 text-4xl text-[#f2efe6]">
+              <h2 key={states[index].chapter} className="font-chalk chalk-write pointer-events-none absolute left-4 top-3 pr-4 text-3xl text-[#f2efe6] sm:left-7 sm:top-5 sm:text-4xl">
                 {states[index].chapter}
               </h2>
+            )}
+            {!playing && !asking && (
+              <span className="pointer-events-none absolute bottom-4 left-1/2 grid h-14 w-14 -translate-x-1/2 place-items-center rounded-full border border-[#3a4147] bg-[#141719] text-[#e5ad54]">
+                <PlayIcon className="ml-0.5 h-6 w-6 fill-current" aria-hidden="true" />
+              </span>
             )}
           </div>
         ) : (
@@ -379,20 +406,25 @@ export default function BoardStudio() {
             )}
           </div>
         )}
-        {note && !prompting && onBoard && (
-          <p className="font-chalk absolute bottom-2 left-6 z-20 rounded border border-[#d99b3e]/60 bg-[#1c2023] px-3 py-0.5 text-lg text-[#e5ad54]">{note}</p>
+        {/* The note belongs to the step it was asked on. */}
+        {note?.index === index && !prompting && !asking && onBoard && (
+          <p className="font-chalk pointer-events-none absolute bottom-2 left-4 right-4 z-20 w-fit max-w-[calc(100%-2rem)] rounded border border-[#d99b3e]/60 bg-[#1c2023] px-3 py-0.5 text-lg text-[#e5ad54]">{note.text}</p>
         )}
       </main>
       <div className="walnut-rail h-3.5 w-full shrink-0" aria-hidden="true" />
 
-      {asking && !prompting && (
+      {/* No player until there is something to play. */}
+      {!prompting && asking && (
         <RaiseHandCard
+          // A new step is a new doubt.
+          key={`${lesson.id}-${index}`}
           topic={lesson.topic}
           language={lesson.language}
           level={lesson.level}
           sceneTitle={slide?.chapter ?? lesson.topic}
-          clickedElement={slide?.chapter ?? lesson.topic}
           recentNarration={say}
+          muted={muted}
+          speaking={speaking}
           onClose={() => {
             stop();
             setAsking(false);
@@ -402,18 +434,25 @@ export default function BoardStudio() {
             setAsking(false);
             setPlaying(true);
           }}
-          onAddMarginNote={(_, text) => setNote(text)}
+          onAddMarginNote={(text) => setNote({ text, index })}
           onSpeakText={(text) => speak(text, () => {}, () => {})}
+          onStopSpeaking={stop}
         />
       )}
 
-      {/* No player until there is something to play. */}
-      {!prompting && <BottomDock
+      {!prompting && !asking && <BottomDock
         scenes={chapters}
         activeSceneIndex={activeChapter}
         caption={caption}
+        // Words brighten as the voice reaches them (estimated from how far the audio has got).
+        progress={playing && !translating ? t : 1}
+        captionsOn={captions}
+        onToggleCaptions={() => setCaptions((v) => !v)}
+        rate={rate}
+        onCycleRate={() => setRate((r) => RATES[(RATES.indexOf(r) + 1) % RATES.length])}
+        onStep={(delta) => goTo(index + delta)}
+        onFullscreen={fullscreen}
         isPlaying={playing}
-        isSpeaking={speaking}
         elapsedSec={elapsed}
         totalSec={total}
         onTogglePlay={togglePlay}
@@ -429,6 +468,8 @@ export default function BoardStudio() {
           stop();
           setPlaying(false);
           setPrompting(false);
+          // Show the finished drawing, since that is what the doubt is about.
+          setT(1);
           setAsking(true);
         }}
       />}

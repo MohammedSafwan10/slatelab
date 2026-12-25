@@ -2,7 +2,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { LanguageCode } from "@/lib/schemas/lesson";
 
 /** Plays one sentence at a time. `t` (0..1) is how far the voice has got; the drawing follows it. */
-export function useNarration(language: LanguageCode, muted: boolean) {
+export function useNarration(language: LanguageCode, muted: boolean, rate = 1) {
+  const speed = useRef(rate);
+  const playing = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => {
+    speed.current = rate;
+    if (playing.current) playing.current.playbackRate = rate;
+  }, [rate]);
   const cache = useRef(new Map<string, Promise<string | null>>());
   const [speaking, setSpeaking] = useState(false);
   const stopRef = useRef<() => void>(() => {});
@@ -16,6 +22,8 @@ export function useNarration(language: LanguageCode, muted: boolean) {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text, language, pace: 1.0 }),
+          // A voice that never arrives must not freeze the board: move on at reading speed.
+          signal: AbortSignal.timeout(10_000),
         })
           .then(async (res) => {
             const data = await res.json();
@@ -50,17 +58,23 @@ export function useNarration(language: LanguageCode, muted: boolean) {
         if (stopped) return;
         if (uri) {
           audio = new Audio(uri);
+          playing.current = audio;
+          audio.defaultPlaybackRate = audio.playbackRate = speed.current;
           await audio.play().catch(() => (audio = null));
           if (stopped) return audio?.pause();
           setSpeaking(Boolean(audio));
         }
         // Without sound, move at reading speed.
-        const began = performance.now();
+        let spoken = 0;
+        let last = performance.now();
         const silentMs = Math.max(2500, text.split(/\s+/).length * 370);
         const tick = () => {
           if (stopped) return;
           const known = audio && Number.isFinite(audio.duration) && audio.duration > 0;
-          const value = known ? audio!.currentTime / audio!.duration : (performance.now() - began) / silentMs;
+          const now = performance.now();
+          spoken += (now - last) * speed.current;
+          last = now;
+          const value = known ? audio!.currentTime / audio!.duration : spoken / silentMs;
           const done = audio ? audio.ended : value >= 1;
           onProgress(done ? 1 : Math.min(1, value));
           if (!done) frame = requestAnimationFrame(tick);

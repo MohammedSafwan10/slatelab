@@ -31,12 +31,14 @@ export function buildRaiseHandUserPrompt(params: {
   clickedElement?: string;
   recentNarration?: string;
   question: string;
+  previous?: { question: string; answer: string };
 }): string {
   return [
     `Lesson Topic: ${params.topic}`,
     `Current Scene: ${params.sceneTitle}`,
     params.clickedElement ? `Clicked Board Element: ${params.clickedElement}` : null,
     params.recentNarration ? `What teacher just said: ${params.recentNarration}` : null,
+    params.previous ? `Earlier question: ${params.previous.question}\nYour answer: ${params.previous.answer}` : null,
     `Learner's Question: ${params.question}`,
   ]
     .filter(Boolean)

@@ -210,7 +210,7 @@ export default function TopBar({
             className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md bg-transparent hover:bg-[#1e2225]/70 text-xs font-medium text-[#f2efe6] hover:text-[#e5ad54] transition-colors cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5 text-[#d99b3e]" />
-            <span>New Topic</span>
+            <span className="max-[419px]:sr-only">New Topic</span>
           </button>
         )}
 

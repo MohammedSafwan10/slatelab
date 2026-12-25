@@ -277,6 +277,11 @@ export function applyStep(prev: BoardState, step: Step, tall = false): BoardStat
       links = links.filter((l) => !op.ids.includes(l.from) && !op.ids.includes(l.to));
     }
   }
+  // A step may only erase. The old drawing then stays, because an empty board teaches nothing.
+  if (!objects.length) {
+    objects = prev.objects.filter((o) => o.kind !== "verdict").map((o) => ({ ...o }));
+    links = [...prev.links];
+  }
   // A newly added object must not start out dimmed.
   const added = objects.some((o) => !prev.objects.some((p) => p.id === o.id));
   if (added && !step.ops.some((op) => op.op === "focus")) focus = [];

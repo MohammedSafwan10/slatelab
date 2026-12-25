@@ -9,11 +9,13 @@ import {
   buildRaiseHandUserPrompt,
 } from "@/lib/prompts/raiseHandTutor";
 
+// Long fields are cut, not rejected: a rejected reply used to reach the learner as raw JSON.
+const clip = (max: number) => z.string().trim().transform((s) => s.slice(0, max));
 const TutorReplySchema = z.object({
-  spokenAnswer: z.string().min(1).max(700),
-  caption: z.string().min(1).max(400),
-  marginNote: z.string().min(1).max(60),
-  analogy: z.string().max(220).optional().default(""),
+  spokenAnswer: clip(700).pipe(z.string().min(1)),
+  caption: clip(400).optional().catch(undefined),
+  marginNote: clip(60).optional().catch(undefined),
+  analogy: clip(220).optional().catch(undefined),
 });
 
 export const POST: APIRoute = async ({ request }) => {
@@ -41,7 +43,7 @@ export const POST: APIRoute = async ({ request }) => {
     );
   }
 
-  const { topic, language, level, sceneTitle, clickedElement, recentNarration, question } =
+  const { topic, language, level, sceneTitle, clickedElement, recentNarration, question, previous } =
     parsed.data;
 
   try {
@@ -59,11 +61,13 @@ export const POST: APIRoute = async ({ request }) => {
             clickedElement,
             recentNarration,
             question,
+            previous,
           }),
         },
       ],
       temperature: 0.4,
-      max_tokens: 450,
+      // Indian scripts take several tokens a word.
+      max_tokens: 1200,
     });
 
     const raw = response.choices?.[0]?.message?.content?.trim() ?? "";
@@ -72,20 +76,17 @@ export const POST: APIRoute = async ({ request }) => {
       .replace(/\s*```$/i, "")
       .trim();
 
-    let reply: z.infer<typeof TutorReplySchema>;
+    let answer: z.infer<typeof TutorReplySchema>;
     try {
-      const start = cleaned.indexOf("{");
-      const end = cleaned.lastIndexOf("}");
-      const obj = JSON.parse(cleaned.slice(start, end + 1));
-      reply = TutorReplySchema.parse(obj);
+      answer = TutorReplySchema.parse(JSON.parse(cleaned.slice(cleaned.indexOf("{"), cleaned.lastIndexOf("}") + 1)));
     } catch {
-      reply = {
-        spokenAnswer: cleaned.slice(0, 500) || "Good question! Let's look closer at this step.",
-        caption: cleaned.slice(0, 320) || "Good question! Let's look closer at this step.",
-        marginNote: "Key concept check",
-        analogy: "",
-      };
+      // Plain prose is a usable answer. Broken JSON and empty replies are not.
+      if (!cleaned || cleaned.startsWith("{")) {
+        return Response.json({ error: "Your teacher could not answer. Try again." }, { status: 502 });
+      }
+      answer = { spokenAnswer: cleaned.slice(0, 500) };
     }
+    const reply = { ...answer, caption: answer.caption || answer.spokenAnswer.slice(0, 400), marginNote: answer.marginNote ?? "", analogy: answer.analogy ?? "" };
 
     return Response.json({
       reply,

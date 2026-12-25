@@ -263,9 +263,10 @@ export default function BoardCanvas({ prev, next, step, t, tall }: { prev: Board
   /** When each op's drawing starts, as a fraction of the spoken sentence. */
   const starts = useMemo(() => {
     const map = new Map<string, number>();
-    const n = Math.max(1, step?.ops.length ?? 1);
-    step?.ops.forEach((op, i) => {
-      const at = (i / n) * 0.55;
+    // Only ops that draw take a turn, so the first drawing starts with the first word.
+    const drawing = step?.ops.filter((op) => op.op === "add" || op.op === "link" || op.op === "mark") ?? [];
+    drawing.forEach((op, i) => {
+      const at = (i / drawing.length) * 0.55;
       if (op.op === "add") map.set(op.id, at);
       if (op.op === "link") map.set(`${op.from}>${op.to}`, at);
       if (op.op === "mark") map.set("mark", at);
@@ -279,6 +280,9 @@ export default function BoardCanvas({ prev, next, step, t, tall }: { prev: Board
     return before ? { o: tween(before, o, move), p: 1 } : { o, p: progress(o.id) };
   });
   const find = (id: string) => objects.find((x) => x.o.id === id)?.o;
+  // Erased drawings fade as the new one starts, so the board is never blank while the voice loads.
+  const fade = 1 - clamp(t / 0.18);
+  const leaving = fade > 0 ? prev.objects.filter((o) => o.kind !== "verdict" && !next.objects.some((n) => n.id === o.id)) : [];
   const from = camera(prev.objects.length ? prev : next, tall);
   const to = camera(next, tall);
   const view = { x: mix(from.x, to.x, move), y: mix(from.y, to.y, move), w: mix(from.w, to.w, move), h: mix(from.h, to.h, move) };
@@ -365,6 +369,11 @@ export default function BoardCanvas({ prev, next, step, t, tall }: { prev: Board
             </g>
           );
         })}
+        {leaving.map((o) => (
+          <g key={`gone-${o.id}`} transform={`translate(${o.cx} ${o.cy})`} opacity={fade}>
+            <Shape_ o={o} p={1} t={1} before={o} />
+          </g>
+        ))}
         {objects.map(({ o, p }) => (
           <g key={o.id} transform={`translate(${o.cx} ${o.cy})`} opacity={next.focus.length && !next.focus.includes(o.id) ? 0.35 : 1}>
             <Shape_ o={o} p={p} t={t} before={prev.objects.find((x) => x.id === o.id)} />

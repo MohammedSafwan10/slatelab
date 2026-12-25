@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { Hand, Pause, Play } from "lucide-react";
+import { Captions, CaptionsOff, Hand, Maximize, Pause, Play, SkipBack, SkipForward } from "lucide-react";
 
 export interface DockSceneItem {
   id: string;
@@ -14,7 +14,14 @@ interface BottomDockProps {
   activeSceneIndex: number;
   caption: string;
   isPlaying: boolean;
-  isSpeaking: boolean;
+  /** 0..1 through the current sentence. */
+  progress: number;
+  captionsOn: boolean;
+  onToggleCaptions: () => void;
+  rate: number;
+  onCycleRate: () => void;
+  onStep: (delta: number) => void;
+  onFullscreen: () => void;
   elapsedSec: number;
   totalSec: number;
   onTogglePlay: () => void;
@@ -29,14 +36,20 @@ function formatClock(sec: number): string {
   return `${String(m).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
 }
 
-const BAR_HEIGHTS = [35, 65, 95, 55, 85, 45, 70, 30];
+const ICON_BUTTON = "grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-md text-[#cfd5da] transition-colors hover:bg-[#1e2225] hover:text-[#e5ad54]";
 
 export default function BottomDock({
   scenes,
   activeSceneIndex,
   caption,
   isPlaying,
-  isSpeaking,
+  progress,
+  captionsOn,
+  onToggleCaptions,
+  rate,
+  onCycleRate,
+  onStep,
+  onFullscreen,
   elapsedSec,
   totalSec,
   onTogglePlay,
@@ -88,11 +101,15 @@ export default function BottomDock({
 
   return (
     <footer className="shrink-0 bg-[#121517] select-none">
-      {/* Synced Caption Strip directly below walnut chalk rail */}
+      {/* Captions sit straight under the chalk rail. The height is fixed so the board never jumps. */}
       {caption && (
-        <div className="px-4 py-2 text-center border-b border-[#1d2226] min-h-[38px] flex items-center justify-center">
-          <p className="text-sm sm:text-[15px] text-[#ebe8df] font-normal max-w-3xl">
-            {caption}
+        <div className="flex h-[4.5rem] items-center justify-center overflow-y-auto px-4 sm:h-16">
+          <p className="max-w-3xl text-center text-[15px] leading-snug sm:text-lg">
+            {caption.split(" ").map((word, i, all) => (
+              <span key={i} className={i <= progress * all.length ? "text-[#f2efe6]" : "text-[#6e767d]"}>
+                {word}{" "}
+              </span>
+            ))}
           </p>
         </div>
       )}
@@ -213,69 +230,36 @@ export default function BottomDock({
         </div>
       </div>
 
-      {/* Clean Single-Row Player Controls */}
-      <div className="px-4 sm:px-7 pb-3 pt-0.5 flex items-center justify-between gap-3">
-        {/* Left: Play/Pause + Live Clock + Active Chapter Title */}
-        <div className="flex items-center gap-3 min-w-0">
-          <button
-            type="button"
-            onClick={onTogglePlay}
-            aria-label={isPlaying ? "Pause lesson" : "Play lesson"}
-            className="h-9 px-2.5 rounded-md bg-transparent border border-transparent hover:border-[#2d3338] hover:text-[#e5ad54] text-[#f2efe6] flex items-center justify-center transition-colors cursor-pointer shrink-0"
-          >
-            {isPlaying ? (
-              <Pause className="w-4 h-4 fill-current" />
-            ) : (
-              <Play className="w-4 h-4 fill-current" />
-            )}
+      <div className="flex items-center justify-between gap-1 px-2 pb-3 sm:px-5">
+        <div className="flex min-w-0 items-center gap-0.5 sm:gap-1">
+          <button type="button" onClick={() => onStep(-1)} aria-label="Previous step" title="Previous (←)" className={`${ICON_BUTTON} max-[359px]:hidden`}>
+            <SkipBack className="h-4 w-4 fill-current" />
           </button>
-
-          <span className="font-mono-tech text-xs tabular-nums text-[#a4acb2] shrink-0">
-            {formatClock(displaySec)}{" "}
-            <span className="text-[#565d63]">/</span> {formatClock(safeTotal)}
+          <button type="button" onClick={onTogglePlay} aria-label={isPlaying ? "Pause lesson" : "Play lesson"} title="Play or pause (Space)" className={ICON_BUTTON}>
+            {isPlaying ? <Pause className="h-5 w-5 fill-current" /> : <Play className="h-5 w-5 fill-current" />}
+          </button>
+          <button type="button" onClick={() => onStep(1)} aria-label="Next step" title="Next (→)" className={ICON_BUTTON}>
+            <SkipForward className="h-4 w-4 fill-current" />
+          </button>
+          <span className="ml-1 hidden shrink-0 font-mono-tech text-xs tabular-nums text-[#a4acb2] min-[520px]:inline">
+            {formatClock(displaySec)} <span className="text-[#565d63]">/</span> {formatClock(safeTotal)}
           </span>
-
-          {activeSeg && (
-            <div className="hidden sm:flex items-center gap-1.5 min-w-0 pl-2 border-l border-[#252b30]">
-              <span className="font-mono-tech text-xs text-[#d99b3e] shrink-0">
-                {activeSeg.indexLabel}
-              </span>
-              <span className="text-xs text-[#d0d6db] truncate">
-                {activeSeg.shortTitle}
-              </span>
-            </div>
-          )}
+          {activeSeg && <span className="ml-3 hidden truncate border-l border-[#2b3136] pl-3 text-sm text-[#d0d6db] md:inline">{activeSeg.shortTitle}</span>}
         </div>
 
-        {/* Right: Flat Audio Level Bars + Warm-Ochre Raise Hand Button */}
-        <div className="flex items-center gap-4 shrink-0">
-          <div
-            className="hidden sm:flex items-end gap-[3px] h-5"
-            aria-label={isSpeaking ? "Teacher speaking" : "Audio idle"}
-          >
-            {BAR_HEIGHTS.map((h, i) => (
-              <span
-                key={i}
-                style={{
-                  height: `${isSpeaking ? h : 22}%`,
-                  animationDelay: `${i * 80}ms`,
-                }}
-                className={`w-[3px] rounded-[1px] transition-all ${
-                  isSpeaking
-                    ? "bg-[#d99b3e] audio-bar-active"
-                    : "bg-[#3d444a]"
-                }`}
-              />
-            ))}
-          </div>
-
-          <button
-            type="button"
-            onClick={onRaiseHand}
-            className="h-9 px-4 rounded-md bg-[#d99b3e] hover:bg-[#e5ad54] text-[#17140f] font-semibold text-xs sm:text-sm inline-flex items-center gap-2 transition-colors cursor-pointer"
-          >
-            <Hand className="w-4 h-4" />
-            <span>Raise Hand</span>
+        <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+          <button type="button" onClick={onCycleRate} aria-label={`Voice speed ${rate} times`} title="Voice speed" className={`${ICON_BUTTON} font-mono-tech text-xs`}>
+            {rate}×
+          </button>
+          <button type="button" onClick={onToggleCaptions} aria-label="Captions" aria-pressed={captionsOn} title="Captions (C)" className={`${ICON_BUTTON} ${captionsOn ? "text-[#e5ad54]" : ""}`}>
+            {captionsOn ? <Captions className="h-5 w-5" /> : <CaptionsOff className="h-5 w-5" />}
+          </button>
+          <button type="button" onClick={onFullscreen} aria-label="Full screen" title="Full screen (F)" className={`${ICON_BUTTON} max-sm:hidden`}>
+            <Maximize className="h-4 w-4" />
+          </button>
+          <button type="button" onClick={onRaiseHand} aria-label="Raise Hand" className="ml-1 inline-flex h-10 cursor-pointer items-center gap-2 rounded-md bg-[#d99b3e] px-3 text-sm font-semibold text-[#17140f] transition-colors hover:bg-[#e5ad54] sm:px-4">
+            <Hand className="h-4 w-4" />
+            <span className="max-sm:hidden">Raise Hand</span>
           </button>
         </div>
       </div>
