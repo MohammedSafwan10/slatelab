@@ -26,7 +26,6 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.4",
-    "@types/katex": "^0.16.7",
     "@types/node": "^22.15.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",

@@ -53,7 +53,8 @@ export const SceneSchema = z.object({
   shortTitle: z.string().min(1).max(36),
   title: z.string().min(1).max(140),
   type: SceneTypeSchema,
-  beats: z.array(BeatSchema).min(1).max(6),
+  /** Spoken lines. Only the quiz has them. */
+  beats: z.array(BeatSchema).max(6).default([]),
   game: SortGameSchema.optional(),
   check: MasteryQuestionSchema.optional(),
 });

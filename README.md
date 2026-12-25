@@ -13,6 +13,7 @@ Built solo for the **Sarvam Year-End Hackathon (Dec 25–30, 2026)** · **Track 
 - **One board that stays alive.** The model sends small drawing commands (add, change, link, mark). Code decides positions, so it never picks pixels.
 - **Code does the maths.** Binary search steps, compound interest and graph points are calculated, not guessed.
 - **A story that fits the topic.** A puzzle, a journey, a face-off, a history or a build-up, with timelines, comparisons, cycles, trees, flows and waves.
+- **Pictures that move.** Hand-drawn actors multiply and act on each other, and labelled diagrams (heart, cell, eye, circuit and more) build up part by part.
 - **Then you try it.** Put a timeline in order, sort cards, run a binary search or match a note by ear, using what the board just drew. Then a quiz graded by Sarvam Prism.
 - **Raise Hand** at any moment to ask a question.
 

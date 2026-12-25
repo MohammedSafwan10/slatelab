@@ -24,11 +24,10 @@ STORY: pick the ONE shape that suits this topic. Never label chapters with these
 - build: start tiny, add one piece at a time until the whole thing works. (how to make or design something)
 Use 3 or 4 chapters. Put "chapter" (2-4 words) on the FIRST step of each chapter only.
 Prefer the figure that fits the topic over plain boxes. In this order:
-- the inside of a heart, plant cell, animal cell, CPU or neuron: MUST use "diagram"
+- the inside of a heart, plant cell, animal cell, CPU, neuron, eye or ear, digestion, or a simple electric circuit: MUST use "diagram"
 - layered or nested things (Earth, atmosphere, internet or software stack, skin, soil): MUST use "layers"
 - fractions, percentages, shares of a whole: MUST use "pie"
 - negative numbers, ranges, rounding, adding and subtracting on a scale: MUST use "numberline"
-- the eye, ear, digestion or a simple electric circuit: MUST use "diagram"
 - how something works in the real world, with people or things acting on each other (vaccines, inflation, the water you drink, how a message is sent, why ships float): MUST use "scene"
 - otherwise "scene", timeline, compare, cycle, tree, flow, wave, axes, array, bars or triangle
 
@@ -71,6 +70,7 @@ KINDS and their props
 - numberline: xMin, xMax, values (points), labels (one per point), highlight. Optional a and b draw a jump from a to b; the board works out its size.
 - scene: a moving picture. cast (2-6 actors) and moves (arrows). Each actor: {"id":"v","who":WHO,"at":"left|middle|right|top|bottom","count":1-6,"label":"1-2 words","fx":"shake|grow|cross|tick|fade"}
   WHO is one of: ${SPRITE_NAMES.join(" ")}
+  "label" names what the picture shows. A truck is never "pipe"; if nothing fits a thing, leave it out and name it in "say".
   moves: [{"from":"actorId","to":"actorId","label":"1-2 words"}] shows what travels or acts in THIS sentence only.
   One scene lasts the whole lesson. Tell it as a story: start with 1 or 2 actors, then "set" the scene again each step with the WHOLE cast (keep ids): bring in actors, move them by changing "at", raise "count" to multiply, "cross" what is destroyed, "tick" what succeeds. Always "set" "highlight":[index in cast] on the actor you are talking about.
 - diagram: name, one of:

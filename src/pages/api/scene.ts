@@ -3,7 +3,7 @@ import { getSarvamClient } from "@/lib/sarvam/client";
 import { normalizeSarvamError } from "@/lib/sarvam/errors";
 import { checkGlobalBudget, checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
 import { SceneRequestSchema, SceneSchema, type SceneType } from "@/lib/schemas/lesson";
-import { buildScenePrompt } from "@/lib/prompts/labAndCheck";
+import { buildScenePrompt } from "@/lib/prompts/quizAndSort";
 
 const LABELS: Record<SceneType, { id: string; indexLabel: string; shortTitle: string; title: string }> = {
   sort_game: { id: "lab", indexLabel: "L", shortTitle: "Try it", title: "Try it yourself" },

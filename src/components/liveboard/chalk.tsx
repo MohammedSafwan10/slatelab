@@ -52,10 +52,11 @@ export function Stroke({ shape, seed, p, color = CHALK, width = 3 }: { shape: Sh
   return (
     <>
       {paths(shape, seed).map((d, i, all) => {
-        const q = p >= 1 ? 1 : clamp(p * all.length - i);
+        // rough.js goes over every side twice. Both passes are drawn together, so the chalk never jumps back.
+        const q = p >= 1 ? 1 : clamp(p * Math.ceil(all.length / 2) - Math.floor(i / 2));
         if (q <= 0) return null;
         return (
-          <path key={i} d={d} data-drawing={q < 1 ? q : undefined} pathLength={1} fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" strokeDasharray={q < 1 ? "1 1" : undefined} strokeDashoffset={q < 1 ? 1 - q : undefined} />
+          <path key={i} d={d} data-drawing={q < 1 && i % 2 === 0 ? q : undefined} pathLength={1} fill="none" stroke={color} strokeWidth={width} strokeLinecap="round" strokeDasharray={q < 1 ? "1 1" : undefined} strokeDashoffset={q < 1 ? 1 - q : undefined} />
         );
       })}
     </>

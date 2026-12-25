@@ -12,7 +12,7 @@ Any AI coding agent (Antigravity, Claude Code, Cursor, Codex, etc.) working in t
   - Recessed flat matte panels (`#1E2225`, `1px solid #2E3439`).
   - Inline dark matte **Raise Hand** strip (`#171B1E`, `1px solid #2B3136`) docked below the walnut chalk rail (0% board overlap, zero bright white popups).
   - Direct **On-Slate Chalk Prompt** (`OnSlatePrompt.tsx`) for `+ New Topic` / `⌘K` — zero modals, zero sparkle icons.
-  - Physical walnut chalk rail along the bottom of the board with white chalk sticks.
+  - Walnut chalk rail along the bottom of the board (`.walnut-rail`).
 - **STRICTLY FORBIDDEN:**
   - NO glassmorphism (`backdrop-filter: blur(...)` frosted glass cards).
   - NO neon purple/cyan/pink AI gradients or glowing bloom halos.
@@ -50,9 +50,10 @@ Local official Sarvam skills live in `.agents/skills/` (gitignored). Always foll
 
 1. **Authentication:** Always use `api-subscription-key` via `new SarvamAIClient({ apiSubscriptionKey: process.env.SARVAM_API_KEY })`. Never hardcode keys, never expose keys to the browser (`PUBLIC_*` forbidden).
 2. **Chat Completions (`/v2` vs `/v1`):**
-   - JS SDK uses `client.chat.completions(...)` (for `sarvam-105b` / `sarvam-105b-conversations`) and `client.chat.completionsV2(...)` (for Token Factory open-weight models like `deepseekv4.1-flash-1214`). There is **no `.create()`** on `sarvamai` chat methods.
-   - Always pass `reasoning_effort: "low"` on `deepseekv4.1-flash-1214` for fast, cost-efficient lesson generation.
-   - **Null-content guard:** Always check `choice.message.content` AND guard against `finish_reason === "length"` where `reasoning_content` consumed `max_tokens` (set generous `max_tokens` ≥ 4096 for lesson JSON).
+   - There is **no `.create()`** on `sarvamai` chat methods.
+   - `/api/board` and `/api/scene`: `client.chat.completionsV2(...)` with `deepseekv4.1-flash-1017-interactive`, `reasoning_effort: "none"` and `response_format: { type: "json_object" }`.
+   - `/api/raise-hand`: `client.chat.completions(...)` with `sarvam-105b-conversations`.
+   - **Null-content guard:** Always check `choice.message.content`, and give `max_tokens` room (Indian scripts take several tokens a word).
    - Never use deprecated `sarvam-30b` or `sarvam-m` (hard `400` error).
 3. **Bulbul TTS (`bulbul:v4-flash`):**
    - Always set `model: "bulbul:v4-flash"` explicitly (omitting falls back to `bulbul:v3`).
@@ -74,7 +75,7 @@ Local official Sarvam skills live in `.agents/skills/` (gitignored). Always foll
 ## 4. Security & Code Quality Rules
 
 - **Never use `eval()` or `new Function()`** for math expressions. Always use `src/lib/math/safeEval.ts`.
-- **Validate every API route input with `zod`** and enforce payload size limits (text ≤ 2,000 chars, images ≤ 4 MB) + per-IP rate limiting.
-- **Never render raw LLM HTML** with `dangerouslySetInnerHTML`. Use escaped React nodes, structured SVG primitives, and KaTeX with `trust: false`.
+- **Validate every API route input with `zod`** and enforce text length limits + per-IP rate limiting.
+- **Never render raw LLM HTML** with `dangerouslySetInnerHTML`. Use escaped React nodes and SVG primitives. The one exception is KaTeX output with `trust: false` (`ChalkMath.tsx`).
 - **Keep `.env`, `.agents/`, `.claude/`, and `skills-lock.json` gitignored** so the public hackathon repository stays clean and secret-free.
-- **Verify before finishing any task:** Run `npm run build` and test modified API endpoints/UI in a real browser before marking work complete.
+- **Verify before finishing any task:** Run `npm run typecheck` and `npm run build`, and test modified API endpoints/UI in a real browser before marking work complete.
