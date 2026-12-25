@@ -173,7 +173,10 @@ export const POST: APIRoute = async ({ request }) => {
             continue;
           }
 
-          if (d.type === "layered_stack" && !d.layered) {
+          if (d.type === "kinetic_film" && !d.film) {
+            lastError = "Kinetic film scene returned no shots payload.";
+            continue;
+          } else if (d.type === "layered_stack" && !d.layered) {
             lastError = "Layered stack scene returned no payload.";
             continue;
           } else if (d.type === "live_simulation" && !d.simulation) {

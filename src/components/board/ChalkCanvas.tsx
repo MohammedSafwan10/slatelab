@@ -1,4 +1,5 @@
 import type { Scene } from "@/lib/schemas/lesson";
+import KineticFilmStage from "@/components/stages/KineticFilmStage";
 import LayeredStackStage from "@/components/stages/LayeredStackStage";
 import LiveSimulationStage from "@/components/stages/LiveSimulationStage";
 import PulseFlowStage from "@/components/stages/PulseFlowStage";
@@ -60,6 +61,15 @@ export default function ChalkCanvas({
             customBoard
           ) : (
             <>
+              {scene.type === "kinetic_film" && scene.film && (
+                <KineticFilmStage
+                  key={stageKey}
+                  scene={scene}
+                  activeBeatIndex={activeBeatIndex}
+                  onSelectElement={onSelectElement}
+                />
+              )}
+
               {scene.type === "layered_stack" && scene.layered && (
                 <LayeredStackStage
                   key={stageKey}
@@ -123,6 +133,7 @@ export default function ChalkCanvas({
               )}
 
               {!(
+                (scene.type === "kinetic_film" && scene.film) ||
                 (scene.type === "layered_stack" && scene.layered) ||
                 (scene.type === "live_simulation" && scene.simulation) ||
                 (scene.type === "pulse_flow" && scene.flow) ||

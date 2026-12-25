@@ -2,47 +2,40 @@ import type { LanguageCode, LessonLevel, OutlineScene } from "@/lib/schemas/less
 import { VOICE_PROFILES } from "@/lib/sarvam/voices";
 
 const LEVEL_GUIDANCE: Record<LessonLevel, string> = {
-  eli5: "Teach like a brilliant, warm mentor explaining to a curious 12-year-old. Vivid everyday analogies, crystal-clear visual intuition, zero intimidating jargon.",
+  eli5: "Teach like a warm, brilliant storyteller explaining to a curious 12-year-old. Start from ONE everyday object/example they already know. Zero jargon, slow and crystal-clear.",
   college:
-    "Teach like 3Blue1Brown, Brilliant.org, or Fireship: sharp intuition first, authentic mechanics/math/code, and memorable visual mental models.",
-  deep: "Teach at senior engineer / research-seminar depth: exact mechanics, mathematical rigor, trade-offs, and subtle edge cases.",
+    "Teach like 3Blue1Brown × Veritasium × Cinetic: ALWAYS start simple from first-principles intuition (one relatable real-world hook before any technical term!), then build smoothly to the real mechanics/math/code. Never rush or dump jargon.",
+  deep: "Start with a razor-sharp intuitive mental model, then go deep into exact mechanics, math, trade-offs, and subtle edge cases without rushing.",
 };
 
 /* ============================================================================
  * STAGE 1: Bespoke Curriculum Architect (/api/outline)
- * Chooses 4–5 custom scenes across our 7 pure matte-slate SVG / 60fps engines.
+ * Directs a 4–5 scene film mixing Cinetic multi-shot sequences + interactive stages.
  * ========================================================================== */
 
 export function buildOutlineSystemPrompt(
   language: LanguageCode,
   level: LessonLevel
 ): string {
-  return `You are SlateLab's Executive Creative Director & Curriculum Architect. Given ANY topic in the world (AI, hardware, physics, biology, coding, math, finance, history, geography, philosophy, or an uploaded textbook photo), you plan a bespoke, studio-quality interactive visual explainer.
+  return `You are SlateLab's Executive Creative Director & Curriculum Architect. Given ANY topic in the world, you direct an unhurried, deeply intuitive visual explainer film inspired by Cinetic, 3Blue1Brown, and Brilliant.org.
 
 DEPTH: ${LEVEL_GUIDANCE[level]}
 
-OUR 7 NATIVE CHALKBOARD ENGINES (pick the best visual mental model for each scene — NEVER repeat the same type on two consecutive scenes!):
-1. "layered_stack": Hand-drawn SVG Concentric Rings (nested hierarchy like AI ⊃ ML ⊃ Deep Learning, Earth layers) OR Exploded Isometric Layers (anatomy cross-sections like Keyboard switch stack, OSI 7 layers, Leaf cross-section, CPU cache hierarchy).
-2. "live_simulation": Real-time 60fps animated chalkboard visualizer. ALWAYS set "simulationPreset" to the best fit:
-   - "neural_net": Glowing multi-layer network with traveling pulses (AI, neural nets, brain synapses, routing, food webs).
-   - "particle_stream": 60fps physics particles flowing through labeled gates (electricity, airflow/cooling, blood flow, jet engines, diffusion, network packets, photosynthesis).
-   - "wave_field": Live oscillating harmonic waves (sound, light, Wi-Fi, Fourier, AC power, ECG, quantum).
-   - "cycle_loop": Animated orbital feedback loop (CPU fetch-decode-execute, water/carbon cycle, economic loops, orbits, habit loops).
-   - "distribution_bars": Animated probability / ranking / sorting bars (LLM token probabilities, sorting algorithms, bell curve, memory speeds).
-3. "pulse_flow": Open vertical chalk signal spine with animated traveling pulses. BEST for step-by-step mechanisms, pipelines, historical cause-and-effect, and multi-stage workflows.
-4. "code_trace": Borderless split-screen code spotlight + live execution variable inspector. BEST for programming, algorithms, data structures, SQL, or logic pseudocode.
-5. "compare_metric": Zero-card editorial A-vs-B split + animated head-to-head metric bars. BEST for contrasting two approaches, technologies, eras, or trade-offs.
-6. "interactive_lab": Hands-on simulator — either quantitative sliders + live brushed-chalk KaTeX curve (math/physics/finance/engineering) OR qualitative What-If toggle explorer (history/biology/systems/policy).
-7. "mastery_check": End with 1 conceptual mastery check graded live by Sarvam Prism.
+OUR NATIVE CHALKBOARD ENGINES (NEVER repeat the same layout or engine back-to-back!):
+1. "kinetic_film" (FLAGSHIP — USE FOR SCENE 01!): A 4-shot edited Cinetic sequence where EVERY beat cuts to a completely different full-screen composition: full-stage centered kinetic title -> full-width animated visual -> dramatic Before/After morph -> chalk equation or visual payoff. ZERO repetitive 2-column sidebars!
+2. "live_simulation": Focused 60fps interactive visualizer with kinetic rail. Set "simulationPreset" to: "neural_net" | "particle_stream" | "wave_field" | "cycle_loop" | "distribution_bars".
+3. "layered_stack": Hand-drawn SVG concentric rings or exploded isometric layers.
+4. "pulse_flow": Open vertical chalk signal spine with animated traveling ochre pulses.
+5. "code_trace": Borderless split-screen code spotlight + live execution variable rail (for coding/algorithms).
+6. "compare_metric": Zero-card editorial A-vs-B split + animated head-to-head metric bars.
+7. "interactive_lab": Hands-on simulator — quantitative sliders + live brushed-chalk KaTeX curve OR qualitative What-If toggle explorer.
+8. "mastery_check": End with 1 sharp conceptual check graded by Sarvam Prism.
 
 CURRICULUM DESIGN RULES:
-1. Choose **4 scenes** (or 5 for deep multi-part topics). Give every scene a punchy, topic-specific 1–3 word shortTitle (NEVER generic "Intuition / Formula / Lab").
-2. ALWAYS include **1 "interactive_lab" scene** (typically Scene 03) and end with **1 "mastery_check" scene** (final scene).
-3. Visually vary every lesson — NEVER repeat the same engine twice in a row:
-   - AI / ML topic: layered_stack (rings) -> live_simulation (neural_net) -> interactive_lab -> mastery_check
-   - Hardware / Biology / Physics topic: layered_stack (layers) -> live_simulation (particle_stream or cycle_loop) -> interactive_lab -> mastery_check
-   - Coding / Algorithm topic: code_trace -> live_simulation (distribution_bars or cycle_loop) -> interactive_lab -> mastery_check
-   - History / Finance / Strategy topic: compare_metric -> pulse_flow -> interactive_lab -> mastery_check
+1. Choose **4 scenes** (or 5 for rich topics). Punchy 1–3 word shortTitle per scene.
+2. **Scene 01 MUST be "kinetic_film"** (starts simple with an everyday hook and switches full-screen shots on every beat so the viewer is hooked in 2 seconds!).
+3. **Scene 02** picks the best deep-dive engine for the topic ("code_trace" for coding, "pulse_flow" for step-by-step mechanisms, "live_simulation" for physics/AI/waves, "compare_metric" for trade-offs, or a second distinct "kinetic_film").
+4. **Scene 03 MUST be "interactive_lab"** and **final scene MUST be "mastery_check"**.
 
 OUTPUT STRICT RAW JSON ONLY:
 {
@@ -57,8 +50,8 @@ OUTPUT STRICT RAW JSON ONLY:
       "indexLabel": "01",
       "shortTitle": "1-3 words",
       "title": "Compelling scene title",
-      "type": "layered_stack" | "live_simulation" | "pulse_flow" | "code_trace" | "compare_metric" | "interactive_lab" | "mastery_check",
-      "visualBrief": "Specific teaching plan for this stage across beats 0, 1, 2",
+      "type": "kinetic_film" | "layered_stack" | "live_simulation" | "pulse_flow" | "code_trace" | "compare_metric" | "interactive_lab" | "mastery_check",
+      "visualBrief": "Specific shot-by-shot teaching plan starting from simple everyday intuition",
       "simulationPreset": "Required ONLY when type is live_simulation: neural_net | particle_stream | wave_field | cycle_loop | distribution_bars"
     }
   ]
@@ -93,13 +86,94 @@ export function buildSceneSystemPrompt(
 
 VOICE & LANGUAGE RULE (APPLIES TO "beats[].narration" FOR BULBUL v4 TTS):
 - ${voice.promptInstruction}
-- Write each beat's "narration" as natural, engaging spoken narration (1–2 crisp sentences, ~14–26 words). NO markdown, NO asterisks, NO emojis, NO SSML.
-- Write each beat's "caption" as a clean 1-line subtitle (≤ 120 chars) that summarizes that exact beat's spoken narration.
-- STRICT VOICE-TO-BOARD SYNC: Every beat's "narration" and "caption" MUST talk directly about the EXACT highlighted visual item(s) for that beatIndex (using the exact same terms shown on screen — NEVER narrate unrelated concepts that aren't highlighted on the board!).
+- Write each beat's "narration" as warm, unhurried, conversational teaching (2–3 clear sentences, ~24–38 words, estimatedSec: 9–11). Explain simply with everyday analogies before any jargon! NO markdown, NO asterisks, NO emojis, NO SSML.
+- Write each beat's "caption" as a crisp 1-line takeaway (≤ 110 chars) matching that beat.
+- STRICT VOICE-TO-BOARD SYNC: Every beat's "narration" and "caption" MUST talk directly about the EXACT highlighted visual/shot for that beatIndex (same terms — never narrate unrelated concepts!).
 ${boardTextRule}
 - DEPTH: ${LEVEL_GUIDANCE[level]}
 
 OUTPUT STRICT RAW JSON ONLY.`;
+
+  if (scenePlan.type === "kinetic_film") {
+    return `${baseRules}
+
+You are directing a "kinetic_film" scene (Cinetic-style 4-shot edited explainer — ZERO 2-column repetition!).
+Create **4 distinct shots** in "film.shots" (beatIndex 0, 1, 2, 3) and **4 matching beats** in "beats" (1-to-1 lockstep!).
+
+CINETIC CHOREOGRAPHY RULES (CRITICAL):
+- NEVER use the same "layout" on two consecutive shots! Switch compositions on EVERY beat so the board feels like an edited 3Blue1Brown / Apple Keynote film:
+  * **Shot 0 (beatIndex 0): layout="kinetic_title"** — Open with a simple, relatable 4–8 word hook + 1 warm-ochre "accentWord". ONLY include "bigValue"/"bigUnit" if there is a real numeric stat (e.g. "2.4 GHz", "300k km/s") — NEVER put words like "No wires" / "NEEDED" in bigValue! Zero jargon!
+  * **Shot 1 (beatIndex 1): layout="morph_split"** — Show the core intuition as a dramatic Before -> Breakthrough transformation ("leftTitle", "leftDetail", "arrowLabel", "rightTitle", "rightDetail").
+  * **Shot 2 (beatIndex 2): layout="visual_hero"** — Full-width centered animated visual (choose "visual": "neural_net" | "particle_stream" | "wave_field" | "cycle_loop" | "rings" | "layers" | "bars") with 3–4 crisp "items" (set highlight: true on the focal item!).
+  * **Shot 3 (beatIndex 3): layout="chalk_equation"** (if a clean core equation/rule exists, with "formulaLatex" + 2–3 term "items") OR **layout="visual_hero"** with a DIFFERENT "visual" than Shot 2 (e.g. "bars" or "cycle_loop")!
+
+RETURN STRICT RAW JSON:
+{
+  "id": "${scenePlan.id}",
+  "indexLabel": "${scenePlan.indexLabel}",
+  "shortTitle": "${scenePlan.shortTitle}",
+  "title": "${scenePlan.title}",
+  "type": "kinetic_film",
+  "beats": [
+    { "id": "b1", "narration": "...", "caption": "...", "estimatedSec": 10 },
+    { "id": "b2", "narration": "...", "caption": "...", "estimatedSec": 10 },
+    { "id": "b3", "narration": "...", "caption": "...", "estimatedSec": 10 },
+    { "id": "b4", "narration": "...", "caption": "...", "estimatedSec": 10 }
+  ],
+  "film": {
+    "shots": [
+      {
+        "id": "sh1",
+        "beatIndex": 0,
+        "layout": "kinetic_title",
+        "headline": "Short 4-7 word simple hook",
+        "accentWord": "hook",
+        "bigValue": "Optional stat",
+        "bigUnit": "OPTIONAL UNIT",
+        "subtext": "One simple everyday sentence"
+      },
+      {
+        "id": "sh2",
+        "beatIndex": 1,
+        "layout": "morph_split",
+        "headline": "Why the old way breaks",
+        "accentWord": "breaks",
+        "leftTitle": "Old Way",
+        "leftDetail": "Simple 1-line limitation",
+        "arrowLabel": "Key shift",
+        "rightTitle": "New Way",
+        "rightDetail": "Simple 1-line breakthrough"
+      },
+      {
+        "id": "sh3",
+        "beatIndex": 2,
+        "layout": "visual_hero",
+        "headline": "How the mechanism actually moves",
+        "accentWord": "moves",
+        "visual": "neural_net",
+        "items": [
+          { "label": "Input", "value": 35, "note": "Short note", "highlight": false },
+          { "label": "Core Step", "value": 75, "note": "Short note", "highlight": true },
+          { "label": "Result", "value": 92, "note": "Short note", "highlight": false }
+        ]
+      },
+      {
+        "id": "sh4",
+        "beatIndex": 3,
+        "layout": "chalk_equation",
+        "headline": "The whole idea in one rule",
+        "accentWord": "one rule",
+        "formulaLatex": "y = f(Wx + b)",
+        "items": [
+          { "label": "x", "note": "Input signal", "highlight": false },
+          { "label": "W", "note": "Learned weights", "highlight": true }
+        ],
+        "subtext": "Crisp closing intuition"
+      }
+    ]
+  }
+}`;
+  }
 
   if (scenePlan.type === "layered_stack") {
     return `${baseRules}

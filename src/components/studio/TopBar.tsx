@@ -43,6 +43,7 @@ function SlateMenu<T extends string>({
   options,
   disabled = false,
   align = "right",
+  columns = 1,
   className = "",
   onChange,
 }: {
@@ -51,6 +52,7 @@ function SlateMenu<T extends string>({
   options: MenuOption<T>[];
   disabled?: boolean;
   align?: "left" | "right";
+  columns?: 1 | 2;
   className?: string;
   onChange: (next: T) => void;
 }) {
@@ -104,9 +106,11 @@ function SlateMenu<T extends string>({
         <div
           role="listbox"
           aria-label={label}
-          className={`absolute top-full mt-1.5 min-w-[188px] max-h-[320px] overflow-y-auto rounded-lg bg-[#161a1d] border border-[#2c3238] py-1 shadow-[0_12px_32px_rgba(0,0,0,0.65)] z-50 animate-chalk-fade ${
-            align === "right" ? "right-0" : "left-0"
-          }`}
+          className={`absolute top-full mt-1.5 rounded-lg bg-[#14181b] border border-[#2f353b] p-1 shadow-[0_16px_40px_rgba(0,0,0,0.85)] z-50 ${
+            columns === 2
+              ? "w-[316px] grid grid-cols-2 gap-0.5"
+              : "min-w-[188px]"
+          } ${align === "right" ? "right-0" : "left-0"}`}
         >
           {options.map((opt) => {
             const isSelected = opt.value === value;
@@ -120,7 +124,7 @@ function SlateMenu<T extends string>({
                   setOpen(false);
                   if (opt.value !== value) onChange(opt.value);
                 }}
-                className={`w-full px-3 py-2 text-left flex items-center justify-between gap-3 transition-colors cursor-pointer ${
+                className={`w-full px-2.5 py-2 rounded-md text-left flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                   isSelected
                     ? "bg-[#21262a] text-[#e5ad54]"
                     : "text-[#d4dade] hover:bg-[#1d2226] hover:text-[#f2efe6]"
@@ -179,7 +183,7 @@ export default function TopBar({
   }));
 
   return (
-    <header className="h-14 shrink-0 bg-[#141719] border-b border-[#262c31] px-4 sm:px-7 flex items-center justify-between gap-3">
+    <header className="relative z-40 h-14 shrink-0 bg-[#141719] border-b border-[#262c31] px-4 sm:px-7 flex items-center justify-between gap-3">
       {/* Left: Crisp SlateLab Wordmark + Active Topic */}
       <div className="flex items-center gap-4 min-w-0">
         <a
@@ -210,6 +214,7 @@ export default function TopBar({
             label="Lesson language"
             value={language}
             options={languageOptions}
+            columns={2}
             disabled={translating}
             onChange={onChangeLanguage}
           />

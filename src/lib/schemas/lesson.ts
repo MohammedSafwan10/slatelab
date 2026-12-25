@@ -29,6 +29,69 @@ export const BeatSchema = z.object({
 export type Beat = z.infer<typeof BeatSchema>;
 
 /* ============================================================================
+ * Engine 0: KineticFilmStage (Cinetic-Inspired Multi-Shot Edited Sequences)
+ * Each beat cuts to a distinct full-stage composition — zero repetitive 2-col!
+ * ========================================================================== */
+
+export const KineticVisualKindSchema = z.enum([
+  "neural_net",
+  "particle_stream",
+  "wave_field",
+  "cycle_loop",
+  "rings",
+  "layers",
+  "bars",
+]);
+
+export type KineticVisualKind = z.infer<typeof KineticVisualKindSchema>;
+
+export const KineticShotSchema = z.object({
+  id: z.string().min(1),
+  beatIndex: z.number().int().min(0).max(5),
+  layout: z.enum([
+    "kinetic_title",
+    "visual_hero",
+    "morph_split",
+    "chalk_equation",
+  ]),
+  /** Main short phrase (3–9 words) */
+  headline: z.string().min(1).max(110),
+  /** Optional single word/phrase inside headline to highlight in warm ochre */
+  accentWord: z.string().max(40).optional(),
+  /** Quiet 1-line supporting intuition */
+  subtext: z.string().max(180).optional(),
+  /** For kinetic_title: optional giant focal stat/number */
+  bigValue: z.string().max(28).optional(),
+  bigUnit: z.string().max(44).optional(),
+  /** For visual_hero: which studio visual to render full-width */
+  visual: KineticVisualKindSchema.optional(),
+  /** Labels/nodes/bars for visual_hero OR term definitions for chalk_equation */
+  items: z
+    .array(
+      z.object({
+        label: z.string().min(1).max(36),
+        value: z.number().min(0).max(100).optional(),
+        note: z.string().max(80).optional(),
+        highlight: z.boolean().optional(),
+      })
+    )
+    .max(5)
+    .optional(),
+  /** For morph_split: Before -> After transformation */
+  leftTitle: z.string().max(48).optional(),
+  leftDetail: z.string().max(160).optional(),
+  arrowLabel: z.string().max(36).optional(),
+  rightTitle: z.string().max(48).optional(),
+  rightDetail: z.string().max(160).optional(),
+  /** For chalk_equation: KaTeX formula string */
+  formulaLatex: z.string().max(220).optional(),
+});
+
+export const KineticFilmPayloadSchema = z.object({
+  shots: z.array(KineticShotSchema).min(2).max(5),
+});
+
+/* ============================================================================
  * Engine 1: LayeredStackStage (SVG Concentric Rings OR Exploded Cross-Section)
  * ========================================================================== */
 
@@ -232,6 +295,7 @@ export const MasteryQuestionSchema = z.object({
  * ========================================================================== */
 
 export const SceneTypeSchema = z.enum([
+  "kinetic_film",
   "layered_stack",
   "live_simulation",
   "pulse_flow",
@@ -250,6 +314,7 @@ export const SceneSchema = z.object({
   title: z.string().min(1).max(140),
   type: SceneTypeSchema,
   beats: z.array(BeatSchema).min(1).max(6),
+  film: KineticFilmPayloadSchema.optional(),
   layered: LayeredStackPayloadSchema.optional(),
   simulation: LiveSimulationPayloadSchema.optional(),
   flow: PulseFlowPayloadSchema.optional(),
