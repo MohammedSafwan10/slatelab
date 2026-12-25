@@ -1,6 +1,7 @@
 import type { LanguageCode, LessonLevel } from "@/lib/schemas/lesson";
 import { VOICE_PROFILES } from "@/lib/sarvam/voices";
-import { ICONS } from "./types";
+import { partNames } from "@/components/liveboard/diagrams";
+import { DIAGRAMS, ICONS } from "./types";
 
 const LEVELS: Record<LessonLevel, string> = {
   eli5: "a curious 10 year old: everyday objects, no jargon",
@@ -22,7 +23,12 @@ STORY: pick the ONE shape that suits this topic. Never label chapters with these
 - story: how things were, what changed, why it matters today. (history)
 - build: start tiny, add one piece at a time until the whole thing works. (how to make or design something)
 Use 3 or 4 chapters. Put "chapter" (2-4 words) on the FIRST step of each chapter only.
-Prefer the figure that fits the topic (timeline, compare, cycle, tree, flow, wave, axes, array) over plain boxes.
+Prefer the figure that fits the topic over plain boxes. In this order:
+- the inside of a heart, plant cell, animal cell, CPU or neuron: MUST use "diagram"
+- layered or nested things (Earth, atmosphere, internet or software stack, skin, soil): MUST use "layers"
+- fractions, percentages, shares of a whole: MUST use "pie"
+- negative numbers, ranges, rounding, adding and subtracting on a scale: MUST use "numberline"
+- otherwise timeline, compare, cycle, tree, flow, wave, axes, array, bars or triangle
 
 STEPS
 - 7 to 10 steps. "say" is 1 spoken sentence of 10-20 words. ${voice.promptInstruction} No markdown, emojis or symbols that cannot be read aloud.
@@ -58,13 +64,20 @@ KINDS and their props
 - flow: labels (2-4 stations), label. Dots stream between stations. For packets, blood, electricity, energy, supply.
 - wave: a (height 0.1-1), b (number of waves 1-10), label. A running wave; "set" a or b to change it. Only for physical waves (sound, light, radio): use it, not axes, and keep the same wave throughout.
 
-REVEALING PARTS: timeline, compare, cycle, tree and flow take "show": how many parts are visible (for compare, one part is a row: a left point and its matching right point).
+- layers: labels (2-6, listed top to bottom; for "rings" outside to inside), values (a short fact for each, optional), shape "stack" or "rings" (rings for things nested like the Earth).
+- pie: EITHER values (shares) with labels, OR a fraction: b = equal slices, a = how many are shaded, label. "set" a or b to change it. highlight pulls a slice out.
+- numberline: xMin, xMax, values (points), labels (one per point), highlight. Optional a and b draw a jump from a to b; the board works out its size.
+- diagram: name, one of:
+${DIAGRAMS.map((name) => `  "${name}" parts: ${partNames(name).map((part, i) => `${i}=${part}`).join(", ")}`).join("\n")}
+  Add it with "show":0, then "set" a bigger "show" as you name each part, with "highlight":[index]. Parts appear in the order listed, so teach them in that order. Say each part's English name in "say". Keep the one diagram for the whole lesson.
+
+REVEALING PARTS: timeline, compare, cycle, tree, flow, layers and diagram take "show": how many parts are visible (for compare, one part is a row: a left point and its matching right point).
 Add them with "show":1 or 2, then "set" a bigger "show" as you speak about each part, with "highlight":[index]. Never show everything at once.
 
 RULES
 - ids are short and unique. "set", "link", "mark" only use ids already added.
 - At most 7 objects on the board at once; remove old ones before adding more.
-- A timeline, compare, cycle, tree, flow or wave already shows its parts. Never add boxes or circles that repeat them; explain with "show" and "highlight".
+- A timeline, compare, cycle, tree, flow, wave, layers, pie, numberline or diagram already shows its parts. Never add boxes or circles that repeat them; explain with "show" and "highlight".
 - Never state a number that disagrees with what the board shows. When you move pointers or values, "set" them in the same step you say them.
 
 ${language === "enhi" || language === "hi-IN" ? "SCRIPT CHECK for every \"say\": Hindi words in Devanagari only. Wrong: \"Socho tumne 3 saal ke liye rakhe\". Right: \"सोचो तुमने 3 साल के लिए रखे\". Only real English words stay in Latin letters.\n\n" : ""}SEARCH AND GROW

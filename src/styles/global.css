@@ -91,6 +91,16 @@ body {
   font-size: 1em;
 }
 
+/* Write sums in the same hand as the rest of the board. KaTeX's own fonts cover missing symbols. */
+.chalk-katex .katex,
+.chalk-katex .katex .mathnormal,
+.chalk-katex .katex .mathit,
+.chalk-katex .katex .mathrm,
+.chalk-katex .katex .textrm {
+  font-family: "Caveat", KaTeX_Main, serif;
+  font-style: normal;
+}
+
 .chalk-katex .katex-display {
   margin: 0;
 }

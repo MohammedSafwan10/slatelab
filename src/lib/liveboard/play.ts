@@ -21,6 +21,7 @@ function orderPlay(o: Obj): Play | null {
     const slots = o.values?.map(String);
     return { type: "order", title: "Put each event on its date", items, slots: slots?.length === items.length ? slots : undefined, fixed: 0 };
   }
+  if (o.kind === "layers") return { type: "order", title: o.shape === "rings" ? "Rebuild it, outside to inside" : "Stack the layers, top to bottom", items, fixed: 0 };
   // A cycle has no true start, so the first stage is given.
   if (o.kind === "cycle") return { type: "order", title: "Complete the cycle", items, fixed: 1 };
   return { type: "order", title: "Rebuild the path, start to end", items, fixed: 0 };
@@ -77,6 +78,7 @@ function playFor(o: Obj): Play | null {
     case "timeline":
     case "cycle":
     case "flow":
+    case "layers":
       return orderPlay(o);
     case "compare":
       return comparePlay(o);

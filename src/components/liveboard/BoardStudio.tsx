@@ -389,16 +389,16 @@ export default function BoardStudio() {
           </div>
         ) : onBoard ? (
           // Tapping the board pauses and resumes, as on a video.
-          <div className="absolute inset-0 cursor-pointer max-sm:pt-12" onClick={asking ? undefined : togglePlay}>
+          <div className="absolute inset-0 flex cursor-pointer flex-col pt-12 sm:pt-16" onClick={asking ? undefined : togglePlay}>
             <BoardCanvas prev={states[index - 1] ?? EMPTY} next={states[index]} step={steps[index]} t={reduced ? 1 : t} tall={tall} />
             {states[index].chapter && (
-              <h2 key={states[index].chapter} className="font-chalk chalk-write pointer-events-none absolute left-4 top-3 pr-4 text-3xl text-[#f2efe6] sm:left-7 sm:top-5 sm:text-4xl">
+              <h2 key={states[index].chapter} className="font-chalk chalk-write pointer-events-none absolute left-4 top-3 pr-16 text-3xl text-[#f2efe6] sm:left-7 sm:top-5 sm:text-4xl">
                 {states[index].chapter}
               </h2>
             )}
             {!playing && !asking && (
-              <span className="pointer-events-none absolute bottom-4 left-1/2 grid h-14 w-14 -translate-x-1/2 place-items-center rounded-full border border-[#3a4147] bg-[#141719] text-[#e5ad54]">
-                <PlayIcon className="ml-0.5 h-6 w-6 fill-current" aria-hidden="true" />
+              <span className="pointer-events-none absolute right-3 top-1.5 grid h-10 w-10 place-items-center sm:right-7 sm:top-3 sm:h-12 sm:w-12 rounded-full border border-[#3a4147] bg-[#141719] text-[#e5ad54]">
+                <PlayIcon className="ml-0.5 h-5 w-5 fill-current" aria-hidden="true" />
               </span>
             )}
           </div>

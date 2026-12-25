@@ -1,8 +1,9 @@
 /** Story figures. `show` is how many parts are revealed; it glides, so each part draws itself in. */
 import type { Kind, Obj } from "@/lib/liveboard/scene";
-import { BOARD, CHALK, MUTED, OCHRE, Stroke, Text, Written, clamp } from "./chalk";
+import { BOARD, CHALK, MUTED, OCHRE, Shade, Stroke, Text, Written, clamp } from "./chalk";
+import Diagram from "./diagrams";
 
-export const FIGURE_KINDS: Kind[] = ["timeline", "compare", "cycle", "tree", "flow", "wave"];
+export const FIGURE_KINDS: Kind[] = ["timeline", "compare", "cycle", "tree", "flow", "wave", "layers", "pie", "numberline", "diagram"];
 
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -13,7 +14,7 @@ interface Props {
 }
 
 /** Progress of part i: already revealed parts are 1, the next one is drawing. */
-const part = (o: Obj, i: number, count: number, p: number) => Math.min(p, clamp((o.show ?? count) - i));
+const part = (o: Obj, i: number, count: number, p: number) => o.cued?.[i] ?? Math.min(p, clamp((o.show ?? count) - i));
 
 const hot = (o: Obj, i: number) => (o.highlight?.includes(i) ? OCHRE : CHALK);
 
@@ -148,6 +149,7 @@ function Cycle({ o, p, seed }: Props) {
         return (
           <g key={i}>
             {q > 0 && <ellipse cx={x} cy={y} rx={95} ry={50} fill={BOARD} />}
+            <Shade shape={["ellipse", x, y, 180, 92]} seed={seed + i} p={q} color={hot(o, i)} opacity={0.1} />
             <Stroke shape={["ellipse", x, y, 190, 100]} seed={seed + i} p={q} color={hot(o, i)} />
             <g opacity={q}>
               <Lines x={x} y={y} text={name} size={36} color={hot(o, i)} />
@@ -191,6 +193,7 @@ function Tree({ o, p, seed }: Props) {
         return (
           <g key={i}>
             {from && <Stroke shape={["line", from[0], from[1] + 42, x, y - 44]} seed={seed + i + 40} p={q} color={MUTED} />}
+            <Shade shape={["rect", x - w / 2 + 3, y - 39, w - 6, 78]} seed={seed + i} p={q} color={hot(o, i)} opacity={0.1} />
             <Stroke shape={["rect", x - w / 2, y - 42, w, 84]} seed={seed + i} p={q} color={hot(o, i)} />
             <g opacity={q}>
               <Lines x={x} y={y} text={name} size={narrow ? 30 : 36} color={hot(o, i)} max={narrow ? 11 : 15} />
@@ -215,7 +218,8 @@ function Flow({ o, p, seed }: Props) {
           const lane = i < names.length - 1 && part(o, i + 1, names.length, p) >= 1;
           return (
             <g key={i}>
-              <Stroke shape={["ellipse", 0, y, 270, 120]} seed={seed + i} p={q} color={hot(o, i)} />
+              <Shade shape={["ellipse", 0, y, 260, 110]} seed={seed + i} p={q} color={hot(o, i)} opacity={0.1} />
+            <Stroke shape={["ellipse", 0, y, 270, 120]} seed={seed + i} p={q} color={hot(o, i)} />
               <g opacity={q}>
                 <Lines x={0} y={y} text={name} size={40} color={hot(o, i)} />
               </g>
@@ -243,6 +247,7 @@ function Flow({ o, p, seed }: Props) {
         const lane = i < names.length - 1 && part(o, i + 1, names.length, p) >= 1;
         return (
           <g key={i}>
+            <Shade shape={["ellipse", x, 0, 170, 120]} seed={seed + i} p={q} color={hot(o, i)} opacity={0.1} />
             <Stroke shape={["ellipse", x, 0, 180, 130]} seed={seed + i} p={q} color={hot(o, i)} />
             <g opacity={q}>
               <Lines x={x} y={0} text={name} size={38} color={hot(o, i)} max={11} />
@@ -270,31 +275,224 @@ function Flow({ o, p, seed }: Props) {
 
 /** A running wave. a = height 0..1, b = how many waves fit; changing them glides. */
 function Wave({ o, p, seed }: Props) {
-  const amp = Math.min(1, Math.max(0.1, o.a ?? 0.6)) * (o.h_ / 2 - 40);
+  const amp = Math.min(1, Math.max(0.1, o.a ?? 0.6)) * (o.h_ / 2 - 90);
   const count = Math.min(10, Math.max(1, o.b ?? 3));
-  const length = o.w / count;
+  // Room on the right for the height bracket, so a narrow screen does not cut it off.
+  const half = o.w / 2 - 30;
+  const length = (half * 2) / count;
   const points: string[] = [];
-  for (let x = -o.w / 2 - length; x <= o.w / 2 + 1; x += 6) {
-    points.push(`${points.length ? "L" : "M"}${x.toFixed(1)} ${(-Math.sin(((x + o.w / 2) / length) * 2 * Math.PI) * amp).toFixed(1)}`);
+  for (let x = -half - length; x <= half + 1; x += 6) {
+    points.push(`${points.length ? "L" : "M"}${x.toFixed(1)} ${(-Math.sin(((x + half) / length) * 2 * Math.PI) * amp).toFixed(1)}`);
   }
   const clip = `wave${seed}`;
   return (
     <>
-      <Stroke shape={["line", -o.w / 2, 0, o.w / 2, 0]} seed={seed} p={p} color={MUTED} width={2} />
+      <Stroke shape={["line", -half, 0, half, 0]} seed={seed} p={p} color={MUTED} width={2} />
       <clipPath id={clip}>
-        <rect x={-o.w / 2} y={-o.h_ / 2} width={o.w * p} height={o.h_} />
+        <rect x={-half} y={-o.h_ / 2} width={half * 2 * p} height={o.h_} />
       </clipPath>
       <g clipPath={`url(#${clip})`}>
         <path d={points.join(" ")} fill="none" stroke={CHALK} strokeWidth={5}>
           {!still() && <animateTransform attributeName="transform" type="translate" from="0 0" to={`${length} 0`} dur="2s" repeatCount="indefinite" />}
         </path>
       </g>
-      {o.label && <Text x={0} y={o.h_ / 2 - 8} size={38} color={OCHRE}>{o.label}</Text>}
+      {/* The two things a wave can change: how long one is, and how tall. */}
+      <g opacity={p}>
+        <path d={`M${-half} ${amp + 26} v20 m0 -10 h${length} m0 -10 v20`} fill="none" stroke={OCHRE} strokeWidth={3} strokeLinecap="round" />
+        <Text x={-half + length / 2} y={amp + 68} size={30} color={OCHRE}>1 wave</Text>
+        <path d={`M${half + 6} ${-amp} h20 m-10 0 V0 m-10 0 h20`} fill="none" stroke={OCHRE} strokeWidth={3} strokeLinecap="round" />
+        <Text x={half + 26} y={-amp - 30} size={30} color={OCHRE} anchor="end">height</Text>
+      </g>
+      {o.label && <Text x={0} y={-o.h_ / 2 + 14} size={38}>{o.label}</Text>}
+    </>
+  );
+}
+
+/** Chalk colours for parts that must be told apart. */
+const TONES = ["#e5ad54", "#8fb3d9", "#9fc497", "#e08a76", "#c3a9d6", "#f2efe6"];
+
+/** Things that sit inside one another or on top of one another: the internet stack, the Earth. */
+function Layers({ o, p, seed }: Props) {
+  const names = o.labels ?? [];
+  const n = Math.max(1, names.length);
+  const narrow = o.w < 700;
+  if (o.shape === "rings") {
+    const R = 220;
+    const cx = narrow ? 0 : -o.w / 2 + R + 20;
+    const cy = narrow ? -o.h_ / 2 + R + 10 : 0;
+    const radius = (i: number) => R * (1 - i / n);
+    return (
+      <>
+        {names.map((name, i) => {
+          const q = part(o, i, n, p);
+          if (q <= 0) return null;
+          const r = radius(i);
+          const tone = TONES[i % TONES.length];
+          // A point in the middle of this ring's band, on the upper right.
+          const mid = i === n - 1 ? 0 : (r + radius(i + 1)) / 2;
+          const px = cx + mid * 0.8;
+          const py = cy - mid * 0.6;
+          const ly = -o.h_ / 2 + 60 + i * ((o.h_ - 120) / Math.max(1, n - 1));
+          const col = narrow ? (i % 2 ? 30 : -230) : cx + R + 90;
+          const row = narrow ? cy + R + 50 + Math.floor(i / 2) * 56 : ly;
+          return (
+            <g key={i} opacity={o.highlight?.length && !o.highlight.includes(i) ? 0.45 : 1}>
+              <circle cx={cx} cy={cy} r={r} fill={BOARD} opacity={q} />
+              <Shade shape={["ellipse", cx, cy, r * 2 - 6, r * 2 - 6]} seed={seed + i} p={q} color={tone} opacity={0.45} />
+              <Stroke shape={["ellipse", cx, cy, r * 2, r * 2]} seed={seed + i} p={q} color={tone} width={4} />
+              <g opacity={q}>
+                {narrow ? (
+                  <>
+                    <Text x={px} y={py} size={30}>{i + 1}</Text>
+                    <Text x={col} y={row} size={32} color={tone} anchor="start">{`${i + 1}. ${name}`}</Text>
+                  </>
+                ) : (
+                  <>
+                    <path d={`M${px} ${py} L${col - 14} ${row}`} stroke={MUTED} strokeWidth={2} />
+                    <circle cx={px} cy={py} r={6} fill={CHALK} />
+                    <Text x={col} y={row} size={40} color={tone} anchor="start">{name}</Text>
+                  </>
+                )}
+              </g>
+            </g>
+          );
+        })}
+      </>
+    );
+  }
+  const notes = (o.values ?? []).map(String);
+  const beside = !narrow && notes.length > 0;
+  const w = narrow ? 500 : beside ? 520 : 640;
+  const x = beside ? -o.w / 2 + 10 : -w / 2;
+  const deep = narrow && notes.length > 0;
+  const step = deep ? 114 : 92;
+  const h = step - 14;
+  return (
+    <>
+      {names.map((name, i) => {
+        const q = part(o, i, n, p);
+        const y = -o.h_ / 2 + 15 + i * step;
+        const tone = TONES[i % TONES.length];
+        const hotRow = o.highlight?.includes(i);
+        return (
+          <g key={i} opacity={o.highlight?.length && !hotRow ? 0.45 : 1}>
+            <Shade shape={["rect", x, y, w, h]} seed={seed + i} p={q} color={tone} opacity={hotRow ? 0.6 : 0.3} />
+            <Stroke shape={["rect", x, y, w, h]} seed={seed + i} p={q} color={tone} />
+            <g opacity={q}>
+              <Text x={x + w / 2} y={y + (narrow && notes[i] ? 34 : h / 2 + 1)} size={42}>{name}</Text>
+              {notes[i] && (narrow ? <Text x={x + w / 2} y={y + 76} size={30} color={CHALK}>{notes[i]}</Text> : <Text x={x + w + 30} y={y + 40} size={32} color={MUTED} anchor="start">{notes[i]}</Text>)}
+            </g>
+          </g>
+        );
+      })}
+    </>
+  );
+}
+
+/** Shares of a whole. With `a` of `b` it is a fraction: b equal slices, a of them shaded. */
+function Pie({ o, p, seed }: Props) {
+  const parts = Math.round(o.b ?? 0);
+  const fraction = !o.values?.length && parts >= 2 && parts <= 24;
+  const values = fraction ? Array.from({ length: parts }, () => 1) : (o.values ?? []).map((v) => Math.max(0, Number(v) || 0));
+  const total = values.reduce((sum, v) => sum + v, 0) || 1;
+  const taken = Math.max(0, Math.min(parts, Math.round(o.a ?? 0)));
+  const narrow = o.w < 700;
+  const R = 200;
+  const cx = narrow ? 0 : -o.w / 2 + R + 30;
+  const cy = narrow ? -o.h_ / 2 + R + 10 : 0;
+  let start = 0;
+  return (
+    <>
+      {values.map((v, i) => {
+        const a0 = -Math.PI / 2 + (start / total) * 2 * Math.PI;
+        start += v;
+        const a1 = -Math.PI / 2 + (start / total) * 2 * Math.PI - (v === total ? 0.001 : 0);
+        const q = fraction ? p : part(o, i, values.length, p);
+        const on = fraction ? i < taken : true;
+        const tone = fraction ? (on ? OCHRE : CHALK) : TONES[i % TONES.length];
+        const d = `M${cx} ${cy} L${cx + R * Math.cos(a0)} ${cy + R * Math.sin(a0)} A${R} ${R} 0 ${a1 - a0 > Math.PI ? 1 : 0} 1 ${cx + R * Math.cos(a1)} ${cy + R * Math.sin(a1)} Z`;
+        const big = o.highlight?.includes(i);
+        const mid = (a0 + a1) / 2;
+        const lift = big ? `translate(${Math.cos(mid) * 16} ${Math.sin(mid) * 16})` : undefined;
+        const row = narrow ? cy + R + 60 + i * 62 : (i - (values.length - 1) / 2) * 72;
+        const col = narrow ? -180 : cx + R + 80;
+        return (
+          <g key={i}>
+            <g transform={lift}>
+              {on && <Shade shape={["path", d]} seed={seed + i} p={q} color={tone} opacity={big ? 0.85 : 0.55} />}
+              <Stroke shape={["path", d]} seed={seed + i} p={q} />
+            </g>
+            {!fraction && (
+              <g opacity={q}>
+                <Shade shape={["rect", col, row - 20, 40, 40]} seed={seed + i + 60} p={1} color={tone} opacity={0.9} />
+                <Stroke shape={["rect", col, row - 20, 40, 40]} seed={seed + i + 60} p={1} color={tone} width={2} />
+                <Text x={col + 60} y={row} size={38} color={big ? OCHRE : CHALK} anchor="start">{`${o.labels?.[i] ?? ""}  ${Math.round((v / total) * 100)}%`}</Text>
+              </g>
+            )}
+          </g>
+        );
+      })}
+      {fraction && (
+        <g opacity={p} transform={`translate(${narrow ? 0 : cx + R + 190} ${narrow ? cy + R + 90 : 0})`}>
+          <Text x={0} y={-46} size={76} color={OCHRE}>{taken}</Text>
+          <line x1={-50} y1={0} x2={50} y2={0} stroke={CHALK} strokeWidth={4} strokeLinecap="round" />
+          <Text x={0} y={52} size={76}>{parts}</Text>
+          {o.label && <Text x={0} y={112} size={34} color={MUTED}>{o.label}</Text>}
+        </g>
+      )}
+    </>
+  );
+}
+
+/** Points on a line, and a jump from `a` to `b` whose size code works out. */
+function NumberLine({ o, p, seed }: Props) {
+  const points = (o.values ?? []).map(Number).filter(Number.isFinite);
+  const all = [...points, o.a, o.b].filter((v): v is number => v !== undefined);
+  const lo = o.xMin ?? Math.floor(Math.min(0, ...all)) - 1;
+  const hi = o.xMax !== undefined && o.xMax > lo ? o.xMax : Math.ceil(Math.max(lo + 5, ...all)) + 1;
+  const half = o.w / 2 - 40;
+  const sx = (v: number) => -half + ((Math.min(hi, Math.max(lo, v)) - lo) / (hi - lo)) * half * 2;
+  const rough = (hi - lo) / (o.w < 700 ? 6 : 12);
+  const unit = 10 ** Math.floor(Math.log10(rough));
+  const gap = unit * ([1, 2, 5, 10].find((m) => m * unit >= rough) ?? 10);
+  const ticks: number[] = [];
+  for (let v = Math.ceil(lo / gap) * gap; v <= hi + 1e-9 && ticks.length < 40; v += gap) ticks.push(Number(v.toFixed(6)));
+  const jump = o.a !== undefined && o.b !== undefined && o.a !== o.b;
+  const change = jump ? Number((o.b! - o.a!).toFixed(2)) : 0;
+  return (
+    <>
+      <Stroke shape={["line", -half - 30, 40, half + 30, 40]} seed={seed} p={p} width={4} />
+      <g opacity={p}>
+        <path d={`M${half + 14} 26 L${half + 32} 40 L${half + 14} 54 M${-half - 14} 26 L${-half - 32} 40 L${-half - 14} 54`} fill="none" stroke={CHALK} strokeWidth={4} strokeLinecap="round" />
+        {ticks.map((v) => (
+          <g key={v}>
+            <line x1={sx(v)} y1={28} x2={sx(v)} y2={52} stroke={v === 0 ? OCHRE : MUTED} strokeWidth={v === 0 ? 5 : 3} />
+            <Text x={sx(v)} y={84} size={34} color={v === 0 ? OCHRE : MUTED}>{v}</Text>
+          </g>
+        ))}
+      </g>
+      {jump && p > 0.6 && (
+        <g>
+          <path d={`M${sx(o.a!)} 24 Q${(sx(o.a!) + sx(o.b!)) / 2} -130 ${sx(o.b!)} 24`} fill="none" stroke={OCHRE} strokeWidth={4} strokeLinecap="round" />
+          <path d={`M${sx(o.b!) - (change > 0 ? 24 : -24)} 10 L${sx(o.b!)} 26 L${sx(o.b!) - (change > 0 ? 4 : -4)} -4`} fill="none" stroke={OCHRE} strokeWidth={4} strokeLinecap="round" />
+          <Text x={(sx(o.a!) + sx(o.b!)) / 2} y={-82} size={44} color={OCHRE}>{change > 0 ? `+${change}` : change}</Text>
+        </g>
+      )}
+      {points.map((v, i) => {
+        const q = part(o, i, points.length, p);
+        return q <= 0 ? null : (
+          <g key={i} opacity={q}>
+            <circle cx={sx(v)} cy={40} r={o.highlight?.includes(i) ? 17 : 12} fill={o.highlight?.includes(i) ? OCHRE : CHALK} />
+            <Text x={sx(v)} y={132} size={34} color={o.highlight?.includes(i) ? OCHRE : CHALK}>{o.labels?.[i] ?? ""}</Text>
+          </g>
+        );
+      })}
+      {o.label && <Text x={0} y={-135} size={38}>{o.label}</Text>}
     </>
   );
 }
 
 export default function Figure(props: Props) {
-  const View = { timeline: Timeline, compare: Compare, cycle: Cycle, tree: Tree, flow: Flow, wave: Wave }[props.o.kind as "wave"];
+  const View = { timeline: Timeline, compare: Compare, cycle: Cycle, tree: Tree, flow: Flow, wave: Wave, layers: Layers, pie: Pie, numberline: NumberLine, diagram: Diagram }[props.o.kind as "wave"];
   return <View {...props} />;
 }

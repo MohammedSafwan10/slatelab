@@ -1,10 +1,11 @@
-import { useId, useLayoutEffect, useMemo, useRef } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Atom, BookOpen, Brain, Car, Cloud, Coins, Cpu, Database, Droplet, Factory, Flame, Globe, Heart, Key, Landmark, Laptop,
   Leaf, Lock, Mail, Package, Plane, Router, Server, Smartphone, Sun, User, Wind, Zap,
 } from "lucide-react";
-import { CHALK, MUTED, OCHRE, Stroke, Text, Written, clamp, seedOf, type Shape } from "./chalk";
+import { CHALK, MUTED, OCHRE, Shade, Stroke, Text, Written, clamp, seedOf, type Shape } from "./chalk";
 import Figure, { FIGURE_KINDS } from "./figures";
+import { partNames } from "./diagrams";
 import ChalkMath from "@/components/board/ChalkMath";
 import { safeEvalMath } from "@/lib/math/safeEval";
 import { bend, camera, cellWidth, wrap, type BoardState, type Obj } from "@/lib/liveboard/scene";
@@ -101,17 +102,20 @@ function Triangle({ o, p, seed }: { o: Obj; p: number; seed: number }) {
   return (
     <g transform={`translate(${-A / 2} ${B / 2})`}>
       <Stroke shape={["poly", [[0, 0], [A, 0], [0, -B]]]} seed={seed} p={p} width={4} />
-      <Text x={A / 2} y={-18} size={28}>{`a = ${fmt(a)}`}</Text>
-      <Text x={10} y={-B / 2} size={28} anchor="start">{`b = ${fmt(b)}`}</Text>
+      <Text x={A / 2} y={-22} size={36}>{`a = ${fmt(a)}`}</Text>
+      <Text x={10} y={-B / 2} size={36} anchor="start">{`b = ${fmt(b)}`}</Text>
       {o.squares && (
         <>
+          <Shade shape={["rect", 0, 0, A, A]} seed={seed + 1} p={p} color={OCHRE} />
+          <Shade shape={["rect", -B, -B, B, B]} seed={seed + 2} p={p} color={OCHRE} />
+          <Shade shape={["poly", [[A, 0], [A + B, -A], [B, -B - A], [0, -B]]]} seed={seed + 3} p={p} opacity={0.14} />
           <Stroke shape={["rect", 0, 0, A, A]} seed={seed + 1} p={p} color={OCHRE} />
           <Stroke shape={["rect", -B, -B, B, B]} seed={seed + 2} p={p} color={OCHRE} />
           <Stroke shape={["poly", [[A, 0], [A + B, -A], [B, -B - A], [0, -B]]]} seed={seed + 3} p={p} color={CHALK} />
           <g opacity={p}>
-            <Text x={A / 2} y={A / 2} color={OCHRE}>{fmt(a * a)}</Text>
-            <Text x={-B / 2} y={-B / 2} color={OCHRE}>{fmt(b * b)}</Text>
-            <Text x={(A + B) / 2} y={-(A + B) / 2}>{fmt(c2)}</Text>
+            <Text size={48} x={A / 2} y={A / 2} color={OCHRE}>{fmt(a * a)}</Text>
+            <Text size={48} x={-B / 2} y={-B / 2} color={OCHRE}>{fmt(b * b)}</Text>
+            <Text size={48} x={(A + B) / 2} y={-(A + B) / 2}>{fmt(c2)}</Text>
           </g>
         </>
       )}
@@ -123,7 +127,11 @@ function ArrayCells({ o, p, seed, t, before }: { o: Obj; p: number; seed: number
   const values = o.values ?? [];
   const cell = cellWidth(values);
   const step = cell + 8;
-  const left = -(values.length * step - 8) / 2;
+  const per = Math.max(1, Math.min(values.length, Math.round((o.w - 8) / step)));
+  const rows = Math.ceil(values.length / per);
+  const left = -(per * step - 8) / 2;
+  const px = (i: number) => left + (i % per) * step;
+  const py = (i: number) => (Math.floor(i / per) - (rows - 1) / 2) * 180;
   // Pointers on the same cell share one label ("L M R").
   const shared = new Map<number, string[]>();
   const at = new Map<number, number>();
@@ -135,11 +143,11 @@ function ArrayCells({ o, p, seed, t, before }: { o: Obj; p: number; seed: number
   return (
     <>
       {values.map((v, i) => {
-        const x = left + i * step;
+        const x = px(i);
         const hot = o.highlight?.includes(i);
         return (
-          <g key={i} opacity={o.dim?.includes(i) ? (before?.includes(i) ? 0.3 : 1 - 0.7 * clamp((t - 0.6) / 0.3)) : 1}>
-            {hot && <rect x={x} y={-55} width={cell} height={74} fill={OCHRE} opacity={0.18 * p} />}
+          <g key={i} transform={`translate(0 ${py(i)})`} opacity={o.dim?.includes(i) ? (before?.includes(i) ? 0.3 : 1 - 0.7 * clamp((t - 0.6) / 0.3)) : 1}>
+            {hot && <Shade shape={["rect", x, -55, cell, 74]} seed={seed + i} p={p} color={OCHRE} opacity={0.6} />}
             <Stroke shape={["rect", x, -55, cell, 74]} seed={seed + i} p={p} color={hot ? OCHRE : CHALK} />
             <g opacity={p}>
               <Text x={x + cell / 2} y={-18} size={36}>{v}</Text>
@@ -152,11 +160,11 @@ function ArrayCells({ o, p, seed, t, before }: { o: Obj; p: number; seed: number
         );
       })}
       {[...shared].map(([slot, names]) => (
-        <g key={names.join()} transform={`translate(${left + at.get(slot)! * step + cell / 2} 52)`} opacity={p}>
+        <g key={names.join()} transform={`translate(${(rows > 1 ? px(slot) : left + at.get(slot)! * step) + cell / 2} ${52 + py(slot)})`} opacity={p}>
           <Text x={0} y={0} color={OCHRE} size={38}>{`↑ ${names.join(" ")}`}</Text>
         </g>
       ))}
-      {o.label && <Text x={0} y={-105} size={30}>{o.label}</Text>}
+      {o.label && <Text x={0} y={-105 + py(0)} size={30}>{o.label}</Text>}
     </>
   );
 }
@@ -176,7 +184,7 @@ function Bars({ o, p, seed }: { o: Obj; p: number; seed: number }) {
           <g key={i}>
             {h > 1 && (
               <>
-                <rect x={x} y={110 - h} width={74} height={h} fill={hot ? OCHRE : CHALK} opacity={(hot ? 0.3 : 0.1) * p} />
+                <Shade shape={["rect", x, 110 - h, 74, h]} seed={seed + i} p={p} color={hot ? OCHRE : CHALK} opacity={hot ? 0.6 : 0.25} />
                 <Stroke shape={["rect", x, 110 - h, 74, h]} seed={seed + i + 1} p={p} color={hot ? OCHRE : CHALK} />
               </>
             )}
@@ -199,7 +207,7 @@ function Shape_({ o, p, t, before }: { o: Obj; p: number; t: number; before?: Ob
   if (o.kind === "formula") {
     return (
       <foreignObject x={-o.w / 2} y={-o.h_ / 2} width={o.w} height={o.h_} opacity={p}>
-        <div style={{ color: CHALK, fontSize: 36, height: "100%", display: "grid", placeItems: "center" }}>
+        <div style={{ color: CHALK, fontSize: 46, height: "100%", display: "grid", placeItems: "center" }}>
           <ChalkMath latex={o.latex ?? o.label ?? ""} />
         </div>
       </foreignObject>
@@ -219,6 +227,8 @@ function Shape_({ o, p, t, before }: { o: Obj; p: number; t: number; before?: Ob
   const y0 = -((lines.length - 1) * 38) / 2 - (o.sub ? 16 : 0) + (Icon ? 34 : 0);
   return (
     <>
+      {o.kind === "box" && <Shade shape={["rect", -o.w / 2 + 4, -o.h_ / 2 + 4, o.w - 8, o.h_ - 8]} seed={seed} p={p} opacity={0.08} />}
+      {o.kind === "circle" && <Shade shape={["ellipse", 0, 0, o.w - 10, o.h_ - 10]} seed={seed} p={p} opacity={0.08} />}
       {o.kind === "box" && <Stroke shape={["rect", -o.w / 2, -o.h_ / 2, o.w, o.h_]} seed={seed} p={p} />}
       {o.kind === "circle" && <Stroke shape={["ellipse", 0, 0, o.w, o.h_]} seed={seed} p={p} />}
       {Icon && <Icon x={-30} y={y0 - 92} width={60} height={60} color={OCHRE} strokeWidth={1.6} opacity={p} aria-hidden="true" />}
@@ -252,6 +262,29 @@ function tween(a: Obj, b: Obj, t: number): Obj {
   return out;
 }
 
+/** Draws each newly revealed part when the sentence reaches its name. Null when the names are not spoken. */
+function cues(o: Obj, before: Obj | undefined, say: string, t: number): number[] | null {
+  const names = o.kind === "diagram" ? partNames(o.name) : o.kind === "compare" ? (o.left ?? []) : FIGURE_KINDS.includes(o.kind) ? (o.labels ?? []) : [];
+  if (t >= 1 || !names.length) return null;
+  const spoken = say.toLowerCase();
+  const found = names.map((name, i) => {
+    const words = [name, o.kind === "compare" ? (o.right?.[i] ?? "") : ""].map((n) => n.toLowerCase()).filter((n) => n.length > 2);
+    // Match from the start of a word, so "ALU" is not found inside "value".
+    const at = words.map((w) => spoken.search(new RegExp(`(?<![a-z])${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`))).filter((n) => n >= 0);
+    return at.length ? (Math.min(...at) / spoken.length) * 0.85 : -1;
+  });
+  const already = before ? (before.show ?? names.length) : 0;
+  const upto = o.show ?? names.length;
+  if (found.filter((at, i) => at >= 0 && i >= already && i < upto).length < 2) return null;
+  let last = 0;
+  return names.map((_, i) => {
+    if (i < already) return 1;
+    if (i >= upto) return 0;
+    last = found[i] >= 0 ? found[i] : last;
+    return clamp((t - last) / 0.15);
+  });
+}
+
 /** Point where a ray from the object's centre leaves its box. */
 function edge(o: Obj, tx: number, ty: number): [number, number] {
   const dx = tx - o.cx;
@@ -281,20 +314,33 @@ export default function BoardCanvas({ prev, next, step, t, tall, fit }: { /** Zo
 
   const objects = next.objects.map((o) => {
     const before = o.kind === "verdict" ? undefined : prev.objects.find((p) => p.id === o.id);
-    return before ? { o: tween(before, o, move), p: 1 } : { o, p: progress(o.id) };
+    const item = before ? { o: tween(before, o, move), p: 1 } : { o, p: progress(o.id) };
+    const cued = step && cues(o, before, step.say, t);
+    return cued ? { o: { ...item.o, cued }, p: Math.max(item.p, progress(o.id)) } : item;
   });
   const find = (id: string) => objects.find((x) => x.o.id === id)?.o;
   // Erased drawings fade as the new one starts, so the board is never blank while the voice loads.
   const fade = 1 - clamp(t / 0.18);
   const leaving = fade > 0 ? prev.objects.filter((o) => o.kind !== "verdict" && !next.objects.some((n) => n.id === o.id)) : [];
-  const from = camera(prev.objects.length ? prev : next, tall);
-  const to = camera(next, tall);
+  const svg = useRef<SVGSVGElement>(null);
+  const [ratio, setRatio] = useState<number>();
+  useLayoutEffect(() => {
+    const root = svg.current;
+    if (!root) return;
+    const watch = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      if (width && height) setRatio(width / height);
+    });
+    watch.observe(root);
+    return () => watch.disconnect();
+  }, []);
+  const from = camera(prev.objects.length ? prev : next, tall, ratio);
+  const to = camera(next, tall, ratio);
   const framed = { x: mix(from.x, to.x, move), y: mix(from.y, to.y, move), w: mix(from.w, to.w, move), h: mix(from.h, to.h, move) };
   const only = fit ? next.objects[0] : undefined;
   const view = only ? { x: only.cx - only.w / 2 - 20, y: only.cy - only.h_ / 2 - 20, w: only.w + 40, h: only.h_ + 40 } : framed;
 
   // A stick of chalk rides the tip of whatever is being drawn right now.
-  const svg = useRef<SVGSVGElement>(null);
   const chalk = useRef<SVGGElement>(null);
   useLayoutEffect(() => {
     const root = svg.current;

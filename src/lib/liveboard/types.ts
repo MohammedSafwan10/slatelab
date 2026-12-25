@@ -1,6 +1,8 @@
 import { z } from "zod";
 
-export const KINDS = ["box", "circle", "note", "formula", "array", "bars", "axes", "triangle", "verdict", "timeline", "compare", "cycle", "tree", "flow", "wave"] as const;
+export const KINDS = ["box", "circle", "note", "formula", "array", "bars", "axes", "triangle", "verdict", "timeline", "compare", "cycle", "tree", "flow", "wave", "layers", "pie", "numberline", "diagram"] as const;
+export const DIAGRAMS = ["heart", "plant_cell", "animal_cell", "cpu", "neuron"] as const;
+export type DiagramName = (typeof DIAGRAMS)[number];
 export const ICONS = [
   "phone", "laptop", "router", "server", "cloud", "database", "globe", "user", "lock", "key", "mail", "package",
   "sun", "leaf", "droplet", "flame", "wind", "atom", "zap", "cpu", "bank", "coins", "book", "brain", "heart", "factory", "car", "plane",
@@ -33,6 +35,8 @@ const props = {
   b: num.optional(),
   squares: z.boolean().optional(),
   show: num.optional(),
+  shape: z.enum(["stack", "rings"]).optional().catch(undefined),
+  name: z.enum(DIAGRAMS).optional().catch(undefined),
   left: z.array(clip(48)).max(5).optional(),
   right: z.array(clip(48)).max(5).optional(),
 };

@@ -1,5 +1,5 @@
 /** Pure board state: applies ops and decides where everything goes. The model never picks pixels. */
-import type { IconName, Kind, Op, Place, Step } from "./types";
+import type { DiagramName, IconName, Kind, Op, Place, Step } from "./types";
 
 export interface Obj {
   id: string;
@@ -27,6 +27,10 @@ export interface Obj {
   b?: number;
   squares?: boolean;
   show?: number;
+  shape?: "stack" | "rings";
+  name?: DiagramName;
+  /** How far each part has drawn, when the voice sets the pace. */
+  cued?: number[];
   left?: string[];
   right?: string[];
 }
@@ -50,10 +54,10 @@ export interface BoardState {
 export const EMPTY: BoardState = { objects: [], links: [], marks: [], focus: [], chapter: "" };
 
 export type { Kind };
-const FIGURES: Kind[] = ["array", "bars", "axes", "triangle", "timeline", "compare", "cycle", "tree", "flow", "wave"];
+const FIGURES: Kind[] = ["array", "bars", "axes", "triangle", "timeline", "compare", "cycle", "tree", "flow", "wave", "layers", "pie", "numberline", "diagram"];
 const NODES: Kind[] = ["box", "circle"];
 /** These explain their own parts, so only one extra shape may sit beside them. */
-const STORY: Kind[] = ["timeline", "compare", "cycle", "tree", "flow", "wave"];
+const STORY: Kind[] = ["timeline", "compare", "cycle", "tree", "flow", "wave", "layers", "pie", "numberline", "diagram"];
 
 const GAP = 150;
 const WIDE = 16 / 9;
@@ -79,10 +83,18 @@ function size(o: Partial<Obj> & { kind: Kind }, tall: boolean): { w: number; h_:
     }
     case "verdict":
       return { w: Math.max(260, (o.label?.length ?? 0) * 26 + 60), h_: 90 };
-    case "formula":
-      return { w: Math.max(240, Math.min(720, (o.latex?.length ?? 8) * 17)), h_: 96 };
+    case "formula": {
+      // Size by what is seen: commands like \frac and \sqrt take far less room than their source.
+      const seen = (o.latex ?? "").replace(/\\(frac|sqrt|left|right|text|mathrm)/g, "").replace(/\\[a-z]+/gi, "x").replace(/[{}^_\s]/g, "").length;
+      return { w: Math.max(300, Math.min(720, seen * 26 + 80)), h_: o.latex?.includes("\\frac") ? 140 : 96 };
+    }
     case "array":
-      return { w: Math.max(1, o.values?.length ?? 1) * (cellWidth(o.values) + 8) + 8, h_: 190 };
+    {
+      // A phone wraps long arrays into rows of four, so the numbers stay readable.
+      const n = Math.max(1, o.values?.length ?? 1);
+      const per = tall ? Math.min(4, n) : n;
+      return { w: per * (cellWidth(o.values) + 8) + 8, h_: 190 + (Math.ceil(n / per) - 1) * 180 };
+    }
     case "bars":
       return { w: Math.max(2, o.values?.length ?? 2) * 110 + 20, h_: 330 };
     case "axes":
@@ -113,7 +125,22 @@ function size(o: Partial<Obj> & { kind: Kind }, tall: boolean): { w: number; h_:
         ? { w: 440, h_: Math.max(2, o.labels?.length ?? 2) * 230 }
         : { w: Math.max(2, o.labels?.length ?? 2) * 320, h_: 250 };
     case "wave":
-      return { w: tall ? 560 : 900, h_: 340 };
+      return { w: tall ? 560 : 900, h_: 400 };
+    case "layers": {
+      const n = Math.max(2, o.labels?.length ?? 3);
+      if (o.shape === "rings") return tall ? { w: 520, h_: 480 + Math.ceil(n / 2) * 56 } : { w: 860, h_: 480 };
+      // A phone writes each fact inside its layer, so those layers are taller.
+      return { w: tall ? 560 : 860, h_: n * (tall && o.values?.length ? 114 : 92) + 30 };
+    }
+    case "pie": {
+      const n = o.values?.length ?? 2;
+      return tall ? { w: 520, h_: 440 + n * 62 } : { w: 860, h_: 440 };
+    }
+    case "numberline":
+      return { w: tall ? 620 : 1100, h_: 300 };
+    case "diagram":
+      // Wide boards label around the drawing; phones number the parts and list them below.
+      return tall ? { w: 540, h_: 800 } : { w: 940, h_: 500 };
   }
 }
 
@@ -234,6 +261,8 @@ export function applyStep(prev: BoardState, step: Step, tall = false): BoardStat
     links = links.filter((l) => !gone.includes(l.from) && !gone.includes(l.to));
   };
   const has = (id: string) => objects.some((o) => o.id === id);
+  /** A labelled diagram is the lesson: only another diagram may take its place. */
+  const pinned = (kind: Kind) => kind !== "diagram" && FIGURES.includes(kind) && objects.some((o) => o.kind === "diagram");
 
   for (const op of step.ops as Op[]) {
     if (op.op === "add" || op.op === "set") {
@@ -244,6 +273,7 @@ export function applyStep(prev: BoardState, step: Step, tall = false): BoardStat
         Object.assign(existing, patch, { kind: existing.kind });
         Object.assign(existing, size(existing, tall));
       } else if (kindOfOp === "add") {
+        if (pinned((patch as { kind: Kind }).kind)) continue;
         // A shape that only repeats a part of the story figure is noise.
         const name = (patch as Partial<Obj>).label?.toLowerCase();
         const repeats = NODES.includes((patch as { kind: Kind }).kind) && objects.some((o) => STORY.includes(o.kind) && o.labels?.some((l) => l.toLowerCase() === name));
@@ -273,8 +303,9 @@ export function applyStep(prev: BoardState, step: Step, tall = false): BoardStat
     } else if (op.op === "mark") marks = op.ids.filter(has);
     else if (op.op === "focus") focus = op.ids;
     else if (op.op === "remove") {
-      objects = objects.filter((o) => !op.ids.includes(o.id));
-      links = links.filter((l) => !op.ids.includes(l.from) && !op.ids.includes(l.to));
+      const gone = op.ids.filter((id) => !objects.some((o) => o.id === id && o.kind === "diagram"));
+      objects = objects.filter((o) => !gone.includes(o.id));
+      links = links.filter((l) => !gone.includes(l.from) && !gone.includes(l.to));
     }
   }
   // A step may only erase. The old drawing then stays, because an empty board teaches nothing.
@@ -288,17 +319,17 @@ export function applyStep(prev: BoardState, step: Step, tall = false): BoardStat
   return { chapter, objects, links, marks, focus: focus.filter(has) };
 }
 
-/** Camera around the whole board, so nothing is ever cut off. */
-export function camera(state: BoardState, tall = false): { x: number; y: number; w: number; h: number } {
-  const ratio = tall ? TALL : WIDE;
+/** Camera around the whole board, shaped like the screen, so the drawing is as large as it can be. */
+export function camera(state: BoardState, tall = false, ratio = tall ? TALL : WIDE): { x: number; y: number; w: number; h: number } {
   const target = state.objects;
   if (!target.length) return { x: -640, y: -640 / ratio, w: 1280, h: 1280 / ratio };
-  const side = tall ? 24 : 60;
+  const side = tall ? 16 : 48;
   const left = Math.min(...target.map((o) => o.cx - o.w / 2)) - side;
   const right = Math.max(...target.map((o) => o.cx + o.w / 2)) + side;
-  const top = Math.min(...target.map((o) => o.cy - o.h_ / 2)) - (state.chapter ? 130 : 70);
-  const bottom = Math.max(...target.map((o) => o.cy + o.h_ / 2)) + 70;
-  const w = Math.max(tall ? 520 : 820, right - left, (bottom - top) * ratio);
+  const top = Math.min(...target.map((o) => o.cy - o.h_ / 2)) - 32;
+  const bottom = Math.max(...target.map((o) => o.cy + o.h_ / 2)) + 40;
+  // The floor stops a lone word or box from filling the whole wall.
+  const w = Math.max(tall ? 440 : 640, right - left, (bottom - top) * ratio);
   const h = w / ratio;
   return { x: (left + right) / 2 - w / 2, y: (top + bottom) / 2 - h / 2, w, h };
 }

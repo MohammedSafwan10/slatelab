@@ -7,7 +7,7 @@
 
 - One live chalkboard: DeepSeek streams drawing commands, code lays them out, Bulbul speaks each step and the drawing follows the voice.
 - Binary search and compound interest are computed and narrated by code.
-- Drawing kinds: box, circle, note, formula, array, bars, axes (with tangent), triangle, verdict, timeline, compare, cycle, tree, flow, wave, with icons and arrows.
+- Drawing kinds: box, circle, note, formula, array, bars, axes (with tangent), triangle, verdict, timeline, compare, cycle, tree, flow, wave, layers, pie/fraction, number line and labelled diagrams (heart, plant cell, animal cell, CPU, neuron), with icons and arrows. Diagrams are drawn by code; the model only picks one and names its parts.
 - Story shape follows the topic: mystery, journey, versus, story or build.
 - Chapter timeline, subtitles, voice speed and full screen, Raise Hand (Sarvam 105B, with quick questions and one follow-up of memory), "Your turn" activities on the board, quiz (Sarvam Prism), language switch (Mayura), 10 Indian languages + English + Hinglish.
 

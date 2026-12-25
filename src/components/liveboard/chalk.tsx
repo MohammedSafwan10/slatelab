@@ -21,7 +21,8 @@ export type Shape =
   | ["rect", number, number, number, number]
   | ["ellipse", number, number, number, number]
   | ["line", number, number, number, number]
-  | ["poly", [number, number][]];
+  | ["poly", [number, number][]]
+  | ["path", string];
 
 /** A fixed seed per object keeps strokes from shimmering between frames. */
 function paths(shape: Shape, seed: number): string[] {
@@ -36,7 +37,9 @@ function paths(shape: Shape, seed: number): string[] {
         ? gen.ellipse(shape[1], shape[2], shape[3], shape[4], o)
         : shape[0] === "line"
           ? gen.line(shape[1], shape[2], shape[3], shape[4], o)
-          : gen.polygon(shape[1], o);
+          : shape[0] === "poly"
+            ? gen.polygon(shape[1], o)
+            : gen.path(shape[1], o);
   // One path per stroke, so sides are drawn one after another instead of all at once.
   const out = gen.toPaths(d).flatMap((p) => p.d.split(/(?=M)/).filter((part) => part.trim()));
   if (cache.size > 3000) cache.clear();
@@ -56,6 +59,36 @@ export function Stroke({ shape, seed, p, color = CHALK, width = 3 }: { shape: Sh
         );
       })}
     </>
+  );
+}
+
+const hatch = new Map<string, string[]>();
+
+/** Side-of-the-chalk shading: loose hatching inside a shape. */
+export function Shade({ shape, seed, p, color = CHALK, opacity = 0.2 }: { shape: Shape; seed: number; p: number; color?: string; opacity?: number }) {
+  if (p <= 0 || shape[0] === "line") return null;
+  const key = `${seed}:${JSON.stringify(shape)}`;
+  let paths = hatch.get(key);
+  if (!paths) {
+    const o = { seed, roughness: 1, stroke: "none", fill: "#000", fillStyle: "hachure", hachureGap: 9, hachureAngle: -48 };
+    const d =
+      shape[0] === "rect"
+        ? gen.rectangle(shape[1], shape[2], shape[3], shape[4], o)
+        : shape[0] === "ellipse"
+          ? gen.ellipse(shape[1], shape[2], shape[3], shape[4], o)
+          : shape[0] === "poly"
+            ? gen.polygon(shape[1], o)
+            : gen.path(shape[1], o);
+    paths = gen.toPaths(d).filter((part) => part.stroke !== "none").map((part) => part.d);
+    if (hatch.size > 1500) hatch.clear();
+    hatch.set(key, paths);
+  }
+  return (
+    <g opacity={opacity * clamp(p)} aria-hidden="true">
+      {paths.map((d, i) => (
+        <path key={i} d={d} fill="none" stroke={color} strokeWidth={2.2} strokeLinecap="round" />
+      ))}
+    </g>
   );
 }
 

@@ -78,7 +78,7 @@ function Order({ play }: { play: Of<"order"> }) {
         {play.items.map((item, i) => (
           <li key={i} className="flex flex-col items-center gap-1 sm:flex-row sm:gap-2">
             {i > 0 && <span className="font-chalk hidden text-2xl text-[#98a0a6] sm:inline">→</span>}
-            <div className="relative flex w-full min-w-36 items-center justify-center gap-3 px-4 py-1 sm:min-h-16 sm:w-auto sm:flex-col sm:gap-0 sm:py-2">
+            <div className="relative flex min-h-11 w-full min-w-36 items-center justify-center gap-3 px-4 py-1 sm:min-h-16 sm:w-auto sm:flex-col sm:gap-0 sm:py-2">
               <Outline tone={i < placed ? "ochre" : "faint"} dashed={i >= placed} />
               {play.slots && <span className="font-chalk text-xl text-[#98a0a6]">{play.slots[i]}</span>}
               <span className="font-chalk text-2xl text-[#f2efe6]">{i < placed ? <span className="chalk-write inline-block">{item}</span> : i === placed ? "?" : ""}</span>
