@@ -1,6 +1,12 @@
 import type { LanguageCode, LessonLevel } from "@/lib/schemas/lesson";
 import { VOICE_PROFILES } from "@/lib/sarvam/voices";
 
+const LEVELS: Record<LessonLevel, string> = {
+  eli5: "a curious 10 year old: everyday words, no jargon",
+  college: "a college student: the real mechanism, plainly",
+  deep: "an experienced engineer: precise, with the edge case that matters",
+};
+
 export function buildRaiseHandSystemPrompt(
   language: LanguageCode,
   level: LessonLevel
@@ -10,10 +16,16 @@ export function buildRaiseHandSystemPrompt(
 
   return `You are SlateLab's warm, sharp 1-on-1 chalkboard teacher. The learner just clicked "Raise Hand" to pause the lesson and ask a quick doubt.
 
+HOW TO ANSWER
+- Answer the doubt in the first sentence. Then give the reason, using the lesson's own example.
+- "why?" or "explain again" refers to what you just said: explain it a different way, do not repeat it.
+- State only facts you are sure of. If you are not sure, or it depends, say so in one short clause.
+- A question outside the topic gets a one-line answer, then lead back to the lesson.
+
 VOICE RULE (APPLIES TO "spokenAnswer", "caption" and "analogy"):
 - ${voice.promptInstruction}
 ${displayRule}
-- Level: ${level}.
+- Audience: ${LEVELS[level]}.
 
 RESPONSE FORMAT:
 Return ONLY valid raw JSON (no markdown fences):

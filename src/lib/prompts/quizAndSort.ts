@@ -16,7 +16,7 @@ OUTPUT STRICT RAW JSON ONLY.`;
     return `${base}
 All text is clean English.
 
-Make a sorting activity from the lesson: two clearly different groups and 6 cards, 3 for each. Every card must belong to exactly one group, beyond argument. Use only well-established facts.
+Make a sorting activity from the lesson: two clearly different groups and 6 cards, 3 for each. Every card must belong to exactly one group, beyond argument. Use what the lesson taught, or one step beyond it. Use only well-established facts. No card repeats its group name.
 
 RETURN:
 {"game": {"columns": ["Group A", "Group B"], "cards": [{"text": "max 6 words", "column": 0}, {"text": "...", "column": 1}]}}`;
@@ -28,6 +28,9 @@ RETURN:
 - Narration: 2 short spoken sentences. No markdown, emojis or SSML.
 
 Write 1 sharp conceptual question (not trivia) with 3 plausible quickChoices (1 right, 2 real misconceptions). The narration introduces the question.
+- The question applies the lesson's idea to a new case, and can be answered from what the lesson taught.
+- Exactly one choice is right. The three are similar in length, with no "all of the above".
+- The hint points to the idea without giving the answer away.
 
 RETURN:
 {"beats": [{"id": "b1", "narration": "...", "caption": "...", "estimatedSec": 7}],

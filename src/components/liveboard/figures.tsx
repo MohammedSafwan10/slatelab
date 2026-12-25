@@ -38,8 +38,19 @@ function Lines({ x, y, text, size, color, max = 14 }: { x: number; y: number; te
   );
 }
 
+/** The drawing for each item. An item with none keeps just its name, so the word is not written twice. */
+function usePics(o: Obj, count: number): Array<string | undefined> {
+  const art = useContext(ArtContext);
+  return Array.from({ length: count }, (_, i) => {
+    const pic = o.pics?.[i];
+    return pic && (art[pic] || pic in SPRITES) ? pic : undefined;
+  });
+}
+
 function Timeline({ o, p, seed }: Props) {
   const names = o.labels ?? [];
+  const pics = usePics(o, names.length);
+  const pictured = Boolean(o.pics?.some(Boolean));
   if (o.h_ > o.w) {
     const top = -o.h_ / 2 + 95;
     const step = names.length > 1 ? (o.h_ - 190) / (names.length - 1) : 0;
@@ -56,8 +67,9 @@ function Timeline({ o, p, seed }: Props) {
               <Stroke shape={["ellipse", -90, y, 30, 30]} seed={seed + i + 1} p={q} color={hot(o, i)} />
               <g opacity={q}>
                 <Text x={-180} y={y} size={38} color={OCHRE}>{o.values?.[i] ?? ""}</Text>
-                <Lines x={90} y={y} text={name} size={38} color={hot(o, i)} max={15} />
+                <Lines x={pictured ? 45 : 90} y={y} text={name} size={pictured ? 34 : 38} color={hot(o, i)} max={pictured ? 12 : 15} />
               </g>
+              {pics[i] && <Doodle name={pics[i]} x={215} y={y} size={90} p={q} seed={seed + i * 7} />}
             </g>
           );
         })}
@@ -83,6 +95,8 @@ function Timeline({ o, p, seed }: Props) {
               <Text x={x} y={up ? 46 : -46} size={38} color={OCHRE}>{o.values?.[i] ?? ""}</Text>
               <Lines x={x} y={up ? -92 : 92} text={name} size={36} color={hot(o, i)} />
             </g>
+            {/* The picture sits across the line from its name. */}
+            {pics[i] && <Doodle name={pics[i]} x={x} y={up ? 130 : -130} size={110} p={q} seed={seed + i * 7} />}
           </g>
         );
       })}
@@ -172,12 +186,7 @@ function Cycle({ o, p, seed }: Props) {
 function Tree({ o, p, seed }: Props) {
   const names = o.labels ?? [];
   const parents = (o.values ?? []).map(Number);
-  // A node whose picture has no drawing keeps just its name, so the word is not written twice.
-  const art = useContext(ArtContext);
-  const pics = names.map((_, i) => {
-    const pic = o.pics?.[i];
-    return pic && (art[pic] || pic in SPRITES) ? pic : undefined;
-  });
+  const pics = usePics(o, names.length);
   const pictured = Boolean(o.pics?.some(Boolean));
   // A pictured node is taller: the drawing sits above its name.
   const half = pictured ? 82 : 42;
@@ -230,6 +239,7 @@ function Tree({ o, p, seed }: Props) {
 /** Dots travelling between stations: packets, blood, current, supply chains. */
 function Flow({ o, p, seed }: Props) {
   const names = o.labels ?? [];
+  const pics = usePics(o, names.length);
   if (o.h_ > o.w) {
     const step = o.h_ / Math.max(1, names.length);
     return (
@@ -240,10 +250,11 @@ function Flow({ o, p, seed }: Props) {
           const lane = i < names.length - 1 && part(o, i + 1, names.length, p) >= 1;
           return (
             <g key={i}>
-              <Shade shape={["ellipse", 0, y, 260, 110]} seed={seed + i} p={q} color={hot(o, i)} opacity={0.1} />
-            <Stroke shape={["ellipse", 0, y, 270, 120]} seed={seed + i} p={q} color={hot(o, i)} />
+              <Shade shape={["ellipse", 0, y, pics[i] ? 300 : 260, 120]} seed={seed + i} p={q} color={hot(o, i)} opacity={0.1} />
+              <Stroke shape={["ellipse", 0, y, pics[i] ? 310 : 270, 130]} seed={seed + i} p={q} color={hot(o, i)} />
+              {pics[i] && <Doodle name={pics[i]} x={-80} y={y} size={88} p={q} seed={seed + i * 7} />}
               <g opacity={q}>
-                <Lines x={0} y={y} text={name} size={40} color={hot(o, i)} />
+                <Lines x={pics[i] ? 45 : 0} y={y} text={name} size={pics[i] ? 34 : 40} color={hot(o, i)} max={pics[i] ? 9 : 14} />
               </g>
               {lane && still() && <path d={`M0 ${y + 70} V${y + step - 70} m-16 -18 l16 18 l16 -18`} fill="none" stroke={MUTED} strokeWidth={3} strokeLinecap="round" />}
               {lane && !still() &&
@@ -269,10 +280,11 @@ function Flow({ o, p, seed }: Props) {
         const lane = i < names.length - 1 && part(o, i + 1, names.length, p) >= 1;
         return (
           <g key={i}>
-            <Shade shape={["ellipse", x, 0, 170, 120]} seed={seed + i} p={q} color={hot(o, i)} opacity={0.1} />
-            <Stroke shape={["ellipse", x, 0, 180, 130]} seed={seed + i} p={q} color={hot(o, i)} />
+            <Shade shape={["ellipse", x, 0, 170, pics[i] ? 180 : 120]} seed={seed + i} p={q} color={hot(o, i)} opacity={0.1} />
+            <Stroke shape={["ellipse", x, 0, 180, pics[i] ? 196 : 130]} seed={seed + i} p={q} color={hot(o, i)} />
+            {pics[i] && <Doodle name={pics[i]} x={x} y={-30} size={86} p={q} seed={seed + i * 7} />}
             <g opacity={q}>
-              <Lines x={x} y={0} text={name} size={38} color={hot(o, i)} max={11} />
+              <Lines x={x} y={pics[i] ? 48 : 0} text={name} size={pics[i] ? 32 : 38} color={hot(o, i)} max={11} />
             </g>
             {lane && (
               <>
@@ -290,7 +302,7 @@ function Flow({ o, p, seed }: Props) {
           </g>
         );
       })}
-      {o.label && <Text x={0} y={110} size={38} color={OCHRE}>{o.label}</Text>}
+      {o.label && <Text x={0} y={pics.some(Boolean) ? 140 : 110} size={38} color={OCHRE}>{o.label}</Text>}
     </>
   );
 }

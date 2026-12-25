@@ -13,7 +13,9 @@ Built solo for the **Sarvam Year-End Hackathon (Dec 25–30, 2026)** · **Track 
 - **One board that stays alive.** The model sends small drawing commands (add, change, link, mark). Code decides positions, so it never picks pixels.
 - **Code does the maths.** Binary search steps, compound interest and graph points are calculated, not guessed.
 - **A story that fits the topic.** A puzzle, a journey, a face-off, a history or a build-up, with timelines, comparisons, cycles, trees, flows and waves.
-- **Pictures that move.** Hand-drawn actors multiply and act on each other, and labelled diagrams (heart, cell, eye, circuit and more) build up part by part.
+- **Pictures for what you name.** Animals, foods, tools and more are looked up and drawn in chalk, in scenes, trees, timelines and flows. With no drawing, the board writes the word.
+- **Diagrams that build up.** Heart, cells, CPU, neuron, eye, ear, digestion and circuit, part by part.
+- **Languages.** English, Hinglish, Hindi, Malayalam, Tamil, Telugu, Kannada, Bengali, Marathi, Gujarati and Punjabi.
 - **Then you try it.** Put a timeline in order, sort cards, run a binary search or match a note by ear, using what the board just drew. Then a quiz graded by Sarvam Prism.
 - **Raise Hand** at any moment to ask a question.
 
@@ -25,15 +27,15 @@ Pictures looked up by name are from [OpenMoji](https://openmoji.org), licensed [
 
 ---
 
-## Sarvam AI Stack (5 Integrated Products)
+## Sarvam AI Stack
 
-| Role | Sarvam AI Product | Model / Endpoint | Why We Chose It |
-| :--- | :--- | :--- | :--- |
-| **Lesson director and quiz** | **Token Factory** | `deepseekv4.1-flash-1017-interactive` (`/v2/chat/completions`, `reasoning_effort: "none"`) | >200 tok/s interactive speed, strict JSON mode, streamed lessons |
-| **Instant "Raise Hand" Tutor** | **Sarvam 105B** | `sarvam-105b-conversations` (`/v1/chat/completions`) | Zero reasoning delay (<1s) for natural Indian-language & Hinglish Q&A |
-| **Beat-Synced Teacher Voice** | **Bulbul TTS** | `bulbul:v4-flash` (`/text-to-speech`) | Expressive Indian persona voices (`voice_language_style`) with native script preprocessing |
-| **Mastery Check Evaluator** | **Sarvam Prism** | `sarvam-prism` (`POST /v2/systemone`) | Batched typed decisions (`noul`, `score`, `choice`) with calibrated probabilities and ₹0 output tokens |
-| **Live Mid-Lesson Translation** | **Mayura Translate** | `mayura:v1` (`/translate`) | Instant `code-mixed` / `modern-colloquial` narration & caption switching across 11 languages |
+| Role | Product | Model / Endpoint |
+| :--- | :--- | :--- |
+| Lesson and quiz | Token Factory | `deepseekv4.1-flash-1017-interactive` (`/v2/chat/completions`, `reasoning_effort: "none"`), streamed JSON |
+| Raise Hand tutor | Sarvam 105B | `sarvam-105b-conversations` (`/v1/chat/completions`) |
+| Teacher voice | Bulbul TTS | `bulbul:v4-flash` (`/text-to-speech`) |
+| Quiz grading | Sarvam Prism | `sarvam-prism` (`POST /v2/systemone`), typed decisions with probabilities |
+| Language switch | Mayura | `mayura:v1` (`/translate`) |
 
 ---
 

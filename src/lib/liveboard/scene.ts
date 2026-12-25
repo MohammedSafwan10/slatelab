@@ -165,7 +165,7 @@ function size(o: Partial<Obj> & { kind: Kind }, tall: boolean): { w: number; h_:
     case "timeline":
       return tall
         ? { w: 560, h_: Math.max(3, o.labels?.length ?? 3) * 150 + 40 }
-        : { w: Math.max(3, o.labels?.length ?? 3) * 200 + 60, h_: 300 };
+        : { w: Math.max(3, o.labels?.length ?? 3) * 200 + 60, h_: o.pics?.some(Boolean) ? 390 : 300 };
     case "compare":
       return { w: tall ? 620 : 1000, h_: Math.max(o.left?.length ?? 2, o.right?.length ?? 2) * (tall ? 130 : 82) + 160 };
     case "cycle":
@@ -188,7 +188,7 @@ function size(o: Partial<Obj> & { kind: Kind }, tall: boolean): { w: number; h_:
     case "flow":
       return tall
         ? { w: 440, h_: Math.max(2, o.labels?.length ?? 2) * 230 }
-        : { w: Math.max(2, o.labels?.length ?? 2) * 320, h_: 250 };
+        : { w: Math.max(2, o.labels?.length ?? 2) * 320, h_: o.pics?.some(Boolean) ? 320 : 250 };
     case "wave":
       return { w: tall ? 560 : 900, h_: 400 };
     case "layers": {

@@ -14,7 +14,7 @@ const SAME: Record<string, string> = {
   train: "locomotive", aeroplane: "airplane", boat: "sailboat", "auto": "auto-rickshaw", rickshaw: "auto-rickshaw",
   earth: "globe-showing-asia-australia", moon: "crescent-moon", rain: "cloud-with-rain", money: "money-bag", rupee: "money-bag",
   hospital: "hospital", doctor: "health-worker", farmer: "farmer", teacher: "teacher", student: "student", king: "crown",
-  grass: "herb", leaf: "leaf-fluttering-in-wind", caterpillar: "bug", diya: "diya-lamp", lamp: "light-bulb", grain: "sheaf-of-rice", seed: "seedling", paddy: "sheaf-of-rice", bicycle: "bicycle", flower: "blossom", rice: "sheaf-of-rice", wheat: "sheaf-of-rice", mosque: "mosque", temple: "hindu-temple",
+  grass: "herb", kettle: "teapot", cup: "hot-beverage", tea: "hot-beverage", milk: "glass-of-milk", leaf: "leaf-fluttering-in-wind", caterpillar: "bug", diya: "diya-lamp", lamp: "light-bulb", grain: "sheaf-of-rice", seed: "seedling", paddy: "sheaf-of-rice", bicycle: "bicycle", flower: "blossom", rice: "sheaf-of-rice", wheat: "sheaf-of-rice", mosque: "mosque", temple: "hindu-temple",
   insect: "bug", bee: "honeybee", monkey: "monkey", hen: "chicken", buffalo: "water-buffalo", computer: "desktop-computer",
 };
 

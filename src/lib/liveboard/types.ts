@@ -58,7 +58,7 @@ const props = {
   latex: z.string().max(200).optional(),
   values: z.array(z.union([z.number().finite(), clip(12)])).max(12).optional(),
   labels: z.array(clip(28)).max(12).optional(),
-  /** A noun to draw beside each label of a tree. */
+  /** A noun to draw with each label of a tree, timeline or flow. */
   pics: z.array(clip(30).transform((s) => s.trim().toLowerCase())).max(12).optional(),
   highlight: z.array(num).max(12).optional(),
   dim: z.array(num).max(12).optional(),
