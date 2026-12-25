@@ -1,0 +1,188 @@
+import { useState } from "react";
+import { ArrowRight, Check, HelpCircle, Loader2, RotateCcw } from "lucide-react";
+import type { Scene } from "@/lib/schemas/lesson";
+
+interface MasteryCheckSceneProps {
+  topic: string;
+  scene: Scene;
+  onReplayLesson: () => void;
+}
+
+interface PrismResult {
+  understood: boolean;
+  understoodProbability: number;
+  masteryScore: number;
+  masteryLabel: string;
+  nextAction: string;
+}
+
+export default function MasteryCheckScene({
+  topic,
+  scene,
+  onReplayLesson,
+}: MasteryCheckSceneProps) {
+  const check = scene.check;
+  const [answer, setAnswer] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<PrismResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [showHint, setShowHint] = useState(false);
+
+  if (!check) return null;
+
+  async function evaluateAnswer(submittedText: string) {
+    if (!submittedText.trim() || !check) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/check", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic,
+          question: check.prompt,
+          expectedConcept: check.expectedConcept,
+          userAnswer: submittedText.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Evaluation failed");
+      setResult(data);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not check answer");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col justify-between h-full py-2 animate-chalk-fade max-w-2xl mx-auto w-full">
+      {/* Chalk question directly on the slate */}
+      <div>
+        <span className="font-mono-tech text-[11px] uppercase tracking-[0.16em] text-[#d99b3e]">
+          {scene.indexLabel} · {scene.shortTitle}
+        </span>
+        <h2 className="font-chalk text-3xl sm:text-4xl text-[#f2efe6] mt-1 leading-snug">
+          {check.prompt}
+        </h2>
+      </div>
+
+      {/* Borderless chalk choices + ruled chalk answer line (zero SaaS cards) */}
+      <div className="my-auto py-5 space-y-6">
+        {check.quickChoices && check.quickChoices.length > 0 && (
+          <div className="divide-y divide-[#242a2f] border-y border-[#242a2f]">
+            {check.quickChoices.map((choice, idx) => {
+              const selected = answer === choice;
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  disabled={loading}
+                  onClick={() => {
+                    setAnswer(choice);
+                    void evaluateAnswer(choice);
+                  }}
+                  className={`w-full text-left py-3.5 px-1 flex items-baseline gap-3.5 transition-colors cursor-pointer group ${
+                    selected
+                      ? "text-[#e5ad54]"
+                      : "text-[#d4dade] hover:text-[#f2efe6]"
+                  }`}
+                >
+                  <span
+                    className={`font-mono-tech text-xs shrink-0 ${
+                      selected
+                        ? "text-[#e5ad54] font-semibold"
+                        : "text-[#6e767d] group-hover:text-[#d99b3e]"
+                    }`}
+                  >
+                    {String.fromCharCode(65 + idx)}.
+                  </span>
+                  <span className="text-sm sm:text-[15px] leading-relaxed flex-1">
+                    {choice}
+                  </span>
+                  {selected && (
+                    <Check className="w-4 h-4 text-[#e5ad54] shrink-0 self-center" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void evaluateAnswer(answer);
+          }}
+          className="flex items-center gap-3 border-b border-[#343b41] focus-within:border-[#d99b3e] pb-2 transition-colors"
+        >
+          <input
+            type="text"
+            value={answer}
+            onChange={(e) => setAnswer(e.target.value)}
+            placeholder="Or write your own 1-line explanation..."
+            className="flex-1 bg-transparent text-sm text-[#f2efe6] placeholder:text-[#666e75] focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={loading || !answer.trim()}
+            className="inline-flex items-center gap-1.5 font-mono-tech text-xs uppercase tracking-wider text-[#d99b3e] hover:text-[#e5ad54] disabled:opacity-35 cursor-pointer shrink-0"
+          >
+            {loading ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <>
+                <span>Check</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </>
+            )}
+          </button>
+        </form>
+
+        {error && (
+          <p className="text-xs font-mono-tech text-[#f28b82]">{error}</p>
+        )}
+
+        {/* Teacher's chalk margin grade — clean left-accent bar directly on the slate */}
+        {result && (
+          <div className="pl-4 border-l-2 border-[#d99b3e] space-y-1.5 animate-chalk-fade">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <span className="font-chalk text-2xl text-[#e5ad54]">
+                {result.masteryLabel} — {result.understoodProbability}%
+              </span>
+              <span className="font-mono-tech text-[11px] text-[#7c848b]">
+                {result.masteryScore} / 4.0
+              </span>
+            </div>
+            <p className="text-sm text-[#cfd5da] leading-relaxed">
+              {check.expectedConcept}
+            </p>
+            {!result.understood && (
+              <button
+                type="button"
+                onClick={onReplayLesson}
+                className="pt-1 inline-flex items-center gap-1.5 text-xs font-mono-tech text-[#d99b3e] hover:underline cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Replay from Scene 01
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {check.hint && (
+        <div className="pt-2 border-t border-[#22272c]">
+          <button
+            type="button"
+            onClick={() => setShowHint((v) => !v)}
+            className="inline-flex items-center gap-1.5 text-xs font-mono-tech text-[#7c848b] hover:text-[#e5ad54] cursor-pointer"
+          >
+            <HelpCircle className="w-3.5 h-3.5" />
+            {showHint ? check.hint : "Hint"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
