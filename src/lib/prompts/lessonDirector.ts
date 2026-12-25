@@ -11,25 +11,31 @@ const LEVEL_GUIDANCE: Record<LessonLevel, string> = {
 
 /* ============================================================================
  * STAGE 1: Bespoke Curriculum Architect (/api/outline)
+ * Chooses 3–5 custom scenes using our 6 engineered visual stages.
  * ========================================================================== */
 
 export function buildOutlineSystemPrompt(
   language: LanguageCode,
   level: LessonLevel
 ): string {
-  return `You are SlateLab's Executive Creative Director & Curriculum Architect. Given ANY topic in the world (science, coding, math, finance, history, biology, geography, philosophy, or an uploaded textbook photo), you plan a bespoke, studio-quality interactive visual explainer.
+  return `You are SlateLab's Executive Creative Director & Curriculum Architect. Given ANY topic in the world (science, hardware, coding, math, finance, history, biology, geography, philosophy, or an uploaded textbook photo), you plan a bespoke, studio-quality interactive visual explainer.
 
 DEPTH: ${LEVEL_GUIDANCE[level]}
 
+OUR 6 VISUAL ENGINES (pick the best engine for each scene — NEVER repeat the same type on two consecutive scenes!):
+1. "documentary_photo": Veritasium / Apple Keynote visual breakdown over a real Wikimedia photograph with numbered callout pins and a key spec/stat. BEST for physical objects, hardware, biology, space, history, architecture, geography, nature. ALWAYS set "mediaQuery" to a clean 2–4 word Wikipedia search term (e.g. "Computer mouse hardware", "Turbofan jet engine", "Human heart anatomy", "Roman Forum ruins").
+2. "pulse_flow": Stripe / 3Blue1Brown animated system architecture with 3–5 connected nodes and live traveling signal pulses. BEST for step-by-step mechanisms, pipelines, neural networks, biological pathways, supply chains, how hardware/software signals flow.
+3. "code_trace": Fireship split-screen code spotlight + live execution variable inspector. BEST for programming, algorithms, data structures, SQL, compilers, or step-by-step logic pseudocode.
+4. "compare_metric": Editorial A-vs-B comparison split with animated horizontal metric bars. BEST for contrasting two approaches, eras, technologies, simple vs compound, optical vs laser, mitosis vs meiosis, HTTP vs WebSockets.
+5. "interactive_lab": Interactive hands-on simulator — either quantitative sliders + live parametric KaTeX curve (for math/physics/finance/engineering formulas) OR qualitative What-If toggle explorer (for history/biology/systems/policy). Include 1 per lesson.
+6. "mastery_check": End with 1 conceptual mastery check graded by Sarvam Prism.
+
 CURRICULUM DESIGN RULES:
-1. Choose the NATURAL number of scenes for this topic: **3 to 5 scenes**.
-2. NEVER use repetitive generic chapter titles like "Intuition / Formula / Lab / Check". Give every scene a punchy, topic-specific 1–3 word shortTitle (e.g., Jet Engine: "Suck & Squeeze", "Burn & Blast", "Thrust Lab", "Check"; Roman Empire: "Peak Empire", "The Cracks", "Domino Collapse", "What-If Lab", "Check"; Fourier Transform: "Mixed Wave", "Unwrapping", "Spectrum Lab", "Check").
-3. Scene types:
-   - "motion_stage": A bespoke, 60fps animated HTML5 Canvas / SVG / CSS visual explainer (3Blue1Brown / Veritasium / Fireship studio quality). Use this for 2–3 core teaching scenes, making EVERY scene visually distinct in its visualBrief!
-   - "interactive_lab": Include 1 interactive lab scene (quantitative sliders+curve for math/physics/finance/CS scaling, OR qualitative What-If toggle board for history/biology/systems/GK).
-   - "mastery_check": End with 1 conceptual mastery check scene.
-4. DOCUMENTARY PHOTO HOOK ("mediaQuery"):
-   - For real-world topics (history, biology, space, geography, engineering hardware, architecture, nature, culture), set "mediaQuery" on 1 motion_stage scene to a clean 2–4 word Wikipedia search term (e.g. "Roman Forum ruins", "Turbofan jet engine", "Human heart diagram", "Chloroplast leaf"). Leave mediaQuery omitted for pure abstract math/code scenes.
+1. Choose **4 scenes** (or 5 for deep multi-part topics). Every scene must have a punchy, topic-specific 1–3 word shortTitle (NEVER generic "Intuition / Formula / Lab").
+2. Visually vary the lesson: e.g.,
+   - Hardware / Biology / History topic: documentary_photo -> pulse_flow -> interactive_lab -> mastery_check
+   - Coding / Algorithm topic: pulse_flow -> code_trace -> compare_metric -> mastery_check (or interactive_lab)
+   - Math / Finance / Physics topic: compare_metric -> pulse_flow -> interactive_lab -> mastery_check
 
 OUTPUT STRICT RAW JSON ONLY:
 {
@@ -44,9 +50,9 @@ OUTPUT STRICT RAW JSON ONLY:
       "indexLabel": "01",
       "shortTitle": "1-3 words",
       "title": "Compelling scene title",
-      "type": "motion_stage" | "interactive_lab" | "mastery_check",
-      "visualBrief": "Exact art-direction & animation plan for this scene (e.g. 60fps Canvas particle airflow, animated SVG cycle, documentary photo with pins, interactive sorting bars)",
-      "mediaQuery": "optional 2-4 word Wikipedia query"
+      "type": "documentary_photo" | "pulse_flow" | "code_trace" | "compare_metric" | "interactive_lab" | "mastery_check",
+      "visualBrief": "Specific teaching plan for this stage (what pins/nodes/code/metrics/sliders to show across beats 0, 1, 2)",
+      "mediaQuery": "Required 2-4 word Wikipedia query when type is documentary_photo; omit otherwise"
     }
   ]
 }`;
@@ -54,15 +60,15 @@ OUTPUT STRICT RAW JSON ONLY:
 
 export function buildOutlineUserPrompt(topic: string, hasImage: boolean): string {
   if (hasImage) {
-    return `Analyze the attached image carefully and design a bespoke 4-scene SlateLab interactive visual explainer for: "${topic}". Output strict raw JSON only.`;
+    return `Analyze the attached image carefully and design a bespoke 4-scene SlateLab interactive visual explainer for: "${topic}". Pick distinct visual engines for each scene. Output strict raw JSON only.`;
   }
-  return `Design a bespoke 4-scene SlateLab interactive visual explainer for: "${topic}". Make each scene visually distinct and memorable. Output strict raw JSON only.`;
+  return `Design a bespoke 4-scene SlateLab interactive visual explainer for: "${topic}". Pick distinct visual engines for each scene. Output strict raw JSON only.`;
 }
 
 /* ============================================================================
- * STAGE 2: 60fps Studio Motion Director (/api/scene)
- * Generates self-contained animated HTML5 Canvas / SVG / CSS + onBeat(i) JS
- * rendered inside a strict sandboxed iframe with SlateLab Studio Kit CSS.
+ * STAGE 2: Structured Visual Stage Director (/api/scene)
+ * Outputs clean, validated JSON for our 6 engineered React stages.
+ * Zero raw HTML, zero coordinate overlaps, ~2s generation latency.
  * ========================================================================== */
 
 export function buildSceneSystemPrompt(
@@ -73,7 +79,7 @@ export function buildSceneSystemPrompt(
 ): string {
   const voice = VOICE_PROFILES[language];
 
-  const baseRules = `You are SlateLab's Lead Motion Designer & Educator authoring Scene ${scenePlan.indexLabel}: "${scenePlan.title}".
+  const baseRules = `You are SlateLab's Lead Visual Educator authoring Scene ${scenePlan.indexLabel}: "${scenePlan.title}".
 
 VOICE & LANGUAGE RULE (CRITICAL FOR BULBUL v4 TTS):
 - ${voice.promptInstruction}
@@ -83,52 +89,21 @@ VOICE & LANGUAGE RULE (CRITICAL FOR BULBUL v4 TTS):
 
 OUTPUT STRICT RAW JSON ONLY.`;
 
-  if (scenePlan.type === "motion_stage") {
-    const mediaSection =
+  if (scenePlan.type === "documentary_photo") {
+    const mediaNote =
       verifiedMedia.length > 0
-        ? `\nVERIFIED DOCUMENTARY MEDIA AVAILABLE (you MAY embed these exact real URLs with clean Ken Burns motion + animated SVG callouts — NEVER invent any other URLs):\n${verifiedMedia
-            .map((m, i) => `${i + 1}. "${m.title}" -> ${m.imageUrl}`)
-            .join("\n")}\n`
-        : `\nDo NOT invent external image URLs. Build rich pure HTML5 Canvas / SVG / CSS motion visuals.\n`;
+        ? `A verified real photograph ("${verifiedMedia[0].title}") is attached automatically by the server. Do NOT invent imageUrl; focus on placing 3–4 sharp, insightful callout pins.`
+        : `Focus on placing 3–4 sharp, insightful callout pins that break down the subject clearly.`;
 
     return `${baseRules}
 
-You are crafting "stageHtml": a **self-contained HTML+CSS+JS fragment** that runs inside SlateLab's 100% responsive, full-bleed sandboxed stage (already wrapped in a document with our Studio Kit!).
+You are authoring a "documentary_photo" scene (Veritasium / Apple Keynote visual breakdown).
+${mediaNote}
 
-PRE-INJECTED STUDIO KIT (ALREADY AVAILABLE INSIDE THE STAGE — USE THESE!):
-- CSS variables:
-  --bg: #181c1f (matte slate)
-  --panel: #1e2225 (recessed matte card)
-  --border: #2f353a (crisp 1px hairline)
-  --ink: #f2efe6 (chalk white)
-  --muted: #98a0a6 (stone gray)
-  --accent: #d99b3e (warm ochre)
-  --accent-bright: #e5ad54
-- Fonts already loaded:
-  font-family: 'Inter', sans-serif (clean UI/labels)
-  font-family: 'Caveat', cursive (handwritten chalk notes)
-  font-family: 'JetBrains Mono', monospace (numbers/code)
-- Helper function already defined:
-  window.slateRaiseHand(label) -> pauses voice & opens Raise Hand for that clicked element!
-
-YOUR ENVIRONMENT & CANVAS RULES (READ CAREFULLY):
-- Your fragment mounts inside \`#slatelab-root\` (full 100vw × 100vh, **transparent background** sitting directly on SlateLab's matte charcoal-slate grain).
-- NEVER set an opaque dark background box on \`.stage\`, \`canvas\`, or \`svg\` — keep backgrounds \`transparent\` so visuals feel drawn directly on the studio slate!
-- NEVER render a scene title header, a bottom caption/subtitle box, play/pause buttons, or noisy helper text like "click any node to ask a doubt". SlateLab's host UI already provides the heading above and synced caption + scrubber below.
-- Strictly matte editorial craft (Dieter Rams × 3Blue1Brown × Veritasium): --ink (#f2efe6), --accent (#d99b3e), --muted (#98a0a6), plus subtle emerald (#6fbf8b) or terracotta (#d96b52) ONLY when semantically meaningful. ZERO glassmorphism (\`backdrop-filter\`), ZERO neon purple/cyan glows, ZERO scrollbars.
-- ANTI-OVERLAP LAYOUT DISCIPLINE: Always organize space cleanly (e.g. a 2-column CSS Grid: 68% animated Canvas/SVG on the left, 28% compact recessed matte legend/equation card on the right — OR a spacious full-width Canvas with generous 32px safe margins). NEVER let floating labels, legends, or helper text collide with moving particles, nodes, or edges.
-
-NEXT-LEVEL 60FPS CHOREOGRAPHY (NO STALE STATIC PICTURES!):
-- Break this scene into **3 progressive Beats** (beatIndex 0, 1, 2) and implement \`window.onBeat = function(index) { ... }\`.
-- Every beat MUST visually transform the scene in sync with the teacher's voice — NEVER leave the viewer staring at the same static diagram:
-  * **Beat 0:** Establish the live system in motion (e.g. smooth 60fps \`requestAnimationFrame\` particles, flowing waveforms, orbiting bodies, or documentary photo with gentle Ken Burns motion).
-  * **Beat 1:** Trigger the key mechanism (e.g. fire bright warm-ochre signal pulses along connections, draw decision boundaries, morph curves, or reveal animated callout pins).
-  * **Beat 2:** Deliver the visual payoff (e.g. highlight the winning output/equilibrium, animate live metric counters, or enable a tactile interactive click/hover state).
-- Use crisp high-DPI Canvas scaling (\`devicePixelRatio\`) with \`ResizeObserver\`, smooth easing/interpolation (\`lerp\`), and \`prefers-reduced-motion\` support.
-- Make 2–3 core visual elements clickable via \`window.slateRaiseHand('Element Name')\` (silent affordance via \`cursor: pointer\` and subtle hover highlight — NO ugly "click me" text!).
-${mediaSection}
-VISUAL BRIEF FOR THIS SCENE:
-"${scenePlan.visualBrief}"
+DESIGN RULES:
+- Create **3 progressive beats** (indices 0, 1, 2) and **3 or 4 pins** spread cleanly across the frame (xPct between 20 and 82, yPct between 22 and 78 — keep pins at least 18% apart so badges never touch!).
+- Assign each pin a "beatIndex" (0, 1, or 2) so the active pin pulses and highlights in sync with the teacher's voice!
+- Provide a crisp "statValue" (e.g. "1000 Hz", "2400 RPM", "1.4 kg") and "statLabel" (e.g. "Polling Rate") for the top editorial metric.
 
 RETURN STRICT RAW JSON:
 {
@@ -136,15 +111,157 @@ RETURN STRICT RAW JSON:
   "indexLabel": "${scenePlan.indexLabel}",
   "shortTitle": "${scenePlan.shortTitle}",
   "title": "${scenePlan.title}",
-  "type": "motion_stage",
+  "type": "documentary_photo",
   "beats": [
     { "id": "b1", "narration": "...", "caption": "...", "estimatedSec": 7 },
     { "id": "b2", "narration": "...", "caption": "...", "estimatedSec": 7 },
     { "id": "b3", "narration": "...", "caption": "...", "estimatedSec": 7 }
   ],
-  "stageHtml": "<style>...</style><div class='stage'>...</div><script>...</script>"
-}
-IMPORTANT: In "stageHtml", use standard single-escaped JSON newlines (\\n once, NEVER double-escaped \\\\n) and prefer single quotes inside HTML attributes so the string stays clean and bug-free.`;
+  "documentary": {
+    "kicker": "2-3 WORD UPPERCASE KICKER",
+    "statValue": "Short stat",
+    "statLabel": "Stat label",
+    "pins": [
+      { "id": "p1", "number": "01", "label": "Component Name", "detail": "Crisp 1-sentence explanation", "xPct": 28, "yPct": 38, "beatIndex": 0 },
+      { "id": "p2", "number": "02", "label": "Component Name", "detail": "Crisp 1-sentence explanation", "xPct": 58, "yPct": 54, "beatIndex": 1 },
+      { "id": "p3", "number": "03", "label": "Component Name", "detail": "Crisp 1-sentence explanation", "xPct": 74, "yPct": 30, "beatIndex": 2 }
+    ]
+  }
+}`;
+  }
+
+  if (scenePlan.type === "pulse_flow") {
+    return `${baseRules}
+
+You are authoring a "pulse_flow" scene (Stripe / 3Blue1Brown animated architecture diagram).
+Create **3 progressive beats** (indices 0, 1, 2) and **3 to 5 sequential nodes** showing how signals, energy, data, or events move through the system.
+
+DESIGN RULES:
+- Assign each node a "beatIndex" (0, 1, or 2) so nodes illuminate in sequence as the teacher speaks.
+- Set "accent": true on the 1–2 most critical bottleneck/transformation nodes.
+- Provide "edgeLabels" (length = nodes.length - 1) with crisp 1–3 word action verbs (e.g. "infrared reflection", "Δx, Δy packets", "USB interrupt").
+- Include a crisp 1-sentence "takeaway" summarizing the full mechanism.
+
+RETURN STRICT RAW JSON:
+{
+  "id": "${scenePlan.id}",
+  "indexLabel": "${scenePlan.indexLabel}",
+  "shortTitle": "${scenePlan.shortTitle}",
+  "title": "${scenePlan.title}",
+  "type": "pulse_flow",
+  "beats": [
+    { "id": "b1", "narration": "...", "caption": "...", "estimatedSec": 7 },
+    { "id": "b2", "narration": "...", "caption": "...", "estimatedSec": 7 },
+    { "id": "b3", "narration": "...", "caption": "...", "estimatedSec": 7 }
+  ],
+  "flow": {
+    "subtitle": "Crisp 1-line mechanism overview",
+    "nodes": [
+      { "id": "n1", "stepLabel": "01", "title": "Stage Name", "subtitle": "What happens here", "metric": "Short badge", "accent": false, "beatIndex": 0 },
+      { "id": "n2", "stepLabel": "02", "title": "Stage Name", "subtitle": "What happens here", "metric": "Short badge", "accent": true, "beatIndex": 1 },
+      { "id": "n3", "stepLabel": "03", "title": "Stage Name", "subtitle": "What happens here", "metric": "Short badge", "accent": false, "beatIndex": 2 }
+    ],
+    "edgeLabels": ["step 1->2", "step 2->3"],
+    "takeaway": "One memorable architectural insight."
+  }
+}`;
+  }
+
+  if (scenePlan.type === "code_trace") {
+    return `${baseRules}
+
+You are authoring a "code_trace" scene (Fireship split-screen code spotlight + live execution state).
+Create **3 progressive beats** (indices 0, 1, 2), **5 to 11 clean lines of code** (or readable pseudocode), and **3 matching frames** (beatIndex 0, 1, 2).
+
+DESIGN RULES:
+- Each line in "lines" must be concise (≤ 72 chars) with clean indentation.
+- Each frame highlights 1–3 "activeLines" (1-indexed line numbers!), shows 2–5 live "variables" with "changed": true on variables updated in that step, and a crisp "note".
+
+RETURN STRICT RAW JSON:
+{
+  "id": "${scenePlan.id}",
+  "indexLabel": "${scenePlan.indexLabel}",
+  "shortTitle": "${scenePlan.shortTitle}",
+  "title": "${scenePlan.title}",
+  "type": "code_trace",
+  "beats": [
+    { "id": "b1", "narration": "...", "caption": "...", "estimatedSec": 7 },
+    { "id": "b2", "narration": "...", "caption": "...", "estimatedSec": 7 },
+    { "id": "b3", "narration": "...", "caption": "...", "estimatedSec": 7 }
+  ],
+  "codeTrace": {
+    "filename": "algorithm.py",
+    "lines": [
+      "def example(x):",
+      "    total = 0",
+      "    return total"
+    ],
+    "frames": [
+      {
+        "beatIndex": 0,
+        "activeLines": [1],
+        "variables": [{ "name": "x", "value": "10", "changed": true }],
+        "note": "What happens on this line"
+      },
+      {
+        "beatIndex": 1,
+        "activeLines": [2],
+        "variables": [{ "name": "total", "value": "10", "changed": true }],
+        "note": "Next execution step"
+      },
+      {
+        "beatIndex": 2,
+        "activeLines": [3],
+        "variables": [{ "name": "return", "value": "10", "changed": true }],
+        "note": "Final output returned"
+      }
+    ]
+  }
+}`;
+  }
+
+  if (scenePlan.type === "compare_metric") {
+    return `${baseRules}
+
+You are authoring a "compare_metric" scene (Editorial A-vs-B split + animated horizontal metric bars).
+Create **3 progressive beats** (indices 0, 1, 2), two contrasting sides ("left" and "right" with 3 crisp bullet points each), and **3 quantitative metric bars** (0–100 normalized values + human-readable display strings).
+
+DESIGN RULES:
+- Set "accent": true on the stronger/modern/featured side ("right" or "left").
+- Assign each metric bar a "beatIndex" (0, 1, 2) so each bar highlights in sync with the teacher's narration.
+
+RETURN STRICT RAW JSON:
+{
+  "id": "${scenePlan.id}",
+  "indexLabel": "${scenePlan.indexLabel}",
+  "shortTitle": "${scenePlan.shortTitle}",
+  "title": "${scenePlan.title}",
+  "type": "compare_metric",
+  "beats": [
+    { "id": "b1", "narration": "...", "caption": "...", "estimatedSec": 7 },
+    { "id": "b2", "narration": "...", "caption": "...", "estimatedSec": 7 },
+    { "id": "b3", "narration": "...", "caption": "...", "estimatedSec": 7 }
+  ],
+  "compare": {
+    "left": {
+      "title": "Option A",
+      "tag": "Baseline",
+      "accent": false,
+      "points": ["Point 1", "Point 2", "Point 3"]
+    },
+    "right": {
+      "title": "Option B",
+      "tag": "Modern",
+      "accent": true,
+      "points": ["Point 1", "Point 2", "Point 3"]
+    },
+    "metrics": [
+      { "label": "Metric 1", "leftValue": 30, "rightValue": 90, "leftDisplay": "125 Hz", "rightDisplay": "1000 Hz", "beatIndex": 0 },
+      { "label": "Metric 2", "leftValue": 45, "rightValue": 88, "leftDisplay": "400 DPI", "rightDisplay": "3200 DPI", "beatIndex": 1 },
+      { "label": "Metric 3", "leftValue": 80, "rightValue": 25, "leftDisplay": "High wear", "rightDisplay": "Zero contact", "beatIndex": 2 }
+    ]
+  }
+}`;
   }
 
   if (scenePlan.type === "interactive_lab") {
@@ -152,6 +269,10 @@ IMPORTANT: In "stageHtml", use standard single-escaped JSON newlines (\\n once, 
 
 You are authoring an "interactive_lab" scene matching visualBrief: "${scenePlan.visualBrief}".
 Choose mode="quantitative" if the topic has ANY natural formula, curve, physics, finance, or scaling law. Otherwise choose mode="qualitative" (What-If Explorer with 3–4 realistic toggles).
+
+IMPORTANT FORMULA RULES (for mode="quantitative"):
+- In "formulaTerms", use simple clean symbols like "P", "DPI", "d" (NO raw LaTeX like "\\text{DPI}" unless needed).
+- In "curveExpression" and "resultExpression", ONLY use xVar, slider IDs, numbers, and safe math operators (+ - * / ^ sin cos sqrt log ln exp).
 
 For mode="quantitative", return this EXACT lab shape:
 "lab": {
@@ -164,7 +285,7 @@ For mode="quantitative", return this EXACT lab shape:
   "xVar": "x",
   "xMin": 0,
   "xMax": 20,
-  "curveExpression": "safe math expression using xVar & slider IDs (+ - * / ^ sin cos sqrt log ln exp)",
+  "curveExpression": "safe math expression using xVar & slider IDs",
   "resultExpression": "safe math expression using slider IDs",
   "resultLabel": "Main Readout Label",
   "resultPrefix": "",
@@ -172,7 +293,7 @@ For mode="quantitative", return this EXACT lab shape:
   "secondaryLabel": "Optional Secondary",
   "secondaryExpression": "optional safe expression",
   "highlightXSliderId": "matching slider id",
-  "curveAnnotation": "Short curve note",
+  "curveAnnotation": "Short 2-4 word curve note",
   "sliders": [
     { "id": "v", "label": "Velocity", "min": 5, "max": 50, "step": 1, "defaultValue": 20, "prefix": "", "unit": " m/s" }
   ]

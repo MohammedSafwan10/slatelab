@@ -1,6 +1,6 @@
 # SlateLab
 
-**Learn anything on a live 60fps interactive visual stage — narrated in 11 Indian languages & English, with real-time voice-synced animations, interactive labs, and instant "Raise Hand" tutoring.**
+**Learn anything on a live interactive visual stage — narrated in 11 Indian languages & English, with 6 structured visual engines, interactive labs, live mid-lesson translation, and instant "Raise Hand" tutoring.**
 
 Built solo for the **Sarvam Year-End Hackathon (Dec 25–30, 2026)** · **Track 4: Learn a New Skill**.
 
@@ -10,25 +10,30 @@ Built solo for the **Sarvam Year-End Hackathon (Dec 25–30, 2026)** · **Track 
 
 ## Why SlateLab?
 
-Most AI tutors dump walls of text in a scrolling chat box. **SlateLab** turns any topic in the world — or a photo of your textbook — into a **multi-scene interactive explainer** inspired by *3Blue1Brown*, *Veritasium*, and *Dieter Rams*:
+Most AI tutors dump walls of text in a scrolling chat box. **SlateLab** turns any topic in the world — or a photo of your textbook — into a **multi-scene interactive explainer** inspired by *3Blue1Brown*, *Veritasium*, *Fireship*, and *Dieter Rams*:
 
-- **60fps Sandboxed Motion Stage:** Generates bespoke animated HTML5 Canvas, SVG, and CSS scenes synced beat-by-beat to spoken narration (`window.onBeat(i)`), plus verified open-licensed Wikipedia/Wikimedia documentary imagery for real-world topics.
-- **Interactive Labs & What-If Explorers:** Drag precision sliders to bend real-time mathematical/scientific curves (zero `eval()`, safe AST math evaluator) or toggle cause-and-effect conditions for non-math subjects.
-- **Click Anything → "Raise Hand":** Click any element on the stage or hit **Raise Hand** to pause voice playback and ask a doubt in an inline dark matte bar (0% board overlap). **Sarvam 105B Conversations** answers in under a second and pins a chalk margin note to the board.
+- **6 Engineered Visual Stages:** Instead of fragile raw HTML, DeepSeek directs 6 hand-crafted, zero-overlap React engines via strict Zod JSON:
+  1. **Documentary Photo Stage** — verified Wikipedia/Wikimedia imagery with beat-synced numbered callout pins & editorial breakdown.
+  2. **Pulse Flow Stage** — deterministic architecture diagrams with animated traveling warm-ochre signal pulses.
+  3. **Code Trace Stage** — split-screen code spotlight with live execution variable state inspector.
+  4. **Compare Metric Stage** — editorial A-vs-B split with animated head-to-head metric bars.
+  5. **Interactive Lab** — precision sliders + live parametric KaTeX curves (zero `eval()`, safe AST math evaluator) or qualitative What-If toggle boards.
+  6. **Mastery Check** — borderless on-slate conceptual checks graded live by **Sarvam Prism** (`₹0` output cost).
+- **Live Mid-Lesson Language Switch:** Switch between **11 Indian languages + Hinglish** mid-lesson via **Sarvam Mayura v1** without losing your board or rebuilding scenes.
+- **Click Anything → "Raise Hand":** Click any element on the stage or hit **Raise Hand** to pause playback and ask a doubt in an inline dark matte bar (0% board overlap). **Sarvam 105B Conversations** answers in under a second and pins a chalk margin note.
 - **YouTube-Style Chapter Scrubber:** Drag or click any second on the segmented timeline to jump smoothly across scenes and beats, with next-beat audio prefetching and `localStorage` persistence.
-- **On-Slate Mastery Check:** Borderless chalk questions graded live with calibrated probability scores by **Sarvam Prism** (`₹0` output cost).
-- **11 Indian Languages + Hinglish:** Speaks naturally in native script across **Hinglish, English (IN), Hindi, Malayalam, Tamil, Telugu, Kannada, Bengali, Marathi, Gujarati, and Punjabi**.
 
 ---
 
-## Sarvam AI Stack (4 Integrated Products)
+## Sarvam AI Stack (5 Integrated Products)
 
 | Role | Sarvam AI Product | Model / Endpoint | Why We Chose It |
 | :--- | :--- | :--- | :--- |
-| **Curriculum & 60fps Motion Director + Native Vision** | **Token Factory** | `deepseekv4.1-flash-1017-interactive` (`/v2/chat/completions`, `reasoning_effort: "none"`) | >200 tok/s interactive speed, strict JSON mode, native textbook image vision |
+| **Curriculum & Stage Director + Native Vision** | **Token Factory** | `deepseekv4.1-flash-1017-interactive` (`/v2/chat/completions`, `reasoning_effort: "none"`) | >200 tok/s interactive speed, strict JSON mode, native textbook image vision |
 | **Instant "Raise Hand" Tutor** | **Sarvam 105B** | `sarvam-105b-conversations` (`/v1/chat/completions`) | Zero reasoning delay (<1s) for natural Indian-language & Hinglish Q&A |
 | **Beat-Synced Teacher Voice** | **Bulbul TTS** | `bulbul:v4-flash` (`/text-to-speech`) | Expressive Indian persona voices (`voice_language_style`) with native script preprocessing |
 | **Mastery Check Evaluator** | **Sarvam Prism** | `sarvam-prism` (`POST /v2/systemone`) | Batched typed decisions (`noul`, `score`, `choice`) with calibrated probabilities and ₹0 output tokens |
+| **Live Mid-Lesson Translation** | **Mayura Translate** | `mayura:v1` (`/translate`) | Instant `code-mixed` / `modern-colloquial` narration & caption switching across 11 languages |
 
 ---
 
@@ -39,16 +44,17 @@ flowchart LR
   U["Learner (Topic / Photo / Click)"] --> S["SlateStudio (Astro 7.5 + React 19)"]
   S --> O["/api/outline (DeepSeek Interactive)"]
   O --> SC["/api/scene + Wikimedia Media"]
-  SC --> MS["Sandboxed 60fps MotionStage (CSP + allow-scripts)"]
+  SC --> ST["6 Structured Visual Engines (Zod-Validated)"]
   S --> TTS["/api/tts (Bulbul v4 Flash + Cache)"]
+  S --> TR["/api/translate-lesson (Mayura v1)"]
   S --> RH["/api/raise-hand (Sarvam 105B Conversations)"]
   S --> PR["/api/check (Sarvam Prism Decisions)"]
 ```
 
 ### Security & Craft Guardrails
-- **Strict Iframe Isolation:** Generated motion scenes run inside `<iframe sandbox="allow-scripts">` (never `allow-same-origin`) with a strict `Content-Security-Policy` (`default-src 'none'; connect-src 'none'; img-src https://upload.wikimedia.org data: blob:`).
-- **Zero `eval()`:** Interactive Lab formulas execute through a custom recursive-descent parser ([`src/lib/math/safeEval.ts`](src/lib/math/safeEval.ts)).
-- **Server-Only Secrets & Credit Protection:** `SARVAM_API_KEY` stays strictly server-side, paired with per-IP + global hourly rate limits, payload caps, and multi-layer caching (`/api/outline`, `/api/scene`, `/api/tts`, and `localStorage`).
+- **Strict Structured Output (Zero Raw LLM HTML):** Every visual stage renders typed, Zod-validated React components — zero `dangerouslySetInnerHTML`, zero `eval()`, and server-side Wikimedia URL injection.
+- **Safe Math Evaluator:** Interactive Lab formulas execute through a custom recursive-descent parser ([`src/lib/math/safeEval.ts`](src/lib/math/safeEval.ts)).
+- **Server-Only Secrets & Credit Protection:** `SARVAM_API_KEY` stays strictly server-side, paired with per-IP + global hourly rate limits, payload caps, and multi-layer caching (`/api/outline`, `/api/scene`, `/api/tts`, `/api/translate-lesson`, and `localStorage`).
 
 ---
 

@@ -1,5 +1,8 @@
 import type { Scene } from "@/lib/schemas/lesson";
-import MotionStageScene from "./MotionStageScene";
+import DocumentaryPhotoStage from "@/components/stages/DocumentaryPhotoStage";
+import PulseFlowStage from "@/components/stages/PulseFlowStage";
+import CodeTraceStage from "@/components/stages/CodeTraceStage";
+import CompareMetricStage from "@/components/stages/CompareMetricStage";
 import MasteryCheckScene from "./MasteryCheckScene";
 import InteractiveLabPanel from "@/components/lab/InteractiveLabPanel";
 
@@ -24,6 +27,8 @@ export default function ChalkCanvas({
   customBoard,
   children,
 }: ChalkCanvasProps) {
+  const stageKey = `${topic}:${scene.id}`;
+
   return (
     <div className="relative flex-1 flex flex-col min-h-0">
       {/* Shared SVG chalk-grain filter definition (used by InteractiveLabPanel & ParametricGraph) */}
@@ -54,9 +59,36 @@ export default function ChalkCanvas({
             customBoard
           ) : (
             <>
-              {scene.type === "motion_stage" && (
-                <MotionStageScene
-                  key={`${topic}:${scene.id}`}
+              {scene.type === "documentary_photo" && scene.documentary && (
+                <DocumentaryPhotoStage
+                  key={stageKey}
+                  scene={scene}
+                  activeBeatIndex={activeBeatIndex}
+                  onSelectElement={onSelectElement}
+                />
+              )}
+
+              {scene.type === "pulse_flow" && scene.flow && (
+                <PulseFlowStage
+                  key={stageKey}
+                  scene={scene}
+                  activeBeatIndex={activeBeatIndex}
+                  onSelectElement={onSelectElement}
+                />
+              )}
+
+              {scene.type === "code_trace" && scene.codeTrace && (
+                <CodeTraceStage
+                  key={stageKey}
+                  scene={scene}
+                  activeBeatIndex={activeBeatIndex}
+                  onSelectElement={onSelectElement}
+                />
+              )}
+
+              {scene.type === "compare_metric" && scene.compare && (
+                <CompareMetricStage
+                  key={stageKey}
                   scene={scene}
                   activeBeatIndex={activeBeatIndex}
                   onSelectElement={onSelectElement}
@@ -65,7 +97,7 @@ export default function ChalkCanvas({
 
               {scene.type === "interactive_lab" && scene.lab && (
                 <InteractiveLabPanel
-                  key={`${topic}:${scene.id}`}
+                  key={stageKey}
                   lab={scene.lab}
                   onSelectElement={onSelectElement}
                 />
@@ -73,11 +105,29 @@ export default function ChalkCanvas({
 
               {scene.type === "mastery_check" && (
                 <MasteryCheckScene
-                  key={`${topic}:${scene.id}`}
+                  key={stageKey}
                   topic={topic}
                   scene={scene}
                   onReplayLesson={onReplayLesson}
                 />
+              )}
+
+              {!(
+                (scene.type === "documentary_photo" && scene.documentary) ||
+                (scene.type === "pulse_flow" && scene.flow) ||
+                (scene.type === "code_trace" && scene.codeTrace) ||
+                (scene.type === "compare_metric" && scene.compare) ||
+                (scene.type === "interactive_lab" && scene.lab) ||
+                scene.type === "mastery_check"
+              ) && (
+                <div className="flex-1 flex flex-col items-center justify-center text-center gap-2 p-8">
+                  <span className="font-mono-tech text-[11px] uppercase tracking-widest text-[#d99b3e]">
+                    {scene.indexLabel} · {scene.shortTitle}
+                  </span>
+                  <h2 className="font-chalk text-3xl text-[#f2efe6]">
+                    {scene.title}
+                  </h2>
+                </div>
               )}
 
               {/* Pinned chalk margin notes added via Raise Hand */}

@@ -12,53 +12,81 @@ export interface VerifiedMedia {
 
 const mediaCache = new Map<string, VerifiedMedia[]>();
 
+const BLOCKED_MEDIA_PATTERN =
+  /(Flag_of_|Commons-logo|Wiki_letter|Disambig|Question_book|Edit-clear|Ambox_|Symbol_)/i;
+
+async function queryWikipedia(
+  query: string,
+  limit: number
+): Promise<VerifiedMedia[]> {
+  const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(
+    query
+  )}&gsrlimit=${limit + 4}&prop=pageimages|extracts&piprop=thumbnail&pithumbsize=960&exintro=1&explaintext=1&exsentences=1&format=json&origin=*`;
+
+  const res = await fetch(searchUrl, {
+    headers: { "User-Agent": "SlateLab/1.0 (Educational Hackathon App)" },
+    signal: AbortSignal.timeout(4500),
+  });
+  if (!res.ok) return [];
+
+  const data = (await res.json()) as {
+    query?: {
+      pages?: Record<
+        string,
+        {
+          title?: string;
+          extract?: string;
+          thumbnail?: { source?: string };
+        }
+      >;
+    };
+  };
+
+  const pages = Object.values(data.query?.pages ?? {});
+  const photos: VerifiedMedia[] = [];
+  const diagrams: VerifiedMedia[] = [];
+
+  for (const p of pages) {
+    const url = p.thumbnail?.source;
+    if (!url || !p.title) continue;
+    if (!url.startsWith("https://upload.wikimedia.org/")) continue;
+    if (BLOCKED_MEDIA_PATTERN.test(url)) continue;
+    // Raw unrasterized .svg won't size cleanly in some contexts; .svg.png raster thumbnails are crisp 960px PNGs!
+    if (/\.svg$/i.test(url)) continue;
+
+    const item: VerifiedMedia = {
+      title: p.title,
+      imageUrl: url,
+      caption: (p.extract ?? p.title).slice(0, 140),
+      sourceUrl: `https://en.wikipedia.org/wiki/${encodeURIComponent(
+        p.title.replace(/ /g, "_")
+      )}`,
+    };
+
+    if (/\.svg\.png$/i.test(url) || url.includes(".svg/")) {
+      diagrams.push(item);
+    } else {
+      photos.push(item);
+    }
+  }
+
+  return [...photos, ...diagrams].slice(0, limit);
+}
+
 export async function fetchVerifiedMedia(
   query: string,
-  limit = 2
+  limit = 2,
+  fallbackQuery?: string
 ): Promise<VerifiedMedia[]> {
-  const key = query.trim().toLowerCase();
-  if (!key) return [];
+  const key = `${query.trim().toLowerCase()}|${(fallbackQuery ?? "").trim().toLowerCase()}`;
+  if (!query.trim()) return [];
   const cached = mediaCache.get(key);
   if (cached) return cached;
 
   try {
-    const searchUrl = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(
-      query
-    )}&gsrlimit=${limit + 2}&prop=pageimages|extracts&piprop=thumbnail&pithumbsize=960&exintro=1&explaintext=1&exsentences=1&format=json&origin=*`;
-
-    const res = await fetch(searchUrl, {
-      headers: { "User-Agent": "SlateLab/1.0 (Educational Hackathon App)" },
-      signal: AbortSignal.timeout(4500),
-    });
-    if (!res.ok) return [];
-
-    const data = (await res.json()) as {
-      query?: {
-        pages?: Record<
-          string,
-          {
-            title?: string;
-            extract?: string;
-            thumbnail?: { source?: string };
-          }
-        >;
-      };
-    };
-
-    const pages = Object.values(data.query?.pages ?? {});
-    const results: VerifiedMedia[] = [];
-    for (const p of pages) {
-      const url = p.thumbnail?.source;
-      if (!url || !p.title) continue;
-      if (!url.startsWith("https://upload.wikimedia.org/")) continue;
-      if (/\.svg(\.png)?$/i.test(url) || url.includes(".svg/") || url.includes("Flag_of_")) continue;
-      results.push({
-        title: p.title,
-        imageUrl: url,
-        caption: (p.extract ?? p.title).slice(0, 140),
-        sourceUrl: `https://en.wikipedia.org/wiki/${encodeURIComponent(p.title.replace(/ /g, "_"))}`,
-      });
-      if (results.length >= limit) break;
+    let results = await queryWikipedia(query, limit);
+    if (results.length === 0 && fallbackQuery && fallbackQuery.trim().toLowerCase() !== query.trim().toLowerCase()) {
+      results = await queryWikipedia(fallbackQuery, limit);
     }
 
     if (results.length > 0) {

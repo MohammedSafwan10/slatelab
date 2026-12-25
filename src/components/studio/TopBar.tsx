@@ -1,4 +1,4 @@
-import { ArrowRight, Loader2, Plus, Volume2, VolumeX } from "lucide-react";
+import { ArrowRight, ChevronDown, Loader2, Plus, Volume2, VolumeX } from "lucide-react";
 import type { LanguageCode, LessonLevel } from "@/lib/schemas/lesson";
 import { VOICE_PROFILES } from "@/lib/sarvam/voices";
 
@@ -73,7 +73,7 @@ export default function TopBar({
             value={language}
             disabled={translating}
             onChange={(e) => onChangeLanguage(e.target.value as LanguageCode)}
-            className="h-8 px-2.5 rounded-md bg-[#181c1f] border border-[#32383e] text-xs text-[#e3e7ea] focus:outline-none focus:border-[#d99b3e] cursor-pointer disabled:opacity-60"
+            className="appearance-none h-8 pl-2.5 pr-7 rounded-md bg-[#181c1f] border border-[#32383e] hover:border-[#4b535b] text-xs text-[#e3e7ea] whitespace-nowrap shrink-0 focus:outline-none focus:border-[#d99b3e] cursor-pointer disabled:opacity-60"
           >
             {(Object.keys(VOICE_PROFILES) as LanguageCode[]).map((code) => (
               <option key={code} value={code} className="bg-[#181c1f]">
@@ -81,6 +81,7 @@ export default function TopBar({
               </option>
             ))}
           </select>
+          <ChevronDown className="pointer-events-none w-3.5 h-3.5 text-[#8e959b] absolute right-2" />
           {translating && (
             <Loader2 className="w-3.5 h-3.5 animate-spin text-[#d99b3e] ml-1.5 shrink-0" />
           )}
@@ -89,18 +90,21 @@ export default function TopBar({
         <label className="sr-only" htmlFor="slatelab-level">
           Lesson depth
         </label>
-        <select
-          id="slatelab-level"
-          value={level}
-          onChange={(e) => onChangeLevel(e.target.value as LessonLevel)}
-          className="hidden sm:block h-8 px-2.5 rounded-md bg-[#181c1f] border border-[#32383e] text-xs text-[#e3e7ea] focus:outline-none focus:border-[#d99b3e] cursor-pointer"
-        >
-          {LEVELS.map((l) => (
-            <option key={l.id} value={l.id} className="bg-[#181c1f]">
-              {l.label}
-            </option>
-          ))}
-        </select>
+        <div className="relative hidden sm:flex items-center">
+          <select
+            id="slatelab-level"
+            value={level}
+            onChange={(e) => onChangeLevel(e.target.value as LessonLevel)}
+            className="appearance-none h-8 pl-2.5 pr-7 rounded-md bg-[#181c1f] border border-[#32383e] hover:border-[#4b535b] text-xs text-[#e3e7ea] whitespace-nowrap shrink-0 focus:outline-none focus:border-[#d99b3e] cursor-pointer"
+          >
+            {LEVELS.map((l) => (
+              <option key={l.id} value={l.id} className="bg-[#181c1f]">
+                {l.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown className="pointer-events-none w-3.5 h-3.5 text-[#8e959b] absolute right-2" />
+        </div>
 
         {levelDiffers && (
           <button

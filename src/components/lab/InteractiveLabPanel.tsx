@@ -26,6 +26,20 @@ export default function InteractiveLabPanel({
   return <QuantitativeLabView lab={lab} onSelectElement={onSelectElement} />;
 }
 
+function formatSmartNumber(n: number): string {
+  if (!Number.isFinite(n)) return "0";
+  const abs = Math.abs(n);
+  if (abs >= 100 || Number.isInteger(n)) {
+    return Math.round(n).toLocaleString("en-IN");
+  }
+  if (abs >= 1) {
+    return Number(n.toFixed(2)).toLocaleString("en-IN", {
+      maximumFractionDigits: 2,
+    });
+  }
+  return Number(n.toFixed(3)).toString();
+}
+
 function QuantitativeLabView({
   lab,
   onSelectElement,
@@ -35,7 +49,9 @@ function QuantitativeLabView({
 }) {
   const initialValues = useMemo(() => {
     const map: Record<string, number> = {};
-    for (const s of lab.sliders) map[s.id] = s.defaultValue;
+    for (const s of lab.sliders) {
+      map[s.id] = Math.min(s.max, Math.max(s.min, s.defaultValue));
+    }
     return map;
   }, [lab]);
 
@@ -82,9 +98,14 @@ function QuantitativeLabView({
           <div className="space-y-5">
             {lab.sliders.map((slider) => {
               const current = values[slider.id] ?? slider.defaultValue;
-              const pct =
-                ((current - slider.min) / Math.max(1e-6, slider.max - slider.min)) *
-                100;
+              const pct = Math.min(
+                100,
+                Math.max(
+                  0,
+                  ((current - slider.min) / Math.max(1e-6, slider.max - slider.min)) *
+                    100
+                )
+              );
               const formatted = `${slider.prefix}${current.toLocaleString("en-IN")}${slider.unit}`;
 
               return (
@@ -145,7 +166,7 @@ function QuantitativeLabView({
         <div className="mt-6 pt-4 border-t border-[#2b3136]">
           <div className="font-mono-tech text-3xl sm:text-[34px] leading-none font-bold tabular-nums text-[#f2efe6] tracking-tight">
             {lab.resultPrefix}
-            {Math.round(primaryResult).toLocaleString("en-IN")}
+            {formatSmartNumber(primaryResult)}
             {lab.resultSuffix ? (
               <span className="text-lg font-medium text-[#98a0a6] ml-1.5">
                 {lab.resultSuffix}
@@ -172,7 +193,7 @@ function QuantitativeLabView({
                 <strong className="text-[#e5ad54] font-medium">
                   {secondaryResult >= 0 ? "+" : ""}
                   {lab.resultPrefix}
-                  {Math.round(secondaryResult).toLocaleString("en-IN")}
+                  {formatSmartNumber(secondaryResult)}
                 </strong>
               </span>
             </div>

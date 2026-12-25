@@ -12,11 +12,33 @@ interface ParametricGraphProps {
   onSelectElement?: (label: string) => void;
 }
 
+function formatSmartNumber(n: number): string {
+  if (!Number.isFinite(n)) return "0";
+  const abs = Math.abs(n);
+  if (abs >= 100 || Number.isInteger(n)) return Math.round(n).toLocaleString("en-IN");
+  if (abs >= 1) return Number(n.toFixed(2)).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+  return Number(n.toFixed(3)).toString();
+}
+
+function niceCeil(val: number): number {
+  if (!Number.isFinite(val) || val <= 0) return 10;
+  const exp = Math.floor(Math.log10(val));
+  const base = Math.pow(10, exp);
+  const norm = val / base;
+  const nice = norm <= 1 ? 1 : norm <= 2 ? 2 : norm <= 2.5 ? 2.5 : norm <= 5 ? 5 : 10;
+  return nice * base;
+}
+
 function formatAxisNumber(n: number, prefix: string): string {
   const abs = Math.abs(n);
   if (abs >= 1_000_000) return `${prefix}${(n / 1_000_000).toFixed(1)}M`;
-  if (abs >= 1000) return `${prefix}${Math.round(n / 1000)}k`;
-  return `${prefix}${Math.round(n)}`;
+  if (abs >= 1000) {
+    const k = n / 1000;
+    return `${prefix}${Number.isInteger(k) ? k : Number(k.toFixed(1))}k`;
+  }
+  if (abs >= 10 || Number.isInteger(n)) return `${prefix}${Math.round(n)}`;
+  if (abs >= 1) return `${prefix}${Number(n.toFixed(1))}`;
+  return `${prefix}${Number(n.toFixed(2))}`;
 }
 
 export default function ParametricGraph({
@@ -50,8 +72,8 @@ export default function ParametricGraph({
       if (yVal > peakY) peakY = yVal;
     }
 
-    const niceMinY = lowY < 0 ? lowY * 1.12 : 0;
-    const niceMaxY = peakY <= niceMinY ? niceMinY + 10 : peakY * 1.16;
+    const niceMinY = lowY < 0 ? -niceCeil(Math.abs(lowY) * 1.1) : 0;
+    const niceMaxY = peakY <= niceMinY ? niceMinY + 10 : niceCeil(peakY * 1.12);
     const spanY = Math.max(1e-6, niceMaxY - niceMinY);
 
     const toSvgX = (x: number) =>
@@ -93,8 +115,9 @@ export default function ParametricGraph({
 
   const xTicks = [0, 0.25, 0.5, 0.75, 1.0].map((frac) => {
     const val = safeXMin + (safeXMax - safeXMin) * frac;
+    const span = safeXMax - safeXMin;
     return {
-      val: Math.round(val),
+      val: span <= 5 ? Number(val.toFixed(2)) : Math.round(val),
       x: padL + frac * plotW,
     };
   });
@@ -104,9 +127,9 @@ export default function ParametricGraph({
     ? highlightSlider.label.replace(/s$/i, "")
     : lab.xVar;
 
-  const formattedHighlightVal = `${lab.resultPrefix}${Math.round(
+  const formattedHighlightVal = `${lab.resultPrefix}${formatSmartNumber(
     highlightPoint.yVal
-  ).toLocaleString("en-IN")}${lab.resultSuffix ? ` ${lab.resultSuffix}` : ""}`;
+  )}${lab.resultSuffix ? ` ${lab.resultSuffix}` : ""}`;
 
   return (
     <div className="flex flex-col h-full justify-between gap-2 select-none">
@@ -159,7 +182,12 @@ export default function ParametricGraph({
                 className="hover:text-[#e5ad54] transition-colors cursor-pointer"
               >
                 <span className={term.accent ? "text-[#e5ad54] font-semibold" : "text-[#f2efe6]"}>
-                  {term.symbol}:
+                  {term.symbol.includes("\\") ? (
+                    <ChalkMath latex={term.symbol} />
+                  ) : (
+                    term.symbol
+                  )}
+                  :
                 </span>{" "}
                 {term.meaning}
               </button>
@@ -336,11 +364,18 @@ export default function ParametricGraph({
                   ? highlightPoint.sx - 12
                   : highlightPoint.sx + 12
               }
-              y={Math.max(padT + 14, highlightPoint.sy - 10)}
+              y={
+                highlightPoint.sy < padT + 42
+                  ? highlightPoint.sy + 24
+                  : highlightPoint.sy - 14
+              }
               textAnchor={
                 highlightPoint.sx > padL + plotW * 0.58 ? "end" : "start"
               }
               fill="#e5ad54"
+              stroke="#181c1f"
+              strokeWidth="6"
+              paintOrder="stroke"
               fontSize="13"
               fontWeight="600"
               className="font-mono-tech"
@@ -349,21 +384,29 @@ export default function ParametricGraph({
             </text>
           </g>
 
-          {/* Optional hand-drawn chalk annotation */}
-          {lab.curveAnnotation && (
-            <g>
-              <text
-                x={W - padR - 4}
-                y={padT + 26}
-                textAnchor="end"
-                fill="#d8dde1"
-                fontSize="17"
-                className="font-chalk"
-              >
-                {lab.curveAnnotation}
-              </text>
-            </g>
-          )}
+          {/* Optional hand-drawn chalk annotation — flips to top-right if highlight point is top-left */}
+          {lab.curveAnnotation && (() => {
+            const flipRight =
+              highlightPoint.sx < padL + plotW * 0.45 &&
+              highlightPoint.sy < padT + 56;
+            return (
+              <g>
+                <text
+                  x={flipRight ? padL + plotW - 10 : padL + 14}
+                  y={padT + 18}
+                  textAnchor={flipRight ? "end" : "start"}
+                  fill="#d8dde1"
+                  stroke="#181c1f"
+                  strokeWidth="5"
+                  paintOrder="stroke"
+                  fontSize="16"
+                  className="font-chalk"
+                >
+                  {lab.curveAnnotation}
+                </text>
+              </g>
+            );
+          })()}
         </svg>
       </div>
     </div>

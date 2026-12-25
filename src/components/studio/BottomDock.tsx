@@ -139,6 +139,7 @@ export default function BottomDock({
             if (draggingSec !== null) {
               const sec = secFromClientX(e.clientX);
               setDraggingSec(null);
+              setHoverInfo(null);
               onScrubToSec(sec, true);
             }
           }}
@@ -160,7 +161,7 @@ export default function BottomDock({
               style={{
                 left: `${Math.min(92, Math.max(8, hoverInfo.pct))}%`,
               }}
-              className="pointer-events-none absolute -top-7 -translate-x-1/2 px-2 py-0.5 rounded bg-[#1d2125] border border-[#343b41] font-mono-tech text-[11px] text-[#f2efe6] whitespace-nowrap z-20"
+              className="pointer-events-none absolute top-5 -translate-x-1/2 px-2 py-0.5 rounded bg-[#1d2125] border border-[#343b41] font-mono-tech text-[11px] text-[#f2efe6] whitespace-nowrap z-20 shadow-md"
             >
               <span className="text-[#d99b3e] mr-1.5">
                 {formatClock(hoverInfo.sec)}

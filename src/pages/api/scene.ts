@@ -16,10 +16,23 @@ import {
   buildSceneUserPrompt,
 } from "@/lib/prompts/lessonDirector";
 import { fetchVerifiedMedia } from "@/lib/media/wikimedia";
-import { normalizeStageHtml } from "@/lib/stage/normalizeStageHtml";
 
 const sceneCache = new Map<string, Scene>();
 const MAX_SCENE_CACHE = 300;
+
+function stripNulls(val: unknown): unknown {
+  if (Array.isArray(val)) return val.map(stripNulls);
+  if (val && typeof val === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
+      if (v !== null && v !== undefined) {
+        out[k] = stripNulls(v);
+      }
+    }
+    return out;
+  }
+  return val;
+}
 
 function extractJsonObject(raw: string): unknown {
   const cleaned = raw
@@ -106,10 +119,10 @@ export const POST: APIRoute = async ({ request }) => {
   }
 
   try {
-    // Fetch verified Wikipedia / Wikimedia Commons images if this motion_stage requested documentary media
+    // Fetch verified Wikipedia / Wikimedia Commons image server-side for documentary_photo scenes
     const verifiedMedia =
-      scenePlan.type === "motion_stage" && scenePlan.mediaQuery
-        ? await fetchVerifiedMedia(scenePlan.mediaQuery, 2)
+      scenePlan.type === "documentary_photo"
+        ? await fetchVerifiedMedia(scenePlan.mediaQuery || topic, 2, topic)
         : [];
 
     const client = getSarvamClient();
@@ -142,8 +155,8 @@ export const POST: APIRoute = async ({ request }) => {
           { role: "system", content: systemPrompt },
           { role: "user", content: userContent as never },
         ],
-        temperature: attempt === 0 ? 0.35 : 0.15,
-        max_tokens: 4500,
+        temperature: attempt === 0 ? 0.3 : 0.12,
+        max_tokens: 2800,
         reasoning_effort: "none" as never,
         response_format: { type: "json_object" } as never,
       });
@@ -163,43 +176,72 @@ export const POST: APIRoute = async ({ request }) => {
       }
 
       try {
-        const json = extractJsonObject(rawContent);
-        const validated = SceneSchema.safeParse(json);
+        const rawJson = stripNulls(extractJsonObject(rawContent)) as Record<
+          string,
+          unknown
+        >;
+        if (
+          rawJson?.documentary &&
+          typeof rawJson.documentary === "object"
+        ) {
+          // Server always injects verified Wikimedia imageUrl; strip any LLM string so Zod never rejects it
+          delete (rawJson.documentary as Record<string, unknown>).imageUrl;
+        }
+        const validated = SceneSchema.safeParse(rawJson);
         if (validated.success) {
           const d = validated.data;
           if (d.type !== scenePlan.type) {
             lastError = `Expected scene type ${scenePlan.type}, got ${d.type}.`;
             continue;
           }
-          if (d.type === "motion_stage") {
-            if (!d.stageHtml) {
-              lastError = "Motion stage returned no HTML visual.";
+
+          if (d.type === "documentary_photo") {
+            if (!d.documentary) {
+              lastError = "Documentary scene returned no payload.";
               continue;
             }
-            d.stageHtml = normalizeStageHtml(d.stageHtml);
-          }
-          if (d.type === "interactive_lab" && !d.lab) {
+            // Always inject verified Wikimedia photo URL server-side so LLM can never hallucinate broken URLs
+            if (verifiedMedia[0]) {
+              d.documentary.imageUrl = verifiedMedia[0].imageUrl;
+              d.documentary.imageTitle = verifiedMedia[0].title;
+            } else {
+              delete d.documentary.imageUrl;
+            }
+          } else if (d.type === "pulse_flow" && !d.flow) {
+            lastError = "Pulse flow scene returned no flow payload.";
+            continue;
+          } else if (d.type === "code_trace" && !d.codeTrace) {
+            lastError = "Code trace scene returned no codeTrace payload.";
+            continue;
+          } else if (d.type === "compare_metric" && !d.compare) {
+            lastError = "Compare metric scene returned no compare payload.";
+            continue;
+          } else if (d.type === "interactive_lab" && !d.lab) {
             lastError = "Interactive lab returned no lab payload.";
             continue;
-          }
-          if (d.type === "mastery_check" && !d.check) {
+          } else if (d.type === "mastery_check" && !d.check) {
             lastError = "Mastery check returned no question payload.";
             continue;
           }
+
           if (cacheKey) {
             if (sceneCache.size >= MAX_SCENE_CACHE) {
               const oldest = sceneCache.keys().next().value;
               if (oldest) sceneCache.delete(oldest);
             }
-            sceneCache.set(cacheKey, validated.data);
+            sceneCache.set(cacheKey, d);
           }
           return Response.json({
-            scene: validated.data,
+            scene: d,
             model: "deepseekv4.1-flash-1017-interactive",
             cached: false,
             mediaCount: verifiedMedia.length,
           });
         }
+        console.warn(
+          `[scene] Zod mismatch (${scenePlan.type}):`,
+          validated.error.issues.slice(0, 4)
+        );
         lastError = "Generated scene did not match expected schema.";
       } catch (parseErr) {
         lastError =

@@ -19,6 +19,20 @@ import {
 const outlineCache = new Map<string, LessonOutline>();
 const MAX_OUTLINE_CACHE = 80;
 
+function stripNulls(val: unknown): unknown {
+  if (Array.isArray(val)) return val.map(stripNulls);
+  if (val && typeof val === "object") {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
+      if (v !== null && v !== undefined) {
+        out[k] = stripNulls(v);
+      }
+    }
+    return out;
+  }
+  return val;
+}
+
 function extractJsonObject(raw: string): unknown {
   const cleaned = raw
     .trim()
@@ -83,7 +97,7 @@ export const POST: APIRoute = async ({ request }) => {
     if (cached) {
       return Response.json({
         outline: cached,
-        model: "deepseekv4.1-flash-1214",
+        model: "deepseekv4.1-flash-1017-interactive",
         cached: true,
       });
     }
@@ -130,7 +144,7 @@ export const POST: APIRoute = async ({ request }) => {
       }
 
       try {
-        const json = extractJsonObject(rawContent);
+        const json = stripNulls(extractJsonObject(rawContent));
         const validated = LessonOutlineSchema.safeParse(json);
         if (validated.success) {
           if (cacheKey) {
@@ -142,10 +156,11 @@ export const POST: APIRoute = async ({ request }) => {
           }
           return Response.json({
             outline: validated.data,
-            model: "deepseekv4.1-flash-1214",
+            model: "deepseekv4.1-flash-1017-interactive",
             cached: false,
           });
         }
+        console.warn("[outline] Zod mismatch:", validated.error.issues.slice(0, 4));
         lastError = "Outline schema validation failed.";
       } catch (parseErr) {
         lastError =

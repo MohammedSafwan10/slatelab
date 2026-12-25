@@ -28,9 +28,110 @@ export const BeatSchema = z.object({
 
 export type Beat = z.infer<typeof BeatSchema>;
 
+/* ============================================================================
+ * Engine 1: DocumentaryPhotoStage (Veritasium / Apple Keynote style)
+ * ========================================================================== */
+
+export const DocumentaryPinSchema = z.object({
+  id: z.string().min(1),
+  number: z.string().min(1).max(4),
+  label: z.string().min(1).max(48),
+  detail: z.string().min(1).max(160),
+  /** Percentage position over the photo frame (15..85) */
+  xPct: z.number().min(12).max(88),
+  yPct: z.number().min(15).max(85),
+  beatIndex: z.number().int().min(0).max(5).default(0),
+});
+
+export const DocumentaryPhotoPayloadSchema = z.object({
+  imageUrl: z.string().url().optional(),
+  imageTitle: z.string().max(120).optional(),
+  kicker: z.string().max(48).default("VISUAL BREAKDOWN"),
+  statValue: z.string().max(32).optional(),
+  statLabel: z.string().max(48).optional(),
+  pins: z.array(DocumentaryPinSchema).min(2).max(4),
+});
+
+/* ============================================================================
+ * Engine 2: PulseFlowStage (Stripe / 3Blue1Brown animated architecture)
+ * ========================================================================== */
+
+export const PulseNodeSchema = z.object({
+  id: z.string().min(1),
+  stepLabel: z.string().max(16).optional(),
+  title: z.string().min(1).max(44),
+  subtitle: z.string().max(90).optional(),
+  metric: z.string().max(28).optional(),
+  accent: z.boolean().optional(),
+  beatIndex: z.number().int().min(0).max(5).default(0),
+});
+
+export const PulseFlowPayloadSchema = z.object({
+  subtitle: z.string().max(140).optional(),
+  nodes: z.array(PulseNodeSchema).min(3).max(5),
+  edgeLabels: z.array(z.string().max(36)).max(4).default([]),
+  takeaway: z.string().max(180).optional(),
+});
+
+/* ============================================================================
+ * Engine 3: CodeTraceStage (Fireship live code + variable state walkthrough)
+ * ========================================================================== */
+
+export const TraceFrameSchema = z.object({
+  beatIndex: z.number().int().min(0).max(5),
+  activeLines: z.array(z.number().int().min(1)).min(1).max(4),
+  variables: z
+    .array(
+      z.object({
+        name: z.string().min(1).max(28),
+        value: z.string().min(1).max(60),
+        changed: z.boolean().optional(),
+      })
+    )
+    .min(1)
+    .max(6),
+  note: z.string().max(140),
+});
+
+export const CodeTracePayloadSchema = z.object({
+  filename: z.string().max(48).default("example.py"),
+  lines: z.array(z.string().max(110)).min(3).max(12),
+  frames: z.array(TraceFrameSchema).min(2).max(5),
+});
+
+/* ============================================================================
+ * Engine 4: CompareMetricStage (Editorial A-vs-B split + animated bars)
+ * ========================================================================== */
+
+export const CompareSideSchema = z.object({
+  title: z.string().min(1).max(48),
+  tag: z.string().max(32).optional(),
+  accent: z.boolean().optional(),
+  points: z.array(z.string().min(1).max(120)).min(2).max(4),
+});
+
+export const CompareMetricBarSchema = z.object({
+  label: z.string().min(1).max(44),
+  leftValue: z.number().min(0).max(100),
+  rightValue: z.number().min(0).max(100),
+  leftDisplay: z.string().min(1).max(24),
+  rightDisplay: z.string().min(1).max(24),
+  beatIndex: z.number().int().min(0).max(5).default(0),
+});
+
+export const CompareMetricPayloadSchema = z.object({
+  left: CompareSideSchema,
+  right: CompareSideSchema,
+  metrics: z.array(CompareMetricBarSchema).min(2).max(4),
+});
+
+/* ============================================================================
+ * Engine 5: InteractiveLabPanel (Quantitative Sliders OR Qualitative What-If)
+ * ========================================================================== */
+
 export const FormulaTermSchema = z.object({
   id: z.string().min(1),
-  symbol: z.string().min(1).max(24),
+  symbol: z.string().min(1).max(32),
   meaning: z.string().min(1).max(80),
   accent: z.boolean().optional(),
 });
@@ -84,6 +185,10 @@ export const QualitativeLabSchema = z.object({
   factors: z.array(WhatIfFactorSchema).min(2).max(4),
 });
 
+/* ============================================================================
+ * Engine 6: MasteryCheckScene (Sarvam Prism)
+ * ========================================================================== */
+
 export const MasteryQuestionSchema = z.object({
   id: z.string().min(1),
   prompt: z.string().min(1).max(260),
@@ -92,8 +197,15 @@ export const MasteryQuestionSchema = z.object({
   hint: z.string().max(200).optional(),
 });
 
+/* ============================================================================
+ * Unified Scene, Outline & Lesson Schemas
+ * ========================================================================== */
+
 export const SceneTypeSchema = z.enum([
-  "motion_stage",
+  "documentary_photo",
+  "pulse_flow",
+  "code_trace",
+  "compare_metric",
   "interactive_lab",
   "mastery_check",
 ]);
@@ -107,8 +219,10 @@ export const SceneSchema = z.object({
   title: z.string().min(1).max(140),
   type: SceneTypeSchema,
   beats: z.array(BeatSchema).min(1).max(6),
-  /** Self-contained 60fps HTML/SVG/Canvas/JS stage rendered inside a strict sandboxed iframe */
-  stageHtml: z.string().min(40).max(24000).optional(),
+  documentary: DocumentaryPhotoPayloadSchema.optional(),
+  flow: PulseFlowPayloadSchema.optional(),
+  codeTrace: CodeTracePayloadSchema.optional(),
+  compare: CompareMetricPayloadSchema.optional(),
   lab: z.union([QuantitativeLabSchema, QualitativeLabSchema]).optional(),
   check: MasteryQuestionSchema.optional(),
 });
@@ -122,7 +236,6 @@ export const OutlineSceneSchema = z.object({
   title: z.string().min(1).max(140),
   type: SceneTypeSchema,
   visualBrief: z.string().min(1).max(900),
-  /** Optional Wikipedia search term if a real documentary photo elevates this scene */
   mediaQuery: z.string().max(100).optional(),
 });
 

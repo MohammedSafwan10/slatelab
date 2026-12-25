@@ -17,8 +17,8 @@ import RaiseHandCard from "@/components/board/RaiseHandCard";
 
 import { VOICE_PROFILES } from "@/lib/sarvam/voices";
 
-const STORAGE_ACTIVE_KEY = "slatelab:active_lesson_v2";
-const STORAGE_HISTORY_KEY = "slatelab:history_v2";
+const STORAGE_ACTIVE_KEY = "slatelab:active_lesson_v3";
+const STORAGE_HISTORY_KEY = "slatelab:history_v3";
 const STORAGE_PREFS_KEY = "slatelab:prefs_v1";
 
 interface StreamingLessonState {
@@ -45,10 +45,7 @@ function fromPreset(preset: Lesson): StreamingLessonState {
       indexLabel: s.indexLabel,
       shortTitle: s.shortTitle,
       title: s.title,
-      type:
-        s.type === "interactive_lab" || s.type === "mastery_check"
-          ? s.type
-          : "motion_stage",
+      type: s.type,
       visualBrief: s.title,
     })),
     loadedScenes: loaded,
