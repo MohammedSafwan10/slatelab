@@ -4,7 +4,7 @@
 
 Built solo for the **Sarvam Year-End Hackathon (Dec 25–30, 2026)** · **Track 4: Learn a New Skill**.
 
-![SlateLab Interactive Chalkboard Studio](docs/design/mockup-main-board.jpg)
+![SlateLab Interactive Studio](docs/design/preview.png)
 
 ---
 
