@@ -25,12 +25,16 @@ const num = z.coerce.number().finite();
 const clip = (max: number) => z.coerce.string().transform((s) => s.slice(0, max));
 const short = clip(120);
 
+/** A looked-up drawing on a 72-unit square: fills are shaded, lines are traced. */
+export type Art = Array<{ d: string; fill?: string; line?: string; at?: string }>;
+
 /** Properties that `add` and `set` share. Unknown keys are dropped by zod. */
 const cast = z
   .array(
     z.object({
       id: z.coerce.string().min(1).max(16),
-      who: z.enum(SPRITE_NAMES),
+      // Any noun. The server looks up a drawing for it.
+      who: z.coerce.string().trim().toLowerCase().min(1).max(30),
       at: z.enum(SPOTS).catch("middle"),
       count: z.coerce.number().int().min(1).max(6).optional().catch(undefined),
       label: clip(20).optional(),
@@ -54,6 +58,8 @@ const props = {
   latex: z.string().max(200).optional(),
   values: z.array(z.union([z.number().finite(), clip(12)])).max(12).optional(),
   labels: z.array(clip(28)).max(12).optional(),
+  /** A noun to draw beside each label of a tree. */
+  pics: z.array(clip(30).transform((s) => s.trim().toLowerCase())).max(12).optional(),
   highlight: z.array(num).max(12).optional(),
   dim: z.array(num).max(12).optional(),
   pointers: z.record(num).optional(),

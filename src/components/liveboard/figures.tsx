@@ -1,8 +1,11 @@
 /** Story figures. `show` is how many parts are revealed; it glides, so each part draws itself in. */
+import { useContext } from "react";
 import type { Kind, Obj } from "@/lib/liveboard/scene";
 import { BOARD, CHALK, MUTED, OCHRE, Shade, Stroke, Text, Written, clamp } from "./chalk";
 import Diagram from "./diagrams";
 import Scene from "./sceneFigure";
+import { Doodle, SPRITES } from "./sprites";
+import { ArtContext } from "./art";
 
 export const FIGURE_KINDS: Kind[] = ["timeline", "compare", "cycle", "tree", "flow", "wave", "layers", "pie", "numberline", "diagram", "scene"];
 
@@ -169,18 +172,35 @@ function Cycle({ o, p, seed }: Props) {
 function Tree({ o, p, seed }: Props) {
   const names = o.labels ?? [];
   const parents = (o.values ?? []).map(Number);
+  // A node whose picture has no drawing keeps just its name, so the word is not written twice.
+  const art = useContext(ArtContext);
+  const pics = names.map((_, i) => {
+    const pic = o.pics?.[i];
+    return pic && (art[pic] || pic in SPRITES) ? pic : undefined;
+  });
+  const pictured = Boolean(o.pics?.some(Boolean));
+  // A pictured node is taller: the drawing sits above its name.
+  const half = pictured ? 82 : 42;
   const depth = names.map((_, i) => {
     let d = 0;
     for (let j = parents[i]; j >= 0 && j < i && d < 4; j = parents[j]) d++;
     return d;
   });
   const levels = Math.max(0, ...depth) + 1;
+  const grid = o.h_ > o.w && levels === 2 && depth.filter((d) => d === 0).length === 1 && names.length > 4;
+  const leaves = names.map((_, k) => k).filter((k) => depth[k] === 1);
   const pos = names.map((_, i) => {
+    if (grid) {
+      const rows = Math.ceil(leaves.length / 2) + 1;
+      const slot = leaves.indexOf(i);
+      const y = (row: number) => -o.h_ / 2 + (row + 0.5) * (o.h_ / rows);
+      return slot < 0 ? ([0, y(0)] as const) : ([slot % 2 ? 136 : -136, y(Math.floor(slot / 2) + 1)] as const);
+    }
     const row = names.map((_, k) => k).filter((k) => depth[k] === depth[i]);
     // Children sit in the order of their parents, so branches do not cross.
     row.sort((a, b) => (parents[a] ?? -1) - (parents[b] ?? -1) || a - b);
     const x = ((row.indexOf(i) + 0.5) / row.length - 0.5) * o.w;
-    const y = -o.h_ / 2 + 60 + depth[i] * ((o.h_ - 120) / Math.max(1, levels - 1));
+    const y = -o.h_ / 2 + half + 18 + depth[i] * ((o.h_ - half * 2 - 36) / Math.max(1, levels - 1));
     return [x, y] as const;
   });
   return (
@@ -193,11 +213,12 @@ function Tree({ o, p, seed }: Props) {
         const w = narrow ? 176 : Math.min(250, Math.max(130, name.length * 18 + 30));
         return (
           <g key={i}>
-            {from && <Stroke shape={["line", from[0], from[1] + 42, x, y - 44]} seed={seed + i + 40} p={q} color={MUTED} />}
-            <Shade shape={["rect", x - w / 2 + 3, y - 39, w - 6, 78]} seed={seed + i} p={q} color={hot(o, i)} opacity={0.1} />
-            <Stroke shape={["rect", x - w / 2, y - 42, w, 84]} seed={seed + i} p={q} color={hot(o, i)} />
+            {from && <Stroke shape={grid ? ["poly", [[0, from[1] + half], [0, y], [x - Math.sign(x) * (w / 2), y], [0, y]]] : ["line", from[0], from[1] + half, x, y - half - 2]} seed={seed + i + 40} p={q} color={MUTED} />}
+            <Shade shape={["rect", x - w / 2 + 3, y - half + 3, w - 6, half * 2 - 6]} seed={seed + i} p={q} color={hot(o, i)} opacity={0.1} />
+            <Stroke shape={["rect", x - w / 2, y - half, w, half * 2]} seed={seed + i} p={q} color={hot(o, i)} />
             <g opacity={q}>
-              <Lines x={x} y={y} text={name} size={narrow ? 30 : 36} color={hot(o, i)} max={narrow ? 11 : 15} />
+              {pics[i] && <Doodle name={pics[i]} x={x} y={y - 26} size={84} p={q} seed={seed + i * 7} />}
+              <Lines x={x} y={pics[i] ? y + 48 : y} text={name} size={narrow ? 30 : 36} color={hot(o, i)} max={narrow ? 11 : 15} />
             </g>
           </g>
         );

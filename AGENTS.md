@@ -19,6 +19,7 @@ Any AI coding agent (Antigravity, Claude Code, Cursor, Codex, etc.) working in t
   - NO sparkle (`✨`) icons or AI-marketing copy inside the UI.
   - NO generic ChatGPT-style scrolling chat sidebar or floating popups that cover the chalkboard.
   - NO fixed per-topic scene templates. A lesson is one live board driven by drawing commands (see section 2).
+- Scene actors and tree `pics` are free nouns. `pictures.ts` finds an OpenMoji drawing on the server; with no match the board writes the word. Never show a stand-in picture.
 - The model NEVER outputs coordinates, HTML or code. It names objects and relations; `src/lib/liveboard/scene.ts` places them.
 - Anything that can be calculated (algorithm steps, sums, graph points) is calculated by code, never trusted from the model.
 - Always use `deepseekv4.1-flash-1017-interactive` with `reasoning_effort: "none"` and `response_format: { type: "json_object" }` for `/api/board` and `/api/scene`.

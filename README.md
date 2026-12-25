@@ -19,6 +19,12 @@ Built solo for the **Sarvam Year-End Hackathon (Dec 25–30, 2026)** · **Track 
 
 ---
 
+## Credits
+
+Pictures looked up by name are from [OpenMoji](https://openmoji.org), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). SlateLab redraws them in chalk, and those redrawn pictures are shared under the same license.
+
+---
+
 ## Sarvam AI Stack (5 Integrated Products)
 
 | Role | Sarvam AI Product | Model / Endpoint | Why We Chose It |

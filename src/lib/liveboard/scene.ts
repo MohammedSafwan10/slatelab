@@ -30,6 +30,7 @@ export interface Obj {
   shape?: "stack" | "rings";
   name?: DiagramName;
   cast?: Actor[];
+  pics?: string[];
   moves?: Move[];
   /** Where each actor stands while gliding between spots, and how far it has drawn. */
   spots?: Record<string, Stand>;
@@ -178,7 +179,11 @@ function size(o: Partial<Obj> & { kind: Kind }, tall: boolean): { w: number; h_:
         for (let j = parents[i]; j >= 0 && j < i && d < 4; j = parents[j]) d++;
         rows[d] = (rows[d] ?? 0) + 1;
       });
-      return { w: Math.max(3, ...rows.filter(Boolean)) * (tall ? 190 : 280), h_: tall ? 520 : 440 };
+      const extra = o.pics?.some(Boolean) ? 130 : 0;
+      // A phone puts one wide family in two columns instead of one tiny row.
+      if (tall && rows[0] === 1 && rows.length === 2 && rows[1] > 3) return { w: 520, h_: (Math.ceil(rows[1] / 2) + 1) * (extra ? 200 : 130) };
+      // Every level needs its own band, or a deep family piles up on itself.
+      return { w: Math.max(3, ...rows.filter(Boolean)) * (tall ? 190 : 280), h_: Math.max((tall ? 520 : 440) + extra, rows.length * (extra ? 215 : 135)) };
     }
     case "flow":
       return tall

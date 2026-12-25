@@ -1,6 +1,8 @@
 /** Hand-drawn things for picture scenes and icons. Each fits a box from -50 to 50. */
-import type { SpriteName } from "@/lib/liveboard/types";
-import { BOARD, CHALK, OCHRE, Shade, Stroke } from "./chalk";
+import { useContext } from "react";
+import type { Art, SpriteName } from "@/lib/liveboard/types";
+import { ArtContext } from "./art";
+import { BOARD, CHALK, OCHRE, Shade, Stroke, Text, clamp } from "./chalk";
 
 const RED = "#e08a76";
 const BLUE = "#8fb3d9";
@@ -94,9 +96,60 @@ export const SPRITES: Record<SpriteName, Sprite> = {
   cpu: { tone: GREEN, body: [r(-28, -28, 56, 56)], lines: [r(-13, -13, 26, 26), "M-14 -28 V-44 M0 -28 V-44 M14 -28 V-44 M-14 28 V44 M0 28 V44 M14 28 V44", "M-28 -14 H-44 M-28 0 H-44 M-28 14 H-44 M28 -14 H44 M28 0 H44 M28 14 H44"] },
 };
 
+/** Colours too dark for a blackboard are lifted toward white. */
+function chalky(hex: string): string {
+  const full = hex.length === 4 ? hex.replace(/[0-9a-f]/gi, "$&$&") : hex;
+  if (!/^#[0-9a-f]{6}$/i.test(full)) return CHALK;
+  const rgb = [1, 3, 5].map((i) => parseInt(full.slice(i, i + 2), 16));
+  const light = (rgb[0] * 0.3 + rgb[1] * 0.6 + rgb[2] * 0.1) / 255;
+  const lift = Math.max(0, 0.6 - light);
+  return `rgb(${rgb.map((v) => Math.round(v + (255 - v) * lift)).join(",")})`;
+}
+
+/** A looked-up drawing: outlines are traced one after another, then the colour is rubbed in. */
+function Traced({ art, x, y, size, p, seed }: { art: Art; x: number; y: number; size: number; p: number; seed: number }) {
+  // The drawings leave a margin inside their 72-unit square.
+  const k = size / 60;
+  const lines = art.filter((part) => part.line);
+  const drawn = clamp(p / 0.85);
+  const colour = clamp((p - 0.5) / 0.5);
+  const solid = (hex: string) => /^#(000|000000)$/i.test(hex);
+  return (
+    <g transform={`translate(${x} ${y}) scale(${k}) translate(-36 -36)`} data-seed={seed}>
+      {art.map((part, i) =>
+        part.fill ? (
+          <path key={i} d={part.d} transform={part.at} fill={solid(part.fill) ? CHALK : chalky(part.fill)} opacity={colour * (solid(part.fill) ? 0.9 : /^#(fff|ffffff)$/i.test(part.fill) ? 0.12 : 0.38)} />
+        ) : null,
+      )}
+      {lines.map((part, i) => {
+        const q = p >= 1 ? 1 : clamp(drawn * lines.length - i);
+        if (q <= 0) return null;
+        return (
+          <path key={i} d={part.d} transform={part.at} data-drawing={q < 1 ? q : undefined} pathLength={1} fill="none" stroke={part.line === "#000" || part.line === "#000000" ? CHALK : chalky(part.line!)} strokeWidth={3.4 / k} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={q < 1 ? "1 1" : undefined} strokeDashoffset={q < 1 ? 1 - q : undefined} />
+        );
+      })}
+    </g>
+  );
+}
+
+/** No drawing for this noun, so it is written down. */
+function Card({ name, x, y, size, p, seed }: { name: string; x: number; y: number; size: number; p: number; seed: number }) {
+  const word = name.replace(/-/g, " ");
+  return (
+    <g>
+      <Stroke shape={["rect", x - size / 2, y - size * 0.3, size, size * 0.6]} seed={seed} p={p} />
+      <g opacity={p}>
+        <Text x={x} y={y} size={Math.min(size * 0.26, (size * 1.6) / Math.max(1, word.length))}>{word}</Text>
+      </g>
+    </g>
+  );
+}
+
 /** `size` is the width in board units. Strokes keep the same weight at any size. */
-export function Doodle({ name, x, y, size, p, seed, color }: { name: SpriteName; x: number; y: number; size: number; p: number; seed: number; color?: string }) {
-  const sprite = SPRITES[name];
+export function Doodle({ name, x, y, size, p, seed, color }: { name: string; x: number; y: number; size: number; p: number; seed: number; color?: string }) {
+  const art = useContext(ArtContext)[name];
+  const sprite = SPRITES[name as SpriteName] as Sprite | undefined;
+  if (!sprite) return art ? <Traced art={art} x={x} y={y} size={size} p={p} seed={seed} /> : <Card name={name} x={x} y={y} size={size} p={p} seed={seed} />;
   const k = size / 100;
   const tone = color ?? sprite.tone;
   const parts = [...(sprite.body ?? []), ...(sprite.lines ?? [])];

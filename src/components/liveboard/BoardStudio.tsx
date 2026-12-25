@@ -11,7 +11,8 @@ import { chalkSound, dusterSound } from "./sfx";
 import BoardCanvas from "./BoardCanvas";
 import { useNarration } from "./useNarration";
 import { applyStep, EMPTY, type BoardState } from "@/lib/liveboard/scene";
-import type { Step } from "@/lib/liveboard/types";
+import type { Art, Step } from "@/lib/liveboard/types";
+import { ArtContext } from "./art";
 import type { LanguageCode, LessonLevel, Scene } from "@/lib/schemas/lesson";
 import { VOICE_PROFILES } from "@/lib/sarvam/voices";
 
@@ -21,6 +22,8 @@ interface Lesson {
   language: LanguageCode;
   level: LessonLevel;
   steps: Step[];
+  /** Drawings looked up for the nouns in this lesson. */
+  art?: Record<string, Art>;
   /** A model-written sorting activity, only for lessons with nothing else to play with. */
   extra?: Play;
   check?: Scene;
@@ -260,6 +263,9 @@ export default function BoardStudio() {
             if (msg.type === "step") {
               draft = { ...draft, steps: [...draft.steps, msg.step] };
               setLesson((l) => ({ ...l, steps: draft.steps }));
+            } else if (msg.type === "art") {
+              draft = { ...draft, art: { ...draft.art, ...msg.art } };
+              setLesson((l) => ({ ...l, art: draft.art }));
             } else if (msg.type === "error") setError(msg.error);
           }
         }
@@ -406,7 +412,9 @@ export default function BoardStudio() {
         ) : onBoard ? (
           // Tapping the board pauses and resumes, as on a video.
           <div className="absolute inset-0 flex cursor-pointer flex-col pt-12 sm:pt-16" onClick={asking ? undefined : togglePlay}>
-            <BoardCanvas prev={states[index - 1] ?? EMPTY} next={states[index]} step={steps[index]} t={reduced ? 1 : t} tall={tall} />
+            <ArtContext.Provider value={lesson.art ?? {}}>
+              <BoardCanvas prev={states[index - 1] ?? EMPTY} next={states[index]} step={steps[index]} t={reduced ? 1 : t} tall={tall} resting={!playing} />
+            </ArtContext.Provider>
             {states[index].chapter && (
               <h2 key={states[index].chapter} className="font-chalk chalk-write underline decoration-[#e5ad54]/60 decoration-wavy decoration-1 underline-offset-8 pointer-events-none absolute left-4 top-3 pr-16 text-3xl text-[#f2efe6] sm:left-7 sm:top-5 sm:text-4xl">
                 {states[index].chapter}

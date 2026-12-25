@@ -8,6 +8,7 @@ import { buildBoardPrompt } from "@/lib/liveboard/prompt";
 import { createStepExtractor } from "@/lib/liveboard/stepStream";
 import { parseStep } from "@/lib/liveboard/types";
 import { createFacts } from "@/lib/liveboard/facts";
+import { picturesFor } from "@/lib/liveboard/pictures";
 import { VOICE_PROFILES } from "@/lib/sarvam/voices";
 
 /** Code-written narration is English; translate it for the other voices. */
@@ -74,6 +75,7 @@ export const POST: APIRoute = async ({ request }) => {
         const extract = createStepExtractor();
         const expand = createFacts();
         let count = 0;
+        const drawn = new Set<string>();
         for await (const chunk of stream) {
           if (cancelled) break;
           const text = chunk.choices?.[0]?.delta?.content;
@@ -85,6 +87,8 @@ export const POST: APIRoute = async ({ request }) => {
             for (const { step, computed } of expand(result.step)) {
               if (computed) step.say = await localise(step.say, language);
               count++;
+              const art = picturesFor(step, drawn);
+              if (Object.keys(art).length) send({ type: "art", art });
               send({ type: "step", step, dropped, ms: Date.now() - started });
               dropped = 0;
             }

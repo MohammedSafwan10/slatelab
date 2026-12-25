@@ -366,7 +366,11 @@ function edge(o: Obj, tx: number, ty: number): [number, number] {
   return [o.cx + dx * k, o.cy + dy * k];
 }
 
-export default function BoardCanvas({ prev, next, step, t, tall, fit }: { /** Zoom to the drawing itself, for a small box. */ fit?: boolean; prev: BoardState; next: BoardState; step?: Step; t: number; tall: boolean }) {
+export default function BoardCanvas({ prev, next, step, t, tall, fit, resting }: {
+  /** Paused: the chalk is put down. */
+  resting?: boolean;
+  /** Zoom to the drawing itself, for a small box. */
+  fit?: boolean; prev: BoardState; next: BoardState; step?: Step; t: number; tall: boolean }) {
   const filterId = useId().replace(/:/g, "");
   const move = ease(clamp(t / 0.6));
 
@@ -425,6 +429,7 @@ export default function BoardCanvas({ prev, next, step, t, tall, fit }: { /** Zo
     const root = svg.current;
     const stick = chalk.current;
     if (!root || !stick) return;
+    if (resting) return stick.setAttribute("opacity", "0");
     const path = root.querySelector<SVGPathElement>("path[data-drawing]");
     const pen = path ? null : root.querySelector<SVGGElement>("[data-pen]");
     const node: SVGGraphicsElement | null = path ?? pen;

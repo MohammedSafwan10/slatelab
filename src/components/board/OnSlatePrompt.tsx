@@ -127,6 +127,9 @@ export default function OnSlatePrompt({ recentTopics = [], onSelectRecent, onCan
           </button>
         </div>
       </form>
+      <p className="text-xs text-[#666e75]">
+        Some pictures are from <a className="underline" href="https://openmoji.org" target="_blank" rel="noreferrer">OpenMoji</a>, CC BY-SA 4.0, redrawn in chalk.
+      </p>
 
       <section aria-labelledby="starters" className="space-y-3">
         <h2 id="starters" className="text-sm text-[#98a0a6]">Start with one of these</h2>

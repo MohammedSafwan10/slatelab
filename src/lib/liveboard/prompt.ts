@@ -1,7 +1,7 @@
 import type { LanguageCode, LessonLevel } from "@/lib/schemas/lesson";
 import { VOICE_PROFILES } from "@/lib/sarvam/voices";
 import { partNames } from "@/components/liveboard/diagrams";
-import { DIAGRAMS, ICONS, SPRITE_NAMES } from "./types";
+import { DIAGRAMS, ICONS } from "./types";
 
 const LEVELS: Record<LessonLevel, string> = {
   eli5: "a curious 10 year old: everyday objects, no jargon",
@@ -25,6 +25,8 @@ STORY: pick the ONE shape that suits this topic. Never label chapters with these
 Use 3 or 4 chapters. Put "chapter" (2-4 words) on the FIRST step of each chapter only.
 Prefer the figure that fits the topic over plain boxes. In this order:
 - the inside of a heart, plant cell, animal cell, CPU, neuron, eye or ear, digestion, or a simple electric circuit: MUST use "diagram"
+- a "diagram" is only for that exact thing. The parts of a whole plant are NOT a plant cell: use "tree" with "pics".
+- types, groups or families of real things (animals, vehicles, foods, plants): MUST use "tree" with "pics", and add branches with "show"
 - layered or nested things (Earth, atmosphere, internet or software stack, skin, soil): MUST use "layers"
 - fractions, percentages, shares of a whole: MUST use "pie"
 - negative numbers, ranges, rounding, adding and subtracting on a scale: MUST use "numberline"
@@ -61,7 +63,7 @@ KINDS and their props
 - timeline: labels (3-6 short events, without the date), values (their dates). For history and ordered stages.
 - compare: labels [left title, right title], left [2-4 short points], right [matching points]. For "A vs B".
 - cycle: labels (3-6 stages), label (centre word). Only for stages that truly lead back to the first one; a dot keeps travelling round. Never for groups or lists.
-- tree: labels (up to 9), values = index of each item's parent (-1 for the root; parents come first). For types, decisions, hierarchies.
+- tree: labels (up to 9), values = index of each item's parent (-1 for the root; parents come first). For types, decisions, hierarchies. When the items are real things, add pics: one noun per label (like WHO). For a group use a typical member (Citrus: "lemon"); "" only for abstract ideas.
 - flow: labels (2-4 stations), label. Dots stream between stations. For packets, blood, electricity, energy, supply.
 - wave: a (height 0.1-1), b (number of waves 1-10), label. A running wave; "set" a or b to change it. Only for physical waves (sound, light, radio): use it, not axes, and keep the same wave throughout.
 
@@ -69,8 +71,7 @@ KINDS and their props
 - pie: EITHER values (shares) with labels, OR a fraction: b = equal slices, a = how many are shaded, label. "set" a or b to change it. highlight pulls a slice out.
 - numberline: xMin, xMax, values (points), labels (one per point), highlight. Optional a and b draw a jump from a to b; the board works out its size.
 - scene: a moving picture. cast (2-6 actors) and moves (arrows). Each actor: {"id":"v","who":WHO,"at":"left|middle|right|top|bottom","count":1-6,"label":"1-2 words","fx":"shake|grow|cross|tick|fade"}
-  WHO is one of: ${SPRITE_NAMES.join(" ")}
-  "label" names what the picture shows. A truck is never "pipe"; if nothing fits a thing, leave it out and name it in "say".
+  WHO is the thing itself, as one common singular English noun: "fish", "frog", "lion", "mango", "ship", "factory", "virus", "person", "drop", "coin", "auto rickshaw". Never pick a different thing as a stand-in (no factory for a government, no droplet for a cloud): the board finds the right drawing, or writes the word. For an idea that is not a physical thing, put the idea itself ("british rule", "vaccine memory") and it is written.
   moves: [{"from":"actorId","to":"actorId","label":"1-2 words"}] shows what travels or acts in THIS sentence only.
   One scene lasts the whole lesson. Tell it as a story: start with 1 or 2 actors, then "set" the scene again each step with the WHOLE cast (keep ids): bring in actors, move them by changing "at", raise "count" to multiply, "cross" what is destroyed, "tick" what succeeds. Always "set" "highlight":[index in cast] on the actor you are talking about.
 - diagram: name, one of:

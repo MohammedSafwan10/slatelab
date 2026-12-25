@@ -13,6 +13,7 @@
   "dependencies": {
     "@astrojs/node": "^11.2.2",
     "@astrojs/react": "^7.1.11",
+    "@iconify-json/openmoji": "^1.2.36",
     "@tailwindcss/vite": "^4.1.0",
     "astro": "^7.5.3",
     "katex": "^0.19.1",
