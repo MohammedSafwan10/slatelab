@@ -145,13 +145,27 @@ export default function MasteryCheckScene({
 
         {/* Teacher's chalk margin grade — clean left-accent bar directly on the slate */}
         {result && (
-          <div className="pl-4 border-l-2 border-[#d99b3e] space-y-1.5 animate-chalk-fade">
+          <div
+            className={`pl-4 border-l-2 space-y-1.5 animate-chalk-fade ${
+              result.understood ? "border-[#e5ad54]" : "border-[#d96b52]"
+            }`}
+          >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="font-chalk text-2xl text-[#e5ad54]">
-                {result.masteryLabel} — {result.understoodProbability}%
+              <span
+                className={`font-chalk text-2xl ${
+                  result.understood ? "text-[#e5ad54]" : "text-[#f28b82]"
+                }`}
+              >
+                {result.understood
+                  ? result.masteryScore >= 3.2
+                    ? "Spot on — Mastered"
+                    : "Correct"
+                  : result.masteryScore >= 1.5
+                    ? "Almost there"
+                    : "Not quite"}
               </span>
               <span className="font-mono-tech text-[11px] text-[#7c848b]">
-                {result.masteryScore} / 4.0
+                Prism · {result.masteryScore} / 4.0
               </span>
             </div>
             <p className="text-sm text-[#cfd5da] leading-relaxed">

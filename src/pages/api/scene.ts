@@ -191,9 +191,13 @@ export const POST: APIRoute = async ({ request }) => {
           } else if (d.type === "interactive_lab" && !d.lab) {
             lastError = "Interactive lab returned no payload.";
             continue;
-          } else if (d.type === "mastery_check" && !d.check) {
-            lastError = "Mastery check returned no question payload.";
-            continue;
+          } else if (d.type === "mastery_check") {
+            if (!d.check) {
+              lastError = "Mastery check returned no question payload.";
+              continue;
+            }
+            // Clamp to 1 beat so voice & caption match the single question on screen
+            d.beats = d.beats.slice(0, 1);
           }
 
           if (cacheKey) {

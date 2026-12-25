@@ -367,7 +367,7 @@ RETURN STRICT RAW JSON:
   return `${baseRules}
 
 You are authoring a "mastery_check" scene. Create 1 sharp, conceptual question (NOT rote trivia) with 3 plausible quickChoices (1 genuinely right, 2 realistic misconceptions) and a clear expectedConcept for Sarvam Prism to grade open-text answers.
-IMPORTANT: Have beats[0].narration and beats[0].caption directly introduce and frame check.prompt (never repeat an earlier scene's summary).
+IMPORTANT: Output EXACTLY 1 beat in "beats" (never 2 or 3!) — beats[0].narration and beats[0].caption must directly introduce check.prompt.
 
 RETURN STRICT RAW JSON:
 {

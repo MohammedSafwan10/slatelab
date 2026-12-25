@@ -55,7 +55,7 @@ export const POST: APIRoute = async ({ request }) => {
         mastery_level: {
           type: "score",
           instructions:
-            "Rate the depth of conceptual mastery shown by learner_answer against expected_concept.",
+            "Rate how accurately learner_answer captures the core concept in expected_concept. If learner_answer is concise (e.g. a 1-line multiple choice selection) yet completely accurate, rate 3 (Solid grasp) or 4 (Deep mastery) — NEVER penalize brevity.",
           criteria: [
             "No grasp",
             "Surface recall",
