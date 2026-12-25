@@ -8,7 +8,8 @@
 - One live chalkboard: DeepSeek streams drawing commands, code lays them out, Bulbul speaks each step and the drawing follows the voice.
 - Binary search and compound interest are computed and narrated by code.
 - Drawing kinds: box, circle, note, formula, array, bars, axes (with tangent), triangle, verdict, timeline, compare, cycle, tree, flow, wave, layers, pie/fraction, number line, picture scenes and labelled diagrams (heart, plant cell, animal cell, CPU, neuron, eye, ear, digestive system, circuit).
-- Scenes, trees, timelines and flows draw any noun that OpenMoji has, and write the word otherwise.
+- Scenes, trees, timelines and flows draw any noun that OpenMoji has. An item with no drawing of its own gets one for its kind (game, movie, person and so on).
+- Trees, timelines, flows and a large single "photo" figure show free Wikipedia photos, checked by Clef (not for people) and credited on the board.
 - Chapter timeline, subtitles, voice speed, full screen, chalk and duster sounds.
 - Raise Hand (quick questions, one follow-up of memory), "Your turn" activities, quiz graded by Sarvam Prism.
 - English, Hinglish and 9 Indian languages, switchable mid-lesson.

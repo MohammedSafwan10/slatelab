@@ -12,10 +12,8 @@ import {
 // Long fields are cut, not rejected: a rejected reply used to reach the learner as raw JSON.
 const clip = (max: number) => z.string().trim().transform((s) => s.slice(0, max));
 const TutorReplySchema = z.object({
-  spokenAnswer: clip(700).pipe(z.string().min(1)),
-  caption: clip(400).optional().catch(undefined),
+  answer: clip(700).pipe(z.string().min(1)),
   marginNote: clip(60).optional().catch(undefined),
-  analogy: clip(220).optional().catch(undefined),
 });
 
 export const POST: APIRoute = async ({ request }) => {
@@ -84,9 +82,9 @@ export const POST: APIRoute = async ({ request }) => {
       if (!cleaned || cleaned.startsWith("{")) {
         return Response.json({ error: "Your teacher could not answer. Try again." }, { status: 502 });
       }
-      answer = { spokenAnswer: cleaned.slice(0, 500) };
+      answer = { answer: cleaned.slice(0, 700) };
     }
-    const reply = { ...answer, caption: answer.caption || answer.spokenAnswer.slice(0, 400), marginNote: answer.marginNote ?? "", analogy: answer.analogy ?? "" };
+    const reply = { ...answer, marginNote: answer.marginNote ?? "" };
 
     return Response.json({
       reply,

@@ -26,6 +26,7 @@ Any AI coding agent working in this repository reads this file and [`HANDOFF.md`
 | `src/lib/liveboard/scene.ts` | Layout and camera |
 | `src/lib/liveboard/facts.ts` | Code-computed search and interest steps |
 | `src/lib/liveboard/pictures.ts` | Noun to OpenMoji drawing (server only) |
+| `src/lib/liveboard/photos.ts` | Article title to a free Wikipedia photo, checked by Clef (server only) |
 | `src/lib/liveboard/play.ts` | Activities built from the board's figures |
 | `src/components/liveboard/` | `BoardStudio` (player), `BoardCanvas`, `figures`, `diagrams`, `sceneFigure`, `sprites` |
 | `src/lib/prompts/` | Quiz, sorting activity and Raise Hand prompts |
@@ -35,7 +36,8 @@ Rules:
 - The model never outputs coordinates, HTML or code. Code places everything.
 - Anything that can be calculated is calculated by code.
 - No fixed per-topic lesson templates.
-- Scene actors and the `pics` of trees, timelines and flows are free nouns. `sprites.tsx` has hand-drawn ones. `pictures.ts` finds the rest. With no match the board writes the word. Never show a stand-in picture.
+- Scene actors and the `pics` of trees, timelines and flows are free nouns. `sprites.tsx` has hand-drawn ones. `pictures.ts` finds the rest. In trees, timelines and flows an item with no match gets the drawing for its kind; a scene actor with no match is written as a word. Never show a stand-in picture.
+- A new figure kind must be added to `KINDS`, to `FIGURE_KINDS` in `figures.tsx` and to the size list in `scene.ts`, then checked in a screenshot.
 - **New drawing kind:** add it to `KINDS` (`types.ts`), size it (`scene.ts`), render it (`figures.tsx`), and describe it in the prompt.
 
 **Changing a prompt:** generate several different topics with the real API (history, how-to, science, a "types of" topic, maths) and look at the boards. A passing build says nothing about a prompt.

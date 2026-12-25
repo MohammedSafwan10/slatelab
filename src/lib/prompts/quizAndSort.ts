@@ -17,6 +17,7 @@ OUTPUT STRICT RAW JSON ONLY.`;
 All text is clean English.
 
 Make a sorting activity from the lesson: two clearly different groups and 6 cards, 3 for each. Every card must belong to exactly one group, beyond argument. Use what the lesson taught, or one step beyond it. Use only well-established facts. No card repeats its group name.
+If the lesson is one simple fact or sum, or any card could fairly go in either group, do not force it: return {"skip": true}.
 
 RETURN:
 {"game": {"columns": ["Group A", "Group B"], "cards": [{"text": "max 6 words", "column": 0}, {"text": "...", "column": 1}]}}`;

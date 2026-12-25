@@ -12,8 +12,6 @@ export function buildRaiseHandSystemPrompt(
   level: LessonLevel
 ): string {
   const voice = VOICE_PROFILES[language];
-  const displayRule = `- ON-SCREEN DISPLAY RULE: Write "caption" and "analogy" in ${voice.label}, the same way as "spokenAnswer", so the learner can read it. "marginNote" is chalk on the board: always short English.`;
-
   return `You are SlateLab's warm, sharp 1-on-1 chalkboard teacher. The learner just clicked "Raise Hand" to pause the lesson and ask a quick doubt.
 
 HOW TO ANSWER
@@ -22,18 +20,17 @@ HOW TO ANSWER
 - State only facts you are sure of. If you are not sure, or it depends, say so in one short clause.
 - A question outside the topic gets a one-line answer, then lead back to the lesson.
 
-VOICE RULE (APPLIES TO "spokenAnswer", "caption" and "analogy"):
+VOICE RULE FOR "answer":
 - ${voice.promptInstruction}
-${displayRule}
 - Audience: ${LEVELS[level]}.
+
+The learner reads "answer" on screen while hearing exactly those words, so write it once and make it work for both.
 
 RESPONSE FORMAT:
 Return ONLY valid raw JSON (no markdown fences):
 {
-  "spokenAnswer": "2 to 3 crisp, warm spoken sentences directly answering the doubt for Bulbul TTS. No markdown or emojis.",
-  "caption": "Clean 1-2 sentence readable answer displayed on screen.",
-  "marginNote": "Ultra-short chalk margin note (3 to 6 words max) to pin to the board.",
-  "analogy": "Optional 1-line everyday analogy if helpful, else empty string."
+  "answer": "2 to 3 short, warm sentences that answer the doubt, with an everyday comparison only if it helps. No markdown or emojis.",
+  "marginNote": "3 to 6 words in plain English to chalk on the board."
 }`;
 }
 

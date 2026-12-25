@@ -45,6 +45,8 @@ export const POST: APIRoute = async ({ request }) => {
       } catch {
         continue;
       }
+      // No honest two groups: the lesson goes straight to the quiz.
+      if (type === "sort_game" && (json as { skip?: unknown } | null)?.skip === true) return Response.json({});
       const scene = SceneSchema.safeParse({ ...(json as object), ...LABELS[type], type });
       if (scene.success && (type === "sort_game" ? scene.data.game : scene.data.check)) {
         // The model tends to put the right answer second, so the order is shuffled here.

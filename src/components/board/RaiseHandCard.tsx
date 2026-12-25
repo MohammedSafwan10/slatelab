@@ -18,10 +18,9 @@ interface RaiseHandCardProps {
 }
 
 interface TutorReply {
-  spokenAnswer: string;
-  caption: string;
+  /** Shown and spoken, word for word. */
+  answer: string;
   marginNote: string;
-  analogy?: string;
 }
 
 const QUICK = ["Explain it more simply", "Give me an example", "Why does this matter?"];
@@ -87,10 +86,10 @@ export default function RaiseHandCard({
       if (controller.signal.aborted) return;
 
       const answer = data.reply as TutorReply;
-      previous.current = { question: doubt, answer: answer.caption.slice(0, 400) };
+      previous.current = { question: doubt, answer: answer.answer.slice(0, 400) };
       setReply(answer);
       if (answer.marginNote) onAddMarginNote(answer.marginNote);
-      onSpeakText(answer.spokenAnswer);
+      onSpeakText(answer.answer);
     } catch (err) {
       if (controller.signal.aborted && controller.signal.reason !== "timeout") return;
       setError(
@@ -142,10 +141,9 @@ export default function RaiseHandCard({
               )}
               {reply && (
                 <>
-                  <p className="break-words text-[15px] leading-relaxed text-[#f2efe6]">{reply.caption}</p>
-                  {reply.analogy && <p className="break-words text-sm leading-relaxed text-[#b4bbc0]">{reply.analogy}</p>}
+                  <p className="break-words text-[15px] leading-relaxed text-[#f2efe6]">{reply.answer}</p>
                   {!muted && (
-                    <button type="button" onClick={() => (speaking ? onStopSpeaking() : onSpeakText(reply.spokenAnswer))} className="inline-flex h-8 cursor-pointer items-center gap-1.5 text-sm text-[#d99b3e] hover:text-[#e5ad54]">
+                    <button type="button" onClick={() => (speaking ? onStopSpeaking() : onSpeakText(reply.answer))} className="inline-flex h-8 cursor-pointer items-center gap-1.5 text-sm text-[#d99b3e] hover:text-[#e5ad54]">
                       {speaking ? <Square className="h-3 w-3 fill-current" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />}
                       {speaking ? "Stop voice" : "Hear it again"}
                     </button>
