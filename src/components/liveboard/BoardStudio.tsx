@@ -448,7 +448,10 @@ export default function BoardStudio() {
             {slide.kind === "lab" && (
               <ArtContext.Provider value={lesson.art ?? {}}>
                 <PhotoContext.Provider value={lesson.photos ?? {}}>
-                  <Playground key={lesson.id} plays={plays} />
+                  {/* The activity scrolls by itself, so the button below it stays in view. */}
+                  <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                    <Playground key={lesson.id} plays={plays} />
+                  </div>
                 </PhotoContext.Provider>
               </ArtContext.Provider>
             )}
