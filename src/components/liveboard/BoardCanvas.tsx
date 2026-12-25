@@ -260,7 +260,7 @@ function edge(o: Obj, tx: number, ty: number): [number, number] {
   return [o.cx + dx * k, o.cy + dy * k];
 }
 
-export default function BoardCanvas({ prev, next, step, t, tall }: { prev: BoardState; next: BoardState; step?: Step; t: number; tall: boolean }) {
+export default function BoardCanvas({ prev, next, step, t, tall, fit }: { /** Zoom to the drawing itself, for a small box. */ fit?: boolean; prev: BoardState; next: BoardState; step?: Step; t: number; tall: boolean }) {
   const filterId = useId().replace(/:/g, "");
   const move = ease(clamp(t / 0.6));
 
@@ -289,7 +289,9 @@ export default function BoardCanvas({ prev, next, step, t, tall }: { prev: Board
   const leaving = fade > 0 ? prev.objects.filter((o) => o.kind !== "verdict" && !next.objects.some((n) => n.id === o.id)) : [];
   const from = camera(prev.objects.length ? prev : next, tall);
   const to = camera(next, tall);
-  const view = { x: mix(from.x, to.x, move), y: mix(from.y, to.y, move), w: mix(from.w, to.w, move), h: mix(from.h, to.h, move) };
+  const framed = { x: mix(from.x, to.x, move), y: mix(from.y, to.y, move), w: mix(from.w, to.w, move), h: mix(from.h, to.h, move) };
+  const only = fit ? next.objects[0] : undefined;
+  const view = only ? { x: only.cx - only.w / 2 - 20, y: only.cy - only.h_ / 2 - 20, w: only.w + 40, h: only.h_ + 40 } : framed;
 
   // A stick of chalk rides the tip of whatever is being drawn right now.
   const svg = useRef<SVGSVGElement>(null);

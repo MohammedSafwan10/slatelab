@@ -205,8 +205,11 @@ function Search({ play }: { play: Of<"search"> }) {
 function Figure({ op }: { op: Extract<Op, { op: "add" }> }) {
   const state = applyStep(EMPTY, { say: "", ops: [op] });
   return (
-    <div className="min-h-[200px] flex-1">
-      <BoardCanvas prev={state} next={state} t={1} tall={false} />
+    // Takes whatever height is left, so the controls under it stay on screen.
+    <div className="relative min-h-[70px] flex-1">
+      <div className="absolute inset-0">
+        <BoardCanvas prev={state} next={state} t={1} tall={false} fit />
+      </div>
     </div>
   );
 }
@@ -278,11 +281,10 @@ function Slope({ play }: { play: Of<"slope"> }) {
 
 const hertz = (waves: number) => 110 * 2 ** (waves / 3);
 
-function Wave({ play }: { play: Of<"wave"> }) {
+function Wave() {
   const [waves, setWaves] = useState(3);
-  const [loudness, setLoudness] = useState(0.6);
   const [target, setTarget] = useState(() => 6 + Math.floor(Math.random() * 4));
-  const [verdict, setVerdict] = useState("");
+  const [result, setResult] = useState<"" | "matched" | "low" | "high">("");
   const audio = useRef<AudioContext | null>(null);
   useEffect(() => () => void audio.current?.close(), []);
 
@@ -291,36 +293,41 @@ function Wave({ play }: { play: Of<"wave"> }) {
     const tone = ctx.createOscillator();
     const gain = ctx.createGain();
     tone.frequency.value = hertz(count);
-    gain.gain.setValueAtTime(loudness * 0.3, ctx.currentTime);
+    gain.gain.setValueAtTime(0.18, ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.9);
     tone.connect(gain).connect(ctx.destination);
     tone.start();
     tone.stop(ctx.currentTime + 0.9);
   };
 
+  const check = () => setResult(waves === target ? "matched" : waves < target ? "low" : "high");
+  const next = () => {
+    setTarget(1 + ((target + 4) % 10));
+    setResult("");
+  };
+
   return (
     <>
       <Title>Match the mystery note</Title>
-      <Figure op={{ op: "add", id: "w", kind: "wave", a: loudness, b: waves }} />
-      <Says good={!verdict.startsWith("Too")}>{verdict || "More waves in the same time make a higher note."}</Says>
-      <div className="flex flex-wrap justify-center gap-4">
-        <Plain onClick={() => beep(target)}>Mystery note</Plain>
-        <Plain onClick={() => beep(waves)}>My note</Plain>
-        <Plain
-          onClick={() => {
-            if (waves === target) {
-              setVerdict("Matched! Same number of waves, same pitch.");
-              setTarget(1 + ((target + 4) % 10));
-            } else setVerdict(waves < target ? "Too low. Add more waves." : "Too high. Use fewer waves.");
-          }}
-        >
-          Check
-        </Plain>
-      </div>
+      <Says good={result === "" || result === "matched"}>
+        {result === "matched"
+          ? "Matched! Same number of waves, same pitch."
+          : result === "low"
+            ? "Yours is too low. Add more waves."
+            : result === "high"
+              ? "Yours is too high. Use fewer waves."
+              : "Listen, then move the slider until your note sounds the same."}
+      </Says>
+      <Figure op={{ op: "add", id: "w", kind: "wave", a: 0.6, b: waves }} />
       <Sliders>
-        <Slider label="Waves" value={waves} min={1} max={10} onChange={(n) => { setWaves(n); setVerdict(""); }} />
-        <Slider label="Height" value={loudness} min={0.1} max={1} step={0.05} onChange={setLoudness} />
+        <Slider label="Waves" value={waves} min={1} max={10} onChange={(n) => { setWaves(n); setResult(""); }} />
       </Sliders>
+      {/* Left to right is the order of play: hear theirs, hear yours, check. */}
+      <div className="flex flex-wrap items-center justify-center gap-3">
+        <Plain onClick={() => beep(target)}>▶ Mystery note</Plain>
+        <Plain onClick={() => beep(waves)}>▶ My note</Plain>
+        {result === "matched" ? <Plain onClick={next}>New note</Plain> : <Plain onClick={check}>Check</Plain>}
+      </div>
     </>
   );
 }
@@ -333,7 +340,7 @@ function Activity({ play }: { play: Play }) {
     case "grow": return <Grow play={play} />;
     case "triangle": return <Triangle play={play} />;
     case "slope": return <Slope play={play} />;
-    case "wave": return <Wave play={play} />;
+    case "wave": return <Wave />;
   }
 }
 
@@ -342,11 +349,14 @@ export default function Playground({ plays }: { plays: Play[] }) {
   const play = plays[Math.min(index, plays.length - 1)];
   const key = useMemo(() => JSON.stringify(play), [play]);
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-5xl shrink-0 flex-col justify-center gap-5">
+    <div className="lab mx-auto flex min-h-full w-full max-w-5xl shrink-0 flex-col justify-center gap-3">
       <Activity key={key} play={play} />
       {plays.length > 1 && (
         <div className="flex justify-center">
-          <Plain onClick={() => setIndex((i) => (i + 1) % plays.length)}>Another one →</Plain>
+          {/* Quiet, so it does not compete with the activity's own buttons. */}
+          <button type="button" onClick={() => setIndex((i) => (i + 1) % plays.length)} className="font-chalk cursor-pointer px-3 text-xl text-[#98a0a6] hover:text-[#e5ad54]">
+            Try another activity →
+          </button>
         </div>
       )}
     </div>

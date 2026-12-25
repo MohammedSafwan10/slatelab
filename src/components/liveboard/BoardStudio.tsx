@@ -403,7 +403,7 @@ export default function BoardStudio() {
             )}
           </div>
         ) : (
-          <div className="relative z-10 mx-auto flex min-h-0 w-full max-w-[1320px] flex-1 flex-col overflow-y-auto px-5 py-4">
+          <div className="relative z-10 mx-auto flex min-h-0 w-full max-w-[1320px] flex-1 flex-col overflow-y-auto px-5 py-4 [@media(max-height:500px)]:py-1">
             {slide.kind === "lab" && <Playground key={lesson.id} plays={plays} />}
             {slide.kind === "check" && lesson.check && (
               <MasteryCheckScene key={lesson.check.check?.prompt} topic={lesson.topic} scene={lesson.check} onReplayLesson={() => goTo(0, true)} />

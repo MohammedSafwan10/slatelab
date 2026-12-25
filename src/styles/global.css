@@ -248,3 +248,12 @@ input[type="range"].slate-slider:focus-visible {
     animation: none;
   }
 }
+
+/* Activities on a short screen (a phone held sideways): smaller type, so title and controls both fit. */
+@media (max-height: 500px) {
+  .lab { gap: 2px; }
+  .lab h2 { font-size: 1.5rem; line-height: 1.2; }
+  .lab p { min-height: 0; font-size: 1.15rem; line-height: 1.2; }
+  .lab button, .lab label { font-size: 1.1rem; line-height: 1.3; }
+  .lab input[type="range"].slate-slider { block-size: 20px; }
+}
