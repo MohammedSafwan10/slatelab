@@ -60,7 +60,11 @@ function Axes({ o, p, seed }: { o: Obj; p: number; seed: number }) {
       const reach = (x1 - x0) * 0.28;
       line = (
         <>
-          <line x1={sx(a - reach)} y1={sy(ya - m * reach)} x2={sx(a + reach)} y2={sy(ya + m * reach)} stroke={OCHRE} strokeWidth={4} />
+          {/* The tangent stays inside the graph, clear of the labels under it. */}
+          <clipPath id={`plot${seed}`}>
+            <rect x={-W / 2} y={-H / 2} width={W} height={H} />
+          </clipPath>
+          <line x1={sx(a - reach)} y1={sy(ya - m * reach)} x2={sx(a + reach)} y2={sy(ya + m * reach)} stroke={OCHRE} strokeWidth={4} clipPath={`url(#plot${seed})`} />
           {Math.abs(h) > (x1 - x0) * 0.01 && <circle cx={sx(a + h)} cy={sy(f(a + h))} r={9} fill={CHALK} />}
           <Text x={0} y={-H / 2 - 34} color={OCHRE} size={38}>{`slope = ${fmt(m)}`}</Text>
         </>
@@ -70,7 +74,7 @@ function Axes({ o, p, seed }: { o: Obj; p: number; seed: number }) {
       <g clipPath={undefined}>
         {line}
         <circle cx={sx(a)} cy={sy(ya)} r={10} fill={OCHRE} />
-        <Text x={sx(a)} y={sy(ya) + 30} size={28}>{`x = ${fmt(a)}`}</Text>
+        <Text x={sx(a) + 16} y={sy(ya) + 30} size={28} anchor="start">{`x = ${fmt(a)}`}</Text>
       </g>
     );
   }

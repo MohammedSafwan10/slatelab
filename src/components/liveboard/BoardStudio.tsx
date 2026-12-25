@@ -100,7 +100,7 @@ export default function BoardStudio() {
   const [recent, setRecent] = useState<Lesson[]>([]);
   const abort = useRef<AbortController | null>(null);
   const handled = useRef(0);
-  const { speak, stop, load, speaking } = useNarration(lesson.language, muted, rate);
+  const { speak, stop, forget, load, speaking } = useNarration(lesson.language, muted, rate);
   const [tall, setTall] = useState(() => window.matchMedia(PHONE).matches);
   useEffect(() => {
     const query = window.matchMedia(PHONE);
@@ -167,7 +167,7 @@ export default function BoardStudio() {
 
   useEffect(() => {
     if (!playing || asking || prompting || !say) return;
-    speak(say, setT, () => setEnded((n) => n + 1));
+    speak(say, setT, () => setEnded((n) => n + 1), true);
     return stop;
   }, [playing, asking, prompting, index, say, speak, stop]);
 
@@ -205,6 +205,7 @@ export default function BoardStudio() {
   const reset = () => {
     abort.current?.abort();
     stop();
+    forget();
     setIndex(0);
     setT(0);
     setError("");
@@ -282,6 +283,8 @@ export default function BoardStudio() {
 
   const goTo = (i: number, play = playing) => {
     stop();
+    // Jumping to a step starts its sentence from the beginning.
+    forget();
     setIndex(Math.max(0, Math.min(slides.length - 1, i)));
     setT(play ? 0 : 1);
     setPlaying(play);
@@ -291,7 +294,8 @@ export default function BoardStudio() {
     if (!slides.length) return;
     setAsking(false);
     setPrompting(false);
-    if (!playing && index >= slides.length - 1) goTo(0, true);
+    // Play on a finished lesson starts it over.
+    if (!playing && index >= slides.length - 1 && (!onBoard || t >= 1)) goTo(0, true);
     else setPlaying(!playing);
   };
 

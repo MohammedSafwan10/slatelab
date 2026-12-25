@@ -12,6 +12,9 @@ export function useNarration(language: LanguageCode, muted: boolean, rate = 1) {
   const cache = useRef(new Map<string, Promise<string | null>>());
   const [speaking, setSpeaking] = useState(false);
   const stopRef = useRef<() => void>(() => {});
+  /** How far each paused sentence got, so play continues from there. */
+  const paused = useRef(new Map<string, number>());
+  const forget = useCallback(() => paused.current.clear(), []);
 
   const load = useCallback(
     (text: string) => {
@@ -41,7 +44,7 @@ export function useNarration(language: LanguageCode, muted: boolean, rate = 1) {
   const stop = useCallback(() => stopRef.current(), []);
 
   const speak = useCallback(
-    (text: string, onProgress: (t: number) => void, onDone: () => void) => {
+    (text: string, onProgress: (t: number) => void, onDone: () => void, resumable = false) => {
       stopRef.current();
       let stopped = false;
       let frame = 0;
@@ -52,7 +55,9 @@ export function useNarration(language: LanguageCode, muted: boolean, rate = 1) {
         audio?.pause();
         setSpeaking(false);
       };
-      onProgress(0);
+      const key = `${language}:${text}`;
+      const from = (resumable && paused.current.get(key)) || 0;
+      onProgress(from);
       void (async () => {
         const uri = muted ? null : await load(text);
         if (stopped) return;
@@ -60,14 +65,22 @@ export function useNarration(language: LanguageCode, muted: boolean, rate = 1) {
           audio = new Audio(uri);
           playing.current = audio;
           audio.defaultPlaybackRate = audio.playbackRate = speed.current;
+          if (from) {
+            const ready = audio;
+            await new Promise((done) => {
+              ready.onloadedmetadata = ready.onerror = done;
+            });
+            if (stopped) return;
+            if (Number.isFinite(ready.duration)) ready.currentTime = from * ready.duration;
+          }
           await audio.play().catch(() => (audio = null));
           if (stopped) return audio?.pause();
           setSpeaking(Boolean(audio));
         }
         // Without sound, move at reading speed.
-        let spoken = 0;
-        let last = performance.now();
         const silentMs = Math.max(2500, text.split(/\s+/).length * 370);
+        let spoken = from * silentMs;
+        let last = performance.now();
         const tick = () => {
           if (stopped) return;
           const known = audio && Number.isFinite(audio.duration) && audio.duration > 0;
@@ -77,6 +90,10 @@ export function useNarration(language: LanguageCode, muted: boolean, rate = 1) {
           const value = known ? audio!.currentTime / audio!.duration : spoken / silentMs;
           const done = audio ? audio.ended : value >= 1;
           onProgress(done ? 1 : Math.min(1, value));
+          if (resumable) {
+            if (done) paused.current.delete(key);
+            else paused.current.set(key, value);
+          }
           if (!done) frame = requestAnimationFrame(tick);
           else {
             setSpeaking(false);
@@ -86,10 +103,10 @@ export function useNarration(language: LanguageCode, muted: boolean, rate = 1) {
         tick();
       })();
     },
-    [load, muted],
+    [load, muted, language],
   );
 
   useEffect(() => () => stopRef.current(), []);
 
-  return { speak, stop, load, speaking };
+  return { speak, stop, forget, load, speaking };
 }

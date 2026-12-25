@@ -219,6 +219,7 @@ function Flow({ o, p, seed }: Props) {
               <g opacity={q}>
                 <Lines x={0} y={y} text={name} size={40} color={hot(o, i)} />
               </g>
+              {lane && still() && <path d={`M0 ${y + 70} V${y + step - 70} m-16 -18 l16 18 l16 -18`} fill="none" stroke={MUTED} strokeWidth={3} strokeLinecap="round" />}
               {lane && !still() &&
                 Array.from({ length: 5 }, (_, k) => (
                   <circle key={k} r={8} cx={((k % 3) - 1) * 16} fill={OCHRE}>
@@ -250,6 +251,7 @@ function Flow({ o, p, seed }: Props) {
               <>
                 <Stroke shape={["line", x + 96, -30, x + gap - 96, -30]} seed={seed + i + 20} p={1} color={MUTED} width={2} />
                 <Stroke shape={["line", x + 96, 30, x + gap - 96, 30]} seed={seed + i + 25} p={1} color={MUTED} width={2} />
+                {still() && <path d={`M${x + 110} 0 H${x + gap - 110} m-18 -16 l18 16 l-18 16`} fill="none" stroke={MUTED} strokeWidth={3} strokeLinecap="round" />}
                 {!still() &&
                   Array.from({ length: 6 }, (_, k) => (
                     <circle key={k} r={8} cy={((k % 3) - 1) * 14} fill={OCHRE}>
