@@ -29,7 +29,7 @@ Any AI coding agent working in this repository reads this file and [`HANDOFF.md`
 | `src/lib/liveboard/photos.ts` | Article title to a free Wikipedia photo, checked by Clef (server only) |
 | `src/lib/liveboard/play.ts` | Activities built from the board's figures |
 | `src/components/liveboard/` | `BoardStudio` (player), `BoardCanvas`, `figures`, `diagrams`, `sceneFigure`, `sprites` |
-| `src/lib/prompts/` | Quiz, sorting activity and Raise Hand prompts |
+| `src/lib/prompts/` | Quiz and Raise Hand prompts |
 
 Rules:
 

@@ -37,14 +37,8 @@ export const MasteryQuestionSchema = z.object({
   hint: z.string().max(300).optional(),
 });
 
-export const SceneTypeSchema = z.enum(["sort_game", "mastery_check"]);
+export const SceneTypeSchema = z.enum(["mastery_check"]);
 export type SceneType = z.infer<typeof SceneTypeSchema>;
-
-/** Model-written extra: a sorting activity, used only when the board drew nothing playable. */
-export const SortGameSchema = z.object({
-  columns: z.array(z.string().min(1).max(30)).length(2),
-  cards: z.array(z.object({ text: z.string().min(1).max(60), column: z.number().int().min(0).max(1) })).min(4).max(8),
-});
 
 /** What /api/scene returns after a board lesson. */
 export const SceneSchema = z.object({
@@ -53,9 +47,8 @@ export const SceneSchema = z.object({
   shortTitle: z.string().min(1).max(36),
   title: z.string().min(1).max(140),
   type: SceneTypeSchema,
-  /** Spoken lines. Only the quiz has them. */
+  /** Spoken lines. */
   beats: z.array(BeatSchema).max(6).default([]),
-  game: SortGameSchema.optional(),
   check: MasteryQuestionSchema.optional(),
 });
 
@@ -68,7 +61,7 @@ export const SceneRequestSchema = z.object({
   language: LanguageCodeSchema.default("enhi"),
   level: LevelSchema.default("college"),
   type: SceneTypeSchema,
-  /** What the board lesson said, so the lab and quiz continue the same example. */
+  /** What the board lesson said, so the quiz continues the same example. */
   taught: z.string().max(2000).default(""),
 });
 

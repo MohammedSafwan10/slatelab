@@ -24,8 +24,6 @@ interface Lesson {
   /** Drawings looked up for the nouns in this lesson. */
   art?: Record<string, Art>;
   photos?: Record<string, Photo>;
-  /** A model-written sorting activity, only for lessons with nothing else to play with. */
-  extra?: Play;
   check?: Scene;
 }
 
@@ -36,15 +34,9 @@ const PHONE = "(orientation: portrait) and (max-width: 700px)";
 const blank: Lesson = { id: "", topic: "", language: "en-IN", level: "college", steps: [] };
 const seconds = (say: string) => Math.max(3, Math.round(say.split(/\s+/).length * 0.4));
 
-/** The lab and quiz for a finished lesson. */
-async function followUps(lesson: Lesson): Promise<Pick<Lesson, "extra" | "check">> {
-  const states = lesson.steps.reduce<BoardState[]>((all, step) => [...all, applyStep(all[all.length - 1] ?? EMPTY, step)], []);
-  const [game, check] = await Promise.all([
-    buildPlays(states).length ? undefined : fetchScene(lesson, "sort_game"),
-    fetchScene(lesson, "mastery_check"),
-  ]);
-  const extra: Play | undefined = game?.game && { type: "sort", title: `${game.game.columns[0]} or ${game.game.columns[1]}?`, ...game.game };
-  return { extra, check };
+/** The quiz for a finished lesson. */
+async function followUps(lesson: Lesson): Promise<Pick<Lesson, "check">> {
+  return { check: await fetchScene(lesson) };
 }
 
 /** The activity's spoken invitation, in the lesson's language. */
@@ -67,7 +59,7 @@ function history(): Lesson[] {
   }
 }
 
-async function fetchScene(lesson: Lesson, type: "sort_game" | "mastery_check"): Promise<Scene | undefined> {
+async function fetchScene(lesson: Lesson): Promise<Scene | undefined> {
   const res = await fetch("/api/scene", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -75,7 +67,7 @@ async function fetchScene(lesson: Lesson, type: "sort_game" | "mastery_check"): 
       topic: lesson.topic.slice(0, 300),
       language: lesson.language,
       level: lesson.level,
-      type,
+      type: "mastery_check",
       taught: lesson.steps.map((step) => step.say).join(" ").slice(0, 2000),
     }),
   }).catch(() => null);
@@ -128,8 +120,8 @@ export default function BoardStudio() {
   const plays = useMemo(() => {
     if (loading) return [];
     const drawn = buildPlays(states);
-    return drawn.length ? drawn : lesson.extra ? [lesson.extra] : [];
-  }, [states, loading, lesson.extra]);
+    return drawn;
+  }, [states, loading]);
   const [invite, setInvite] = useState("");
   const firstPlay = plays[0]?.type;
   useEffect(() => {
@@ -296,7 +288,7 @@ export default function BoardStudio() {
       const { translations } = (await res.json()) as { translations: Record<string, string> };
       const moved = { ...lesson, language: lang, steps: lesson.steps.map((s, i) => ({ ...s, say: translations[`${i}`] ?? s.say })) };
       // The lab and quiz are written for one language, so build them again.
-      setLesson({ ...moved, extra: undefined, check: undefined });
+      setLesson({ ...moved, check: undefined });
       const after = await followUps(moved);
       setLesson((l) => (l.id === moved.id && l.language === lang ? { ...l, ...after } : l));
     }

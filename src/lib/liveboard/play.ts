@@ -9,8 +9,7 @@ export type Play =
   | { type: "slope"; fn: string; xMin: number; xMax: number }
   /** Put items in the right order. `fixed` items are already placed. */
   | { type: "order"; title: string; items: string[]; slots?: string[]; fixed: number }
-  /** Send each card to the right column. */
-  | { type: "sort"; title: string; columns: string[]; cards: Array<{ text: string; column: number }> };
+  /** Send each card to the right column. */;
 
 const unique = (items: string[]) => new Set(items.map((s) => s.toLowerCase())).size === items.length;
 
@@ -25,35 +24,6 @@ function orderPlay(o: Obj): Play | null {
   // A cycle has no true start, so the first stage is given.
   if (o.kind === "cycle") return { type: "order", title: "Complete the cycle", items, fixed: 1 };
   return { type: "order", title: "Rebuild the path, start to end", items, fixed: 0 };
-}
-
-function comparePlay(o: Obj): Play | null {
-  const [a, b] = o.labels ?? [];
-  const left = o.left ?? [];
-  const right = o.right ?? [];
-  if (!a || !b || left.length + right.length < 4 || !unique([...left, ...right])) return null;
-  return {
-    type: "sort",
-    title: `${a} or ${b}?`,
-    columns: [a, b],
-    cards: [...left.map((text) => ({ text, column: 0 })), ...right.map((text) => ({ text, column: 1 }))],
-  };
-}
-
-function treePlay(o: Obj): Play | null {
-  const names = o.labels ?? [];
-  const parents = (o.values ?? []).map(Number);
-  const isParent = (i: number) => parents.includes(i);
-  // Leaves go under their parent. A tree with one branching point has nothing to sort.
-  const leaves = names.map((_, i) => i).filter((i) => !isParent(i) && parents[i] >= 0);
-  const groups = [...new Set(leaves.map((i) => parents[i]))].filter((g) => names[g]);
-  if (groups.length < 2 || leaves.length < 3 || !unique(names)) return null;
-  return {
-    type: "sort",
-    title: "Where does each one belong?",
-    columns: groups.map((g) => names[g]),
-    cards: leaves.filter((i) => groups.includes(parents[i])).map((i) => ({ text: names[i], column: groups.indexOf(parents[i]) })),
-  };
 }
 
 function playFor(o: Obj): Play | null {
@@ -80,16 +50,12 @@ function playFor(o: Obj): Play | null {
     case "flow":
     case "layers":
       return orderPlay(o);
-    case "compare":
-      return comparePlay(o);
-    case "tree":
-      return treePlay(o);
     default:
       return null;
   }
 }
 
-const RANK: Play["type"][] = ["search", "grow", "wave", "triangle", "slope", "sort", "order"];
+const RANK: Play["type"][] = ["search", "grow", "wave", "triangle", "slope", "order"];
 
 /** Up to two activities, the most hands-on first. Uses each figure in its last, fullest form. */
 export function buildPlays(states: BoardState[]): Play[] {
@@ -110,5 +76,4 @@ export const INVITE: Record<Play["type"], string> = {
   triangle: "Your turn. Change the two sides and watch the three squares.",
   slope: "Your turn. Slide the point along the curve and watch the slope.",
   order: "Your turn. Tap the pieces in the right order.",
-  sort: "Your turn. Send each card to the side where it belongs.",
 };

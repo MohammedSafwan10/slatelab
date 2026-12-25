@@ -1,4 +1,4 @@
-import type { LanguageCode, LessonLevel, SceneType } from "@/lib/schemas/lesson";
+import type { LanguageCode, LessonLevel } from "@/lib/schemas/lesson";
 import { VOICE_PROFILES } from "@/lib/sarvam/voices";
 
 const LEVELS: Record<LessonLevel, string> = {
@@ -7,26 +7,15 @@ const LEVELS: Record<LessonLevel, string> = {
   deep: "an experienced engineer: exact mechanics, trade-offs and edge cases",
 };
 
-export function buildScenePrompt(type: SceneType, language: LanguageCode, level: LessonLevel): string {
+export function buildScenePrompt(language: LanguageCode, level: LessonLevel): string {
   const voice = VOICE_PROFILES[language];
   const base = `You are SlateLab's teacher. Audience: ${LEVELS[level]}.
 OUTPUT STRICT RAW JSON ONLY.`;
 
-  if (type === "sort_game") {
-    return `${base}
-All text is clean English.
-
-Make a sorting activity from the lesson: two clearly different groups and 6 cards, 3 for each. Every card must belong to exactly one group, beyond argument. Use what the lesson taught, or one step beyond it. Use only well-established facts. No card repeats its group name.
-If the lesson is one simple fact or sum, or any card could fairly go in either group, do not force it: return {"skip": true}.
-
-RETURN:
-{"game": {"columns": ["Group A", "Group B"], "cards": [{"text": "max 6 words", "column": 0}, {"text": "...", "column": 1}]}}`;
-  }
-
   return `${base}
 - ${voice.promptInstruction}
 - Write the question, quickChoices, hint, expectedConcept and narration in ${voice.label}, exactly as described above, so the learner reads the quiz in the language of the lesson. Keep each choice under 120 characters.
-- Narration: 2 short spoken sentences. No markdown, emojis or SSML.
+${language === "enhi" ? "- Hinglish is a mix, never pure Hindi: the question and EVERY choice keep the everyday and subject words in English letters (animal, group, type, family, cat), never formal Hindi words like श्रेणी or प्रजाति. Like 'अगर कोई cat roar कर सकती है, तो वो किस group में आएगी?'\n" : ""}- Narration: 2 short spoken sentences. No markdown, emojis or SSML.
 
 Write 1 sharp conceptual question (not trivia) with 3 plausible quickChoices (1 right, 2 real misconceptions). The narration introduces the question.
 - The question applies the lesson's idea to a new case, and can be answered from what the lesson taught.

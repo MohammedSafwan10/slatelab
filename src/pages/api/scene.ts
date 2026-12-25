@@ -3,10 +3,9 @@ import { getSarvamClient } from "@/lib/sarvam/client";
 import { normalizeSarvamError } from "@/lib/sarvam/errors";
 import { checkGlobalBudget, checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
 import { SceneRequestSchema, SceneSchema, type SceneType } from "@/lib/schemas/lesson";
-import { buildScenePrompt } from "@/lib/prompts/quizAndSort";
+import { buildScenePrompt } from "@/lib/prompts/quiz";
 
 const LABELS: Record<SceneType, { id: string; indexLabel: string; shortTitle: string; title: string }> = {
-  sort_game: { id: "lab", indexLabel: "L", shortTitle: "Try it", title: "Try it yourself" },
   mastery_check: { id: "check", indexLabel: "Q", shortTitle: "Check", title: "Check your understanding" },
 };
 
@@ -17,7 +16,7 @@ const stripNulls = (value: unknown): unknown =>
       ? Object.fromEntries(Object.entries(value).filter(([, v]) => v !== null).map(([k, v]) => [k, stripNulls(v)]))
       : value;
 
-/** The quiz that follows a board lesson, and a sorting activity when one is needed. */
+/** The quiz that follows a board lesson. */
 export const POST: APIRoute = async ({ request }) => {
   const limit = checkRateLimit(`scene:${getClientIp(request)}`, 30, 60_000);
   if (!limit.allowed) return Response.json({ error: "Too many requests. Please wait a moment." }, { status: 429 });
@@ -31,7 +30,7 @@ export const POST: APIRoute = async ({ request }) => {
       const response = await getSarvamClient().chat.completionsV2({
         model: "deepseekv4.1-flash-1017-interactive" as never,
         messages: [
-          { role: "system", content: buildScenePrompt(type, language, level) },
+          { role: "system", content: buildScenePrompt(language, level) },
           { role: "user", content: `Topic: ${topic}\nThe lesson just taught: ${taught}` },
         ],
         temperature: attempt === 0 ? 0.3 : 0.12,
@@ -45,10 +44,8 @@ export const POST: APIRoute = async ({ request }) => {
       } catch {
         continue;
       }
-      // No honest two groups: the lesson goes straight to the quiz.
-      if (type === "sort_game" && (json as { skip?: unknown } | null)?.skip === true) return Response.json({});
       const scene = SceneSchema.safeParse({ ...(json as object), ...LABELS[type], type });
-      if (scene.success && (type === "sort_game" ? scene.data.game : scene.data.check)) {
+      if (scene.success && scene.data.check) {
         // The model tends to put the right answer second, so the order is shuffled here.
         const choices = scene.data.check?.quickChoices;
         for (let i = (choices?.length ?? 0) - 1; i > 0; i--) {

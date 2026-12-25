@@ -106,55 +106,6 @@ function Order({ play }: { play: Of<"order"> }) {
   );
 }
 
-function Sort({ play }: { play: Of<"sort"> }) {
-  const [deck, setDeck] = useState(() => shuffle(play.cards));
-  const [index, setIndex] = useState(0);
-  const [wrong, setWrong] = useState<number | null>(null);
-  const [misses, setMisses] = useState(0);
-  const card = deck[index];
-
-  const send = (column: number) => {
-    if (!card) return;
-    if (column === card.column) {
-      setIndex((n) => n + 1);
-      setWrong(null);
-    } else {
-      setWrong(column);
-      setMisses((n) => n + 1);
-    }
-  };
-
-  return (
-    <>
-      <Title>{play.title}</Title>
-      <div className="flex min-h-20 items-center justify-center">
-        {card ? (
-          <p key={card.text} className="font-chalk animate-chalk-fade relative px-8 py-3 text-center text-3xl text-[#f2efe6]">
-            <Outline />
-            {card.text}
-          </p>
-        ) : (
-          <Plain onClick={() => { setDeck(shuffle(play.cards)); setIndex(0); setMisses(0); }}>Again</Plain>
-        )}
-      </div>
-      <div className="grid gap-4" style={{ gridTemplateColumns: `repeat(${Math.min(3, play.columns.length)}, minmax(0, 1fr))` }}>
-        {play.columns.map((name, column) => (
-          <button key={name} type="button" onClick={() => send(column)} disabled={!card} className="relative flex min-h-44 cursor-pointer flex-col items-center gap-2 px-3 py-4 disabled:cursor-default">
-            <Outline tone={wrong === column ? "wrong" : "faint"} />
-            <span className="font-chalk text-3xl text-[#e5ad54]">{name}</span>
-            {deck.slice(0, index).filter((c) => c.column === column).map((c) => (
-              <span key={c.text} className="font-chalk chalk-write text-2xl text-[#f2efe6]">{c.text}</span>
-            ))}
-          </button>
-        ))}
-      </div>
-      <Says good={!card || wrong === null}>
-        {!card ? (misses ? `Sorted, with ${misses} wrong ${misses === 1 ? "try" : "tries"}.` : "All sorted, first time!") : wrong !== null ? "Not that side. Think again." : `Tap where it belongs. ${deck.length - index} left.`}
-      </Says>
-    </>
-  );
-}
-
 function Search({ play }: { play: Of<"search"> }) {
   const deal = () => play.values[Math.floor(Math.random() * play.values.length)];
   const [target, setTarget] = useState(deal);
@@ -335,7 +286,6 @@ function Wave() {
 function Activity({ play }: { play: Play }) {
   switch (play.type) {
     case "order": return <Order play={play} />;
-    case "sort": return <Sort play={play} />;
     case "search": return <Search play={play} />;
     case "grow": return <Grow play={play} />;
     case "triangle": return <Triangle play={play} />;
