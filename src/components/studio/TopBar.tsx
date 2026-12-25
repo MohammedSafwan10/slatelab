@@ -23,6 +23,8 @@ interface TopBarProps {
   onReteachAtLevel: () => void;
   onToggleMute: () => void;
   onOpenNewTopic: () => void;
+  /** On the home board there is no topic to leave or replace. */
+  home?: boolean;
 }
 
 const LEVELS: Array<{ id: LessonLevel; label: string; hint: string }> = [
@@ -164,9 +166,10 @@ export default function TopBar({
   onReteachAtLevel,
   onToggleMute,
   onOpenNewTopic,
+  home = false,
 }: TopBarProps) {
   const levelLabel = LEVELS.find((l) => l.id === level)?.label ?? level;
-  const levelDiffers = level !== lessonLevel;
+  const levelDiffers = !home && level !== lessonLevel;
 
   const languageOptions: MenuOption<LanguageCode>[] = (
     Object.keys(VOICE_PROFILES) as LanguageCode[]
@@ -192,7 +195,7 @@ export default function TopBar({
         >
           Slate<span className="text-[#d99b3e]">Lab</span>
         </a>
-        <span className="hidden md:inline text-[#3c4349]">/</span>
+        {topic && <span className="hidden md:inline text-[#3c4349]">/</span>}
         <span className="hidden md:inline text-sm text-[#9ea6ac] truncate">
           {topic}
         </span>
@@ -200,14 +203,16 @@ export default function TopBar({
 
       {/* Right: Borderless transparent controls + custom matte dropdowns */}
       <div className="flex items-center gap-1.5 shrink-0">
-        <button
-          type="button"
-          onClick={onOpenNewTopic}
-          className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md bg-transparent hover:bg-[#1e2225]/70 text-xs font-medium text-[#f2efe6] hover:text-[#e5ad54] transition-colors cursor-pointer"
-        >
-          <Plus className="w-3.5 h-3.5 text-[#d99b3e]" />
-          <span>New Topic</span>
-        </button>
+        {!home && (
+          <button
+            type="button"
+            onClick={onOpenNewTopic}
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md bg-transparent hover:bg-[#1e2225]/70 text-xs font-medium text-[#f2efe6] hover:text-[#e5ad54] transition-colors cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5 text-[#d99b3e]" />
+            <span>New Topic</span>
+          </button>
+        )}
 
         <div className="flex items-center">
           <SlateMenu

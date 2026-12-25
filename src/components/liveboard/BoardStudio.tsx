@@ -27,13 +27,6 @@ interface Lesson {
 
 const HISTORY = "slatelab:board_v1";
 const PHONE = "(orientation: portrait) and (max-width: 700px)";
-const SUGGESTIONS = [
-  "How binary search works",
-  "Derivative as the slope of a tangent",
-  "How compound interest grows money",
-  "Pythagorean theorem",
-  "How a Wi-Fi router gets a web page to your phone",
-];
 const blank: Lesson = { id: "", topic: "", language: "en-IN", level: "college", steps: [] };
 const seconds = (say: string) => Math.max(3, Math.round(say.split(/\s+/).length * 0.4));
 
@@ -321,7 +314,8 @@ export default function BoardStudio() {
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-[#121517]">
       <TopBar
-        topic={lesson.topic || "New board"}
+        topic={prompting ? "" : lesson.topic}
+        home={prompting}
         language={language}
         level={level}
         lessonLevel={lesson.steps.length ? lesson.level : level}
@@ -344,10 +338,9 @@ export default function BoardStudio() {
 
       <main className="slate-surface relative flex min-h-0 flex-1 flex-col">
         {prompting ? (
-          <div className="relative z-10 flex min-h-0 flex-1 overflow-y-auto px-5">
+          <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto px-5">
             <OnSlatePrompt
-              suggestions={SUGGESTIONS}
-              recentTopics={recent.map((l) => ({ id: l.id, topic: l.topic }))}
+              recentTopics={recent.map((l) => ({ id: l.id, topic: l.topic, detail: `${VOICE_PROFILES[l.language].label}, ${l.steps.length} steps` }))}
               onSelectRecent={(id) => {
                 const found = recent.find((l) => l.id === id);
                 if (!found) return;
@@ -358,7 +351,7 @@ export default function BoardStudio() {
                 setLevel(found.level);
                 setPlaying(true);
               }}
-              onCancel={() => lesson.id && setPrompting(false)}
+              onCancel={lesson.id ? () => setPrompting(false) : undefined}
               onTopic={(topic) => void teach(topic)}
             />
           </div>
@@ -414,7 +407,8 @@ export default function BoardStudio() {
         />
       )}
 
-      <BottomDock
+      {/* No player until there is something to play. */}
+      {!prompting && <BottomDock
         scenes={chapters}
         activeSceneIndex={activeChapter}
         caption={caption}
@@ -437,7 +431,7 @@ export default function BoardStudio() {
           setPrompting(false);
           setAsking(true);
         }}
-      />
+      />}
     </div>
   );
 }
