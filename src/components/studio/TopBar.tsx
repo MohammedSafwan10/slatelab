@@ -1,4 +1,4 @@
-import { Plus, Volume2, VolumeX } from "lucide-react";
+import { ArrowRight, Loader2, Plus, Volume2, VolumeX } from "lucide-react";
 import type { LanguageCode, LessonLevel } from "@/lib/schemas/lesson";
 import { VOICE_PROFILES } from "@/lib/sarvam/voices";
 
@@ -6,9 +6,12 @@ interface TopBarProps {
   topic: string;
   language: LanguageCode;
   level: LessonLevel;
+  lessonLevel: LessonLevel;
   muted: boolean;
+  translating?: boolean;
   onChangeLanguage: (lang: LanguageCode) => void;
   onChangeLevel: (level: LessonLevel) => void;
+  onReteachAtLevel: () => void;
   onToggleMute: () => void;
   onOpenNewTopic: () => void;
 }
@@ -23,12 +26,17 @@ export default function TopBar({
   topic,
   language,
   level,
+  lessonLevel,
   muted,
+  translating = false,
   onChangeLanguage,
   onChangeLevel,
+  onReteachAtLevel,
   onToggleMute,
   onOpenNewTopic,
 }: TopBarProps) {
+  const levelLabel = LEVELS.find((l) => l.id === level)?.label ?? level;
+  const levelDiffers = level !== lessonLevel;
   return (
     <header className="h-14 shrink-0 bg-[#141719] border-b border-[#262c31] px-4 sm:px-7 flex items-center justify-between gap-3">
       {/* Left: Crisp SlateLab Wordmark + Active Topic */}
@@ -59,18 +67,24 @@ export default function TopBar({
         <label className="sr-only" htmlFor="slatelab-lang">
           Lesson language
         </label>
-        <select
-          id="slatelab-lang"
-          value={language}
-          onChange={(e) => onChangeLanguage(e.target.value as LanguageCode)}
-          className="h-8 px-2.5 rounded-md bg-[#181c1f] border border-[#32383e] text-xs text-[#e3e7ea] focus:outline-none focus:border-[#d99b3e] cursor-pointer"
-        >
-          {(Object.keys(VOICE_PROFILES) as LanguageCode[]).map((code) => (
-            <option key={code} value={code} className="bg-[#181c1f]">
-              {VOICE_PROFILES[code].label}
-            </option>
-          ))}
-        </select>
+        <div className="relative flex items-center">
+          <select
+            id="slatelab-lang"
+            value={language}
+            disabled={translating}
+            onChange={(e) => onChangeLanguage(e.target.value as LanguageCode)}
+            className="h-8 px-2.5 rounded-md bg-[#181c1f] border border-[#32383e] text-xs text-[#e3e7ea] focus:outline-none focus:border-[#d99b3e] cursor-pointer disabled:opacity-60"
+          >
+            {(Object.keys(VOICE_PROFILES) as LanguageCode[]).map((code) => (
+              <option key={code} value={code} className="bg-[#181c1f]">
+                {VOICE_PROFILES[code].label}
+              </option>
+            ))}
+          </select>
+          {translating && (
+            <Loader2 className="w-3.5 h-3.5 animate-spin text-[#d99b3e] ml-1.5 shrink-0" />
+          )}
+        </div>
 
         <label className="sr-only" htmlFor="slatelab-level">
           Lesson depth
@@ -87,6 +101,18 @@ export default function TopBar({
             </option>
           ))}
         </select>
+
+        {levelDiffers && (
+          <button
+            type="button"
+            onClick={onReteachAtLevel}
+            className="hidden sm:inline-flex items-center gap-1 h-8 px-2.5 rounded-md bg-[#d99b3e] hover:bg-[#e5ad54] text-[#17140f] font-semibold text-xs transition-colors cursor-pointer"
+            title={`Rebuild "${topic}" at ${levelLabel} depth`}
+          >
+            <span>Re-teach ({levelLabel})</span>
+            <ArrowRight className="w-3 h-3" />
+          </button>
+        )}
 
         <button
           type="button"

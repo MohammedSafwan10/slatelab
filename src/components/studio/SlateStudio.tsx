@@ -15,8 +15,11 @@ import ChalkCanvas from "@/components/board/ChalkCanvas";
 import OnSlatePrompt from "@/components/board/OnSlatePrompt";
 import RaiseHandCard from "@/components/board/RaiseHandCard";
 
+import { VOICE_PROFILES } from "@/lib/sarvam/voices";
+
 const STORAGE_ACTIVE_KEY = "slatelab:active_lesson_v2";
 const STORAGE_HISTORY_KEY = "slatelab:history_v2";
+const STORAGE_PREFS_KEY = "slatelab:prefs_v1";
 
 interface StreamingLessonState {
   id: string;
@@ -94,12 +97,34 @@ export default function SlateStudio() {
   const [newTopicOpen, setNewTopicOpen] = useState<boolean>(false);
   const [failedScenes, setFailedScenes] = useState<Record<number, string>>({});
   const [recentLessons, setRecentLessons] = useState<StreamingLessonState[]>([]);
+  const [translatingLang, setTranslatingLang] = useState<LanguageCode | null>(
+    null
+  );
   const hydratedRef = useRef<boolean>(false);
+  const translateAbortRef = useRef<AbortController | null>(null);
+  const translateGenRef = useRef<number>(0);
 
-  // Restore last active lesson + recent history on client mount (survives page reload!)
+  // Restore saved preferences + last active lesson + recent history on client mount
   useEffect(() => {
     try {
       setRecentLessons(loadSavedHistory());
+      const prefsRaw = localStorage.getItem(STORAGE_PREFS_KEY);
+      if (prefsRaw) {
+        const prefs = JSON.parse(prefsRaw) as {
+          language?: LanguageCode;
+          level?: LessonLevel;
+          muted?: boolean;
+        };
+        if (prefs.language && prefs.language in VOICE_PROFILES) {
+          setLanguage(prefs.language);
+        }
+        if (prefs.level === "eli5" || prefs.level === "college" || prefs.level === "deep") {
+          setLevel(prefs.level);
+        }
+        if (typeof prefs.muted === "boolean") {
+          setMuted(prefs.muted);
+        }
+      }
       const raw = localStorage.getItem(STORAGE_ACTIVE_KEY);
       if (raw) {
         const saved = JSON.parse(raw) as {
@@ -127,6 +152,19 @@ export default function SlateStudio() {
       hydratedRef.current = true;
     }
   }, []);
+
+  // Persist user preferences (language, level, muted) across reloads
+  useEffect(() => {
+    if (!hydratedRef.current) return;
+    try {
+      localStorage.setItem(
+        STORAGE_PREFS_KEY,
+        JSON.stringify({ language, level, muted })
+      );
+    } catch {
+      // Ignore quota errors
+    }
+  }, [language, level, muted]);
 
   // Persist active lesson & recent boards whenever scenes finish loading
   useEffect(() => {
@@ -689,15 +727,122 @@ export default function SlateStudio() {
     </div>
   ) : undefined;
 
+  // Live Mid-Lesson Language Switch powered by Sarvam Mayura v1 (keeps 60fps animations running!)
+  const handleChangeLanguage = useCallback(
+    async (nextLang: LanguageCode) => {
+      setLanguage(nextLang);
+      if (newTopicOpen || nextLang === state.language) return;
+
+      const loadedEntries = Object.entries(state.loadedScenes);
+      if (loadedEntries.length === 0) return;
+
+      translateAbortRef.current?.abort();
+      const controller = new AbortController();
+      translateAbortRef.current = controller;
+      translateGenRef.current += 1;
+      const myGen = translateGenRef.current;
+
+      const wasPlaying = isPlaying;
+      stopAudio();
+      setIsPlaying(false);
+      setTranslatingLang(nextLang);
+
+      const items: Array<{ id: string; text: string }> = [];
+      for (const [sIdx, sc] of loadedEntries) {
+        sc.beats.forEach((b, bIdx) => {
+          items.push({ id: `n:${sIdx}:${bIdx}`, text: b.narration });
+          items.push({ id: `c:${sIdx}:${bIdx}`, text: b.caption });
+        });
+        if (sc.check?.prompt) {
+          items.push({ id: `q:${sIdx}`, text: sc.check.prompt });
+        }
+      }
+
+      try {
+        const res = await fetch("/api/translate-lesson", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ targetLanguage: nextLang, items }),
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error("Translation failed");
+        const data = (await res.json()) as {
+          translations?: Record<string, string>;
+        };
+        if (myGen !== translateGenRef.current || !data.translations) return;
+
+        const map = data.translations;
+        setState((prev) => {
+          const updatedScenes: Record<number, Scene> = {};
+          for (const [k, sc] of Object.entries(prev.loadedScenes)) {
+            const sIdx = Number(k);
+            updatedScenes[sIdx] = {
+              ...sc,
+              beats: sc.beats.map((b, bIdx) => ({
+                ...b,
+                narration: map[`n:${sIdx}:${bIdx}`] ?? b.narration,
+                caption: map[`c:${sIdx}:${bIdx}`] ?? b.caption,
+              })),
+              check: sc.check
+                ? {
+                    ...sc.check,
+                    prompt: map[`q:${sIdx}`] ?? sc.check.prompt,
+                  }
+                : undefined,
+            };
+          }
+          return { ...prev, language: nextLang, loadedScenes: updatedScenes };
+        });
+
+        if (wasPlaying) setIsPlaying(true);
+      } catch (err) {
+        if ((err as { name?: string })?.name === "AbortError") return;
+      } finally {
+        if (myGen === translateGenRef.current) {
+          setTranslatingLang(null);
+        }
+      }
+    },
+    [isPlaying, newTopicOpen, state.language, state.loadedScenes, stopAudio]
+  );
+
+  // Re-teach current topic at newly selected depth (ELI5 / College / Deep Dive)
+  const handleReteachAtLevel = useCallback(async () => {
+    stopAudio();
+    setIsPlaying(false);
+    setRaiseHandOpen(false);
+    setNewTopicOpen(false);
+    try {
+      const res = await fetch("/api/outline", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic: state.topic,
+          language,
+          level,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.outline) {
+        handleOutlineReady(data.outline as LessonOutline);
+      }
+    } catch {
+      // Ignore network errors
+    }
+  }, [handleOutlineReady, language, level, state.topic, stopAudio]);
+
   return (
     <div className="min-h-dvh lg:h-dvh flex flex-col bg-[#121517] lg:overflow-hidden">
       <TopBar
         topic={state.topic}
         language={language}
         level={level}
+        lessonLevel={state.level}
         muted={muted}
-        onChangeLanguage={setLanguage}
+        translating={Boolean(translatingLang)}
+        onChangeLanguage={(lang) => void handleChangeLanguage(lang)}
         onChangeLevel={setLevel}
+        onReteachAtLevel={() => void handleReteachAtLevel()}
         onToggleMute={() => {
           setMuted((m) => !m);
           stopAudio();
@@ -776,10 +921,12 @@ export default function SlateStudio() {
         caption={
           raiseHandOpen || newTopicOpen
             ? ""
-            : activeBeat?.caption ??
-              (activeScene
-                ? "Press Play to watch & hear this scene, or click any chalk element to Raise Hand."
-                : "Preparing your chalkboard...")
+            : translatingLang
+              ? `Switching narration & subtitles to ${VOICE_PROFILES[translatingLang].label}...`
+              : activeBeat?.caption ??
+                (activeScene
+                  ? "Press Play to watch & hear this scene, or click any element to Raise Hand."
+                  : "Preparing your chalkboard...")
         }
         isPlaying={isPlaying}
         isSpeaking={isSpeaking}
