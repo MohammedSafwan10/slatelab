@@ -6,8 +6,9 @@ import { checkGlobalBudget, checkRateLimit, getClientIp } from "@/lib/security/r
 import { LanguageCodeSchema, LevelSchema, type LanguageCode } from "@/lib/schemas/lesson";
 import { buildBoardPrompt } from "@/lib/liveboard/prompt";
 import { createStepExtractor } from "@/lib/liveboard/stepStream";
-import { parseStep } from "@/lib/liveboard/types";
+import { parseStep, type Step } from "@/lib/liveboard/types";
 import { createFacts } from "@/lib/liveboard/facts";
+import { findPhoto } from "@/lib/liveboard/photos";
 import { createPictures } from "@/lib/liveboard/pictures";
 import { VOICE_PROFILES } from "@/lib/sarvam/voices";
 
@@ -76,6 +77,21 @@ export const POST: APIRoute = async ({ request }) => {
         const expand = createFacts();
         let count = 0;
         const pictures = createPictures();
+        // Photos arrive on their own, so a slow one never holds up the lesson.
+        const photos = new Map<string, Promise<void>>();
+        const kinds = new Map<string, string>();
+        const wantPhotos = (step: Step) => {
+          for (const op of step.ops) {
+            if (op.op !== "add" && op.op !== "set") continue;
+            if (op.of) kinds.set(op.id, op.of.toLowerCase());
+            for (const title of op.wiki ?? []) {
+              if (!title || photos.has(title) || photos.size >= 10) continue;
+              photos.set(title, findPhoto(title, kinds.get(op.id) === "person").then((photo) => {
+                if (photo) send({ type: "photo", photos: { [title]: photo } });
+              }));
+            }
+          }
+        };
         for await (const chunk of stream) {
           if (cancelled) break;
           const text = chunk.choices?.[0]?.delta?.content;
@@ -90,15 +106,19 @@ export const POST: APIRoute = async ({ request }) => {
               const art = pictures(step);
               if (Object.keys(art).length) send({ type: "art", art });
               send({ type: "step", step, dropped, ms: Date.now() - started });
+              wantPhotos(step);
               dropped = 0;
             }
           }
         }
+        await Promise.race([Promise.all(photos.values()), new Promise((done) => setTimeout(done, 12_000))]);
         send(count ? { type: "done", ms: Date.now() - started } : { type: "error", error: "The model drew nothing." });
       } catch (err) {
         send({ type: "error", error: normalizeSarvamError(err).message });
       }
       if (!cancelled) controller.close();
+      // A photo that arrives after this has nowhere to go.
+      cancelled = true;
     },
     cancel() {
       cancelled = true;

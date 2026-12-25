@@ -4,10 +4,10 @@ import type { Kind, Obj } from "@/lib/liveboard/scene";
 import { BOARD, CHALK, MUTED, OCHRE, Shade, Stroke, Text, Written, clamp } from "./chalk";
 import Diagram from "./diagrams";
 import Scene from "./sceneFigure";
-import { Doodle, SPRITES } from "./sprites";
-import { ArtContext } from "./art";
+import { Doodle, Print, SPRITES } from "./sprites";
+import { ArtContext, PhotoContext } from "./art";
 
-export const FIGURE_KINDS: Kind[] = ["timeline", "compare", "cycle", "tree", "flow", "wave", "layers", "pie", "numberline", "diagram", "scene"];
+export const FIGURE_KINDS: Kind[] = ["photo", "timeline", "compare", "cycle", "tree", "flow", "wave", "layers", "pie", "numberline", "diagram", "scene"];
 
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -37,6 +37,9 @@ function Lines({ x, y, text, size, color, max = 14 }: { x: number; y: number; te
     </>
   );
 }
+
+/** An item's photo, unless an earlier item already shows it. */
+const photoOf = (o: Obj, i: number) => (o.wiki?.indexOf(o.wiki[i] ?? "") === i ? o.wiki[i] : undefined);
 
 /** The drawing for each item. An item with none keeps just its name, so the word is not written twice. */
 function usePics(o: Obj, count: number): Array<string | undefined> {
@@ -69,7 +72,7 @@ function Timeline({ o, p, seed }: Props) {
                 <Text x={-180} y={y} size={38} color={OCHRE}>{o.values?.[i] ?? ""}</Text>
                 <Lines x={pictured ? 45 : 90} y={y} text={name} size={pictured ? 34 : 38} color={hot(o, i)} max={pictured ? 12 : 15} />
               </g>
-              {pics[i] && <Doodle name={pics[i]} x={215} y={y} size={90} p={q} seed={seed + i * 7} />}
+              {pics[i] && <Doodle name={pics[i]} photo={photoOf(o, i)} x={215} y={y} size={90} p={q} seed={seed + i * 7} />}
             </g>
           );
         })}
@@ -96,7 +99,7 @@ function Timeline({ o, p, seed }: Props) {
               <Lines x={x} y={up ? -92 : 92} text={name} size={36} color={hot(o, i)} />
             </g>
             {/* The picture sits across the line from its name. */}
-            {pics[i] && <Doodle name={pics[i]} x={x} y={up ? 130 : -130} size={110} p={q} seed={seed + i * 7} />}
+            {pics[i] && <Doodle name={pics[i]} photo={photoOf(o, i)} x={x} y={up ? 130 : -130} size={110} p={q} seed={seed + i * 7} />}
           </g>
         );
       })}
@@ -226,7 +229,7 @@ function Tree({ o, p, seed }: Props) {
             <Shade shape={["rect", x - w / 2 + 3, y - half + 3, w - 6, half * 2 - 6]} seed={seed + i} p={q} color={hot(o, i)} opacity={0.1} />
             <Stroke shape={["rect", x - w / 2, y - half, w, half * 2]} seed={seed + i} p={q} color={hot(o, i)} />
             <g opacity={q}>
-              {pics[i] && <Doodle name={pics[i]} x={x} y={y - 26} size={84} p={q} seed={seed + i * 7} />}
+              {pics[i] && <Doodle name={pics[i]} photo={photoOf(o, i)} x={x} y={y - 26} size={84} p={q} seed={seed + i * 7} />}
               <Lines x={x} y={pics[i] ? y + 48 : y} text={name} size={narrow ? 30 : 36} color={hot(o, i)} max={narrow ? 11 : 15} />
             </g>
           </g>
@@ -252,7 +255,7 @@ function Flow({ o, p, seed }: Props) {
             <g key={i}>
               <Shade shape={["ellipse", 0, y, pics[i] ? 300 : 260, 120]} seed={seed + i} p={q} color={hot(o, i)} opacity={0.1} />
               <Stroke shape={["ellipse", 0, y, pics[i] ? 310 : 270, 130]} seed={seed + i} p={q} color={hot(o, i)} />
-              {pics[i] && <Doodle name={pics[i]} x={-80} y={y} size={88} p={q} seed={seed + i * 7} />}
+              {pics[i] && <Doodle name={pics[i]} photo={photoOf(o, i)} x={-80} y={y} size={88} p={q} seed={seed + i * 7} />}
               <g opacity={q}>
                 <Lines x={pics[i] ? 45 : 0} y={y} text={name} size={pics[i] ? 34 : 40} color={hot(o, i)} max={pics[i] ? 9 : 14} />
               </g>
@@ -282,7 +285,7 @@ function Flow({ o, p, seed }: Props) {
           <g key={i}>
             <Shade shape={["ellipse", x, 0, 170, pics[i] ? 180 : 120]} seed={seed + i} p={q} color={hot(o, i)} opacity={0.1} />
             <Stroke shape={["ellipse", x, 0, 180, pics[i] ? 196 : 130]} seed={seed + i} p={q} color={hot(o, i)} />
-            {pics[i] && <Doodle name={pics[i]} x={x} y={-30} size={86} p={q} seed={seed + i * 7} />}
+            {pics[i] && <Doodle name={pics[i]} photo={photoOf(o, i)} x={x} y={-30} size={86} p={q} seed={seed + i * 7} />}
             <g opacity={q}>
               <Lines x={x} y={pics[i] ? 48 : 0} text={name} size={pics[i] ? 32 : 38} color={hot(o, i)} max={11} />
             </g>
@@ -303,6 +306,25 @@ function Flow({ o, p, seed }: Props) {
         );
       })}
       {o.label && <Text x={0} y={pics.some(Boolean) ? 140 : 110} size={38} color={OCHRE}>{o.label}</Text>}
+    </>
+  );
+}
+
+/** One large photo with its name. Until it arrives, or if there is none, the drawing stands in. */
+function PhotoFigure({ o, p, seed }: Props) {
+  const title = o.wiki?.[0] ?? "";
+  const shot = useContext(PhotoContext)[title];
+  const name = o.label ?? title;
+  return (
+    <>
+      {shot ? (
+        <Print photo={shot} x={0} y={-35} w={Math.min(o.w - 60, 520)} h={o.h_ - 130} p={p} tilt={-1} />
+      ) : (
+        <Doodle name={o.pics?.[0] || name} x={0} y={-35} size={280} p={p} seed={seed} />
+      )}
+      <g opacity={p}>
+        <Lines x={0} y={o.h_ / 2 - 30} text={name} size={44} color={OCHRE} max={24} />
+      </g>
     </>
   );
 }
@@ -527,6 +549,6 @@ function NumberLine({ o, p, seed }: Props) {
 }
 
 export default function Figure(props: Props) {
-  const View = { timeline: Timeline, compare: Compare, cycle: Cycle, tree: Tree, flow: Flow, wave: Wave, layers: Layers, pie: Pie, numberline: NumberLine, diagram: Diagram, scene: Scene }[props.o.kind as "wave"];
+  const View = { photo: PhotoFigure, timeline: Timeline, compare: Compare, cycle: Cycle, tree: Tree, flow: Flow, wave: Wave, layers: Layers, pie: Pie, numberline: NumberLine, diagram: Diagram, scene: Scene }[props.o.kind as "wave"];
   return <View {...props} />;
 }

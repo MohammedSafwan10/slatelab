@@ -1,7 +1,7 @@
 /** Hand-drawn things for picture scenes and icons. Each fits a box from -50 to 50. */
 import { useContext } from "react";
-import type { Art, SpriteName } from "@/lib/liveboard/types";
-import { ArtContext } from "./art";
+import type { Art, SpriteName, Photo } from "@/lib/liveboard/types";
+import { ArtContext, PhotoContext } from "./art";
 import { BOARD, CHALK, OCHRE, Shade, Stroke, Text, clamp } from "./chalk";
 
 const RED = "#e08a76";
@@ -145,10 +145,24 @@ function Card({ name, x, y, size, p, seed }: { name: string; x: number; y: numbe
   );
 }
 
+/** A small photo print taped to the slate. */
+export function Print({ photo, x, y, w, h, p, tilt = 0 }: { photo: Photo; x: number; y: number; w: number; h: number; p: number; tilt?: number }) {
+  const edge = Math.max(4, w * 0.03);
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${tilt})`} opacity={Math.min(1, p * 1.5)}>
+      <rect x={-w / 2} y={-h / 2} width={w} height={h} fill="#e9e4d6" />
+      <image href={photo.src} x={-w / 2 + edge} y={-h / 2 + edge} width={w - edge * 2} height={h - edge * 2} preserveAspectRatio="xMidYMid meet" style={{ filter: "saturate(0.85)" }} />
+      <rect x={-w * 0.14} y={-h / 2 - edge * 1.2} width={w * 0.28} height={edge * 2.4} fill="#cfc6a8" opacity={0.75} />
+    </g>
+  );
+}
+
 /** `size` is the width in board units. Strokes keep the same weight at any size. */
-export function Doodle({ name, x, y, size, p, seed, color }: { name: string; x: number; y: number; size: number; p: number; seed: number; color?: string }) {
+export function Doodle({ name, x, y, size, p, seed, color, photo }: { name: string; x: number; y: number; size: number; p: number; seed: number; color?: string; photo?: string }) {
+  const shot = useContext(PhotoContext)[photo ?? ""];
   const art = useContext(ArtContext)[name];
   const sprite = SPRITES[name as SpriteName] as Sprite | undefined;
+  if (shot) return <Print photo={shot} x={x} y={y} w={size * 1.45} h={size * 1.02} p={p} tilt={(seed % 5) - 2} />;
   if (!sprite) return art ? <Traced art={art} x={x} y={y} size={size} p={p} seed={seed} /> : <Card name={name} x={x} y={y} size={size} p={p} seed={seed} />;
   const k = size / 100;
   const tone = color ?? sprite.tone;

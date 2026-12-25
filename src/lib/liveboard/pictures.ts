@@ -20,7 +20,7 @@ const SAME: Record<string, string> = {
   person: "bust-in-silhouette", leader: "bust-in-silhouette", team: "busts-in-silhouette", group: "busts-in-silhouette",
   city: "cityscape", town: "cityscape", country: "world-map", place: "world-map", monument: "classical-building",
   company: "office-building", brand: "office-building", app: "mobile-phone", website: "globe-with-meridians",
-  sport: "trophy", football: "soccer-ball", festival: "party-popper", event: "scroll", war: "crossed-swords",
+  sport: "trophy", football: "soccer-ball", festival: "party-popper", event: "spiral-calendar", war: "crossed-swords",
   law: "balance-scale", food: "pot-of-food", dish: "pot-of-food", animal: "paw-prints", idea: "light-bulb",
   step: "gear", process: "gear", service: "gear", language: "speech-balloon", science: "microscope", thing: "package",
   insect: "bug", bee: "honeybee", monkey: "monkey", hen: "chicken", buffalo: "water-buffalo", computer: "desktop-computer",
@@ -103,8 +103,8 @@ export function createPictures() {
       for (const actor of op.cast ?? []) fetch(actor.who);
       const before = figures.get(op.id);
       // Only these figures draw a picture beside each label.
-      if (!before && !(op.op === "add" && ["tree", "timeline", "flow"].includes(op.kind))) continue;
-      const figure = { labels: op.labels ?? before?.labels ?? [], pics: op.pics ?? before?.pics ?? [], of: op.of?.toLowerCase().trim() || before?.of };
+      if (!before && !(op.op === "add" && ["tree", "timeline", "flow", "photo"].includes(op.kind))) continue;
+      const figure = { labels: op.labels ?? (op.label && op.op === "add" && op.kind === "photo" ? [op.label] : before?.labels) ?? (op.op === "add" && op.kind === "photo" ? [""] : []), pics: op.pics ?? before?.pics ?? [], of: op.of?.toLowerCase().trim() || before?.of };
       figures.set(op.id, figure);
       const kind = figure.of && fetch(figure.of) ? figure.of : fetch("idea") ? "idea" : "";
       op.pics = figure.labels.map((label, i) => {

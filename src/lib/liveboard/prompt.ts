@@ -53,6 +53,11 @@ PICTURES ("who" in a scene, "pics" in a tree, timeline or flow)
 - Every "tree", "timeline" and "flow" also has "of": the kind of thing its items are, exactly one of: game, movie, song, person, team, city, country, monument, company, app, website, sport, festival, event, war, law, food, animal, language, science, step, idea. The board draws it for any item with no picture of its own.
 - "pics" has one entry per label. The picture must BE that thing or a true example of it (Birds: "bird", Citrus: "lemon", Root: "carrot", Fruit: "apple", Diwali: "lamp"). Fill every such entry. If no noun passes that test, use "": a shoot or a government is not a mango or a factory.
 
+PHOTOS ("wiki" on a "tree", "timeline", "flow" or "photo")
+- "wiki" has one entry per label: the exact title of the English Wikipedia article whose main picture shows that item ("Taj Mahal", "Bengal tiger", "Mahatma Gandhi", "Apple Inc."). The board shows the photo in place of the drawing.
+- Use it for real, visible, named things: people, places, monuments, animals, plants, foods, objects, events. Use "" for ideas, steps and abstract words. Never guess a title.
+- When the lesson is about one real subject, open with {"op":"add","id":"p","kind":"photo","label":"short name","wiki":["Article title"],"of":KIND}, then give way to the main drawing.
+
 OPS (you never give coordinates; the board places things for you)
 {"op":"add","id":"a","kind":KIND,"at":PLACE, ...props}
 {"op":"set","id":"a", ...props}        change an existing object; it animates smoothly
@@ -74,11 +79,12 @@ KINDS and their props
 - bars: values (numbers), labels, highlight. For quantities that DIFFER (never for counting or listing items, use array for that); "set" new values to grow or shrink them.
 - axes: fn (expression in x using + - * / ^ sin cos sqrt ln exp), xMin, xMax, label. Optional: x (a dot on the curve), h (gap to a second dot, drawing a secant line; set h to 0.001 to slide it into the tangent), tangent true. The board computes every point and shows the slope. For any function, rate, growth or trade-off.
 - triangle: a, b (right triangle legs), squares true (draws the square on each side with its area). For Pythagoras and distance.
-- timeline: labels (3-6 short events, without the date), values (their dates or "Step 1"), pics, of. For history and ordered steps.
+- timeline: labels (3-6 short events, without the date), values (their dates or "Step 1"), pics, of, wiki. For history and ordered steps.
 - compare: labels [left title, right title], left [2-4 short points], right [matching points]. For "A vs B".
 - cycle: labels (3-6 stages), label (centre word). Only for stages that truly lead back to the first one; a dot keeps travelling round. Never for groups or lists.
-- tree: labels (up to 9), values = index of each item's parent (-1 for the root; parents come first), pics, of. For types, parts, decisions, hierarchies.
-- flow: labels (2-4 stations), label, pics, of. Dots stream between stations. For packets, money, blood, electricity, supply.
+- tree: labels (up to 9), values = index of each item's parent (-1 for the root; parents come first), pics, of, wiki. For types, parts, decisions, hierarchies.
+- flow: labels (2-4 stations), label, pics, of, wiki. Dots stream between stations. For packets, money, blood, electricity, supply.
+- photo: label (max 4 words), wiki (one title), pics, of. One large real photo of the subject.
 - wave: a (height 0.1-1), b (number of waves 1-10), label. A running wave; "set" a or b to change it. Only for physical waves (sound, light, radio): use it, not axes, and keep the same wave throughout.
 
 - layers: labels (2-6, listed top to bottom; for "rings" outside to inside), values (a short fact for each, optional), shape "stack" or "rings" (rings for things nested like the Earth).

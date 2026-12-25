@@ -25,6 +25,8 @@ Built solo for the **Sarvam Year-End Hackathon (Dec 25–30, 2026)** · **Track 
 
 Pictures looked up by name are from [OpenMoji](https://openmoji.org), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). SlateLab redraws them in chalk, and those redrawn pictures are shared under the same license.
 
+Photos are free-licensed pictures from [Wikimedia Commons](https://commons.wikimedia.org), fetched through Wikipedia. Each is checked by Sarvam Clef (except portraits of people) and credited on the board.
+
 ---
 
 ## Sarvam AI Stack

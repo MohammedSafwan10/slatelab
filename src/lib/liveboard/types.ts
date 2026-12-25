@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const KINDS = ["box", "circle", "note", "formula", "array", "bars", "axes", "triangle", "verdict", "timeline", "compare", "cycle", "tree", "flow", "wave", "layers", "pie", "numberline", "diagram", "scene"] as const;
+export const KINDS = ["box", "circle", "note", "formula", "array", "bars", "axes", "triangle", "verdict", "timeline", "compare", "cycle", "tree", "flow", "wave", "layers", "pie", "numberline", "diagram", "scene", "photo"] as const;
 export const DIAGRAMS = ["heart", "plant_cell", "animal_cell", "cpu", "neuron", "eye", "ear", "digestive_system", "circuit"] as const;
 export type DiagramName = (typeof DIAGRAMS)[number];
 export const ICONS = [
@@ -27,6 +27,9 @@ const short = clip(120);
 
 /** A looked-up drawing on a 72-unit square: fills are shaded, lines are traced. */
 export type Art = Array<{ d: string; fill?: string; line?: string; at?: string }>;
+
+/** A free photo and who to thank for it. */
+export type Photo = { src: string; credit: string; page: string };
 
 /** Properties that `add` and `set` share. Unknown keys are dropped by zod. */
 const cast = z
@@ -62,6 +65,8 @@ const props = {
   pics: z.array(clip(30).transform((s) => s.trim().toLowerCase())).max(12).optional(),
   /** What kind of thing the items are ("video game"), drawn for any item without its own picture. */
   of: clip(30).optional().catch(undefined),
+  /** The Wikipedia article whose picture belongs beside each label. */
+  wiki: z.array(clip(80).transform((s) => s.trim())).max(12).optional(),
   highlight: z.array(num).max(12).optional(),
   dim: z.array(num).max(12).optional(),
   pointers: z.record(num).optional(),

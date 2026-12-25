@@ -31,6 +31,8 @@ export interface Obj {
   name?: DiagramName;
   cast?: Actor[];
   pics?: string[];
+  wiki?: string[];
+  of?: string;
   moves?: Move[];
   /** Where each actor stands while gliding between spots, and how far it has drawn. */
   spots?: Record<string, Stand>;
@@ -63,10 +65,10 @@ export interface BoardState {
 export const EMPTY: BoardState = { objects: [], links: [], marks: [], focus: [], chapter: "" };
 
 export type { Kind };
-const FIGURES: Kind[] = ["array", "bars", "axes", "triangle", "timeline", "compare", "cycle", "tree", "flow", "wave", "layers", "pie", "numberline", "diagram", "scene"];
+const FIGURES: Kind[] = ["array", "bars", "axes", "triangle", "timeline", "compare", "cycle", "tree", "flow", "wave", "layers", "pie", "numberline", "diagram", "scene", "photo"];
 const NODES: Kind[] = ["box", "circle"];
 /** These explain their own parts, so only one extra shape may sit beside them. */
-const STORY: Kind[] = ["timeline", "compare", "cycle", "tree", "flow", "wave", "layers", "pie", "numberline", "diagram", "scene"];
+const STORY: Kind[] = ["timeline", "compare", "cycle", "tree", "flow", "wave", "layers", "pie", "numberline", "diagram", "scene", "photo"];
 
 const GAP = 150;
 const WIDE = 16 / 9;
@@ -205,6 +207,8 @@ function size(o: Partial<Obj> & { kind: Kind }, tall: boolean): { w: number; h_:
       return { w: tall ? 620 : 1100, h_: 300 };
     case "scene":
       return tall ? { w: 580, h_: 840 } : { w: 1060, h_: 610 };
+    case "photo":
+      return tall ? { w: 560, h_: 540 } : { w: 760, h_: 520 };
     case "diagram":
       // Wide boards label around the drawing; phones number the parts and list them below.
       return tall ? { w: 540, h_: 800 } : { w: 940, h_: 500 };

@@ -10,8 +10,8 @@ import { buildPlays, INVITE, type Play } from "@/lib/liveboard/play";
 import BoardCanvas from "./BoardCanvas";
 import { useNarration } from "./useNarration";
 import { applyStep, EMPTY, type BoardState } from "@/lib/liveboard/scene";
-import type { Art, Step } from "@/lib/liveboard/types";
-import { ArtContext } from "./art";
+import type { Art, Photo, Step } from "@/lib/liveboard/types";
+import { ArtContext, PhotoContext } from "./art";
 import type { LanguageCode, LessonLevel, Scene } from "@/lib/schemas/lesson";
 import { VOICE_PROFILES } from "@/lib/sarvam/voices";
 
@@ -23,6 +23,7 @@ interface Lesson {
   steps: Step[];
   /** Drawings looked up for the nouns in this lesson. */
   art?: Record<string, Art>;
+  photos?: Record<string, Photo>;
   /** A model-written sorting activity, only for lessons with nothing else to play with. */
   extra?: Play;
   check?: Scene;
@@ -166,6 +167,12 @@ export default function BoardStudio() {
   const total = startOf(slides.length);
   const elapsed = startOf(index) + (slide ? slide.sec * (onBoard ? t : 1) : 0);
 
+  // Credit the photos on the board right now.
+  const credits = (states[index]?.objects ?? [])
+    .flatMap((o) => o.wiki ?? [])
+    .map((title) => lesson.photos?.[title])
+    .filter((photo, i, all): photo is Photo => Boolean(photo) && all.indexOf(photo) === i);
+
   const say = onBoard ? steps[index]?.say : slide?.kind === "check" ? lesson.check?.beats[0]?.narration : invite;
 
   useEffect(() => {
@@ -201,7 +208,13 @@ export default function BoardStudio() {
       localStorage.setItem(HISTORY, JSON.stringify(next));
       setRecent(next);
     } catch {
-      // Storage full: the lesson still plays.
+      // Storage full: keep the lessons, drop their photos.
+      try {
+        localStorage.setItem(HISTORY, JSON.stringify(next.map((l) => ({ ...l, photos: undefined }))));
+        setRecent(next);
+      } catch {
+        // Still full: the lesson plays without being saved.
+      }
     }
   }, [lesson, loading]);
 
@@ -250,6 +263,9 @@ export default function BoardStudio() {
             } else if (msg.type === "art") {
               draft = { ...draft, art: { ...draft.art, ...msg.art } };
               setLesson((l) => ({ ...l, art: draft.art }));
+            } else if (msg.type === "photo") {
+              draft = { ...draft, photos: { ...draft.photos, ...msg.photos } };
+              setLesson((l) => ({ ...l, photos: draft.photos }));
             } else if (msg.type === "error") setError(msg.error);
           }
         }
@@ -397,8 +413,21 @@ export default function BoardStudio() {
           // Tapping the board pauses and resumes, as on a video.
           <div className="absolute inset-0 flex cursor-pointer flex-col pt-12 sm:pt-16" onClick={asking ? undefined : togglePlay}>
             <ArtContext.Provider value={lesson.art ?? {}}>
+              <PhotoContext.Provider value={lesson.photos ?? {}}>
               <BoardCanvas prev={states[index - 1] ?? EMPTY} next={states[index]} step={steps[index]} t={reduced ? 1 : t} tall={tall} resting={!playing} sound={!muted && !asking && !prompting} />
+              </PhotoContext.Provider>
             </ArtContext.Provider>
+            {credits.length > 0 && (
+              <p className="absolute bottom-1 left-3 right-3 truncate text-[10px] text-[#8a9298]" onClick={(e) => e.stopPropagation()}>
+                Photos:{" "}
+                {credits.map((photo, i) => (
+                  <a key={photo.page} href={photo.page} target="_blank" rel="noreferrer" className="hover:underline">
+                    {i > 0 && "; "}
+                    {photo.credit}
+                  </a>
+                ))}
+              </p>
+            )}
             {states[index].chapter && (
               <h2 key={states[index].chapter} className="font-chalk chalk-write underline decoration-[#e5ad54]/60 decoration-wavy decoration-1 underline-offset-8 pointer-events-none absolute left-4 top-3 pr-16 text-3xl text-[#f2efe6] sm:left-7 sm:top-5 sm:text-4xl">
                 {states[index].chapter}
@@ -412,7 +441,19 @@ export default function BoardStudio() {
           </div>
         ) : (
           <div className="relative z-10 mx-auto flex min-h-0 w-full max-w-[1320px] flex-1 flex-col overflow-y-auto px-5 py-4 [@media(max-height:500px)]:py-1">
-            {slide.kind === "lab" && <Playground key={lesson.id} plays={plays} />}
+            {slide.kind === "lab" && (
+              <ArtContext.Provider value={lesson.art ?? {}}>
+                <PhotoContext.Provider value={lesson.photos ?? {}}>
+                  <Playground key={lesson.id} plays={plays} />
+                </PhotoContext.Provider>
+              </ArtContext.Provider>
+            )}
+            {/* The activity waits for the learner, so there is always a clear way on. */}
+            {slide.kind === "lab" && lesson.check && (
+              <button type="button" onClick={() => goTo(index + 1, true)} className="font-chalk mx-auto mt-3 shrink-0 cursor-pointer border border-[#e5ad54]/60 px-6 py-1.5 text-2xl text-[#e5ad54] hover:bg-[#e5ad54]/10">
+                Next: quick check →
+              </button>
+            )}
             {slide.kind === "check" && lesson.check && (
               <MasteryCheckScene key={lesson.check.check?.prompt} topic={lesson.topic} scene={lesson.check} onReplayLesson={() => goTo(0, true)} />
             )}
