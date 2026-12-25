@@ -97,7 +97,7 @@ You are authoring a "documentary_photo" scene (Veritasium / Vox beat-synced Ken 
 
 DESIGN RULES:
 - Create **3 progressive beats** (indices 0, 1, 2) and **3 visual chapters** in "pins" (one per beat: beatIndex 0, 1, 2).
-- Give EACH item in "pins" its OWN clean 2-3 word Wikipedia "mediaQuery" so the server fetches a real, accurate photograph for EVERY beat (e.g. for PC Form Factors: "Desktop computer", "Laptop", "Tablet computer"; for Mouse: "Optical mouse", "Printed circuit board", "Scroll wheel").
+- Give EACH item in "pins" its OWN concrete Wikipedia article name in "mediaQuery" that ALWAYS includes the main subject noun (e.g. for Keyboard: "Computer keyboard", "Keycap", "Printed circuit board"; for PC Form Factors: "Desktop computer", "Laptop", "Tablet computer"). NEVER use vague abstract phrases like "Switch Anatomy", "Contact Point", or "Debounce Logic" as a mediaQuery!
 - Keep every "label" crisp and short (1–3 words, <= 20 chars, NO parentheticals — put rich context in "detail").
 - Provide a crisp "statValue" (e.g. "1000 Hz", "2400 RPM", "1.4 kg") and "statLabel" (e.g. "Polling Rate").
 

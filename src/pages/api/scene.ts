@@ -122,7 +122,7 @@ export const POST: APIRoute = async ({ request }) => {
     // Fetch verified Wikipedia / Wikimedia Commons image server-side for documentary_photo scenes
     const verifiedMedia =
       scenePlan.type === "documentary_photo"
-        ? await fetchVerifiedMedia(scenePlan.mediaQuery || topic, 2, topic)
+        ? await fetchVerifiedMedia(scenePlan.mediaQuery || topic, 2, topic, topic)
         : [];
 
     const client = getSarvamClient();
@@ -208,12 +208,12 @@ export const POST: APIRoute = async ({ request }) => {
               lastError = "Documentary scene returned no payload.";
               continue;
             }
-            // Fetch a dedicated verified Wikimedia photo for EACH beat/pin in parallel!
+            // Fetch a dedicated verified Wikimedia photo for EACH beat/pin in parallel (never fall back to abstract labels!)
             const pinMediaList = await Promise.all(
               d.documentary.pins.map((pin) =>
                 pin.mediaQuery
-                  ? fetchVerifiedMedia(pin.mediaQuery, 1, pin.label)
-                  : fetchVerifiedMedia(pin.label, 1)
+                  ? fetchVerifiedMedia(pin.mediaQuery, 1, undefined, topic)
+                  : Promise.resolve([])
               )
             );
             d.documentary.pins.forEach((pin, idx) => {
