@@ -29,43 +29,68 @@ export const BeatSchema = z.object({
 export type Beat = z.infer<typeof BeatSchema>;
 
 /* ============================================================================
- * Engine 1: DocumentaryPhotoStage (Veritasium / Apple Keynote style)
+ * Engine 1: LayeredStackStage (SVG Concentric Rings OR Exploded Cross-Section)
  * ========================================================================== */
 
-export const DocumentaryPinSchema = z.object({
+export const LayeredItemSchema = z.object({
   id: z.string().min(1),
   number: z.string().min(1).max(4),
-  label: z.string().min(1).max(48),
-  detail: z.string().min(1).max(160),
-  /** Clean 2-3 word Wikipedia search query for this beat's own real photograph */
-  mediaQuery: z.string().max(80).optional(),
-  /** Server-injected verified Wikimedia URL for this specific beat */
-  imageUrl: z.string().url().optional(),
-  imageTitle: z.string().max(120).optional(),
-  /** Legacy optional pin coords (unused in Ken Burns filmstrip mode) */
-  xPct: z.number().min(12).max(88).optional(),
-  yPct: z.number().min(15).max(85).optional(),
+  label: z.string().min(1).max(40),
+  detail: z.string().min(1).max(180),
+  metric: z.string().max(28).optional(),
   beatIndex: z.number().int().min(0).max(5).default(0),
 });
 
-export const DocumentaryPhotoPayloadSchema = z.object({
-  imageUrl: z.string().url().optional(),
-  imageTitle: z.string().max(120).optional(),
-  kicker: z.string().max(48).default("VISUAL BREAKDOWN"),
+export const LayeredStackPayloadSchema = z.object({
+  variant: z.enum(["rings", "layers"]).default("layers"),
+  kicker: z.string().max(48).default("ANATOMY & LAYERS"),
   statValue: z.string().max(32).optional(),
   statLabel: z.string().max(48).optional(),
-  pins: z.array(DocumentaryPinSchema).min(2).max(4),
+  items: z.array(LayeredItemSchema).min(3).max(5),
 });
 
 /* ============================================================================
- * Engine 2: PulseFlowStage (Stripe / 3Blue1Brown animated architecture)
+ * Engine 2: LiveSimulationStage (5 Hand-Crafted 60fps SVG/Canvas Primitives)
+ * ========================================================================== */
+
+export const SimulationPresetSchema = z.enum([
+  "neural_net",
+  "particle_stream",
+  "wave_field",
+  "cycle_loop",
+  "distribution_bars",
+]);
+
+export type SimulationPreset = z.infer<typeof SimulationPresetSchema>;
+
+export const SimulationElementSchema = z.object({
+  id: z.string().min(1),
+  number: z.string().min(1).max(4),
+  label: z.string().min(1).max(36),
+  detail: z.string().min(1).max(180),
+  /** Optional 0..100 numeric weight/intensity (used by bars, waves, particle speed) */
+  value: z.number().min(0).max(100).optional(),
+  unit: z.string().max(20).optional(),
+  beatIndex: z.number().int().min(0).max(5).default(0),
+});
+
+export const LiveSimulationPayloadSchema = z.object({
+  preset: SimulationPresetSchema,
+  kicker: z.string().max(48).default("LIVE SIMULATION"),
+  statValue: z.string().max(32).optional(),
+  statLabel: z.string().max(48).optional(),
+  elements: z.array(SimulationElementSchema).min(3).max(5),
+});
+
+/* ============================================================================
+ * Engine 3: PulseFlowStage (Open Vertical Chalk Spine + Traveling Pulses)
  * ========================================================================== */
 
 export const PulseNodeSchema = z.object({
   id: z.string().min(1),
   stepLabel: z.string().max(16).optional(),
   title: z.string().min(1).max(44),
-  subtitle: z.string().max(90).optional(),
+  subtitle: z.string().max(110).optional(),
   metric: z.string().max(28).optional(),
   accent: z.boolean().optional(),
   beatIndex: z.number().int().min(0).max(5).default(0),
@@ -79,7 +104,7 @@ export const PulseFlowPayloadSchema = z.object({
 });
 
 /* ============================================================================
- * Engine 3: CodeTraceStage (Fireship live code + variable state walkthrough)
+ * Engine 4: CodeTraceStage (Borderless Code Spotlight + Live Variable Rail)
  * ========================================================================== */
 
 export const TraceFrameSchema = z.object({
@@ -105,7 +130,7 @@ export const CodeTracePayloadSchema = z.object({
 });
 
 /* ============================================================================
- * Engine 4: CompareMetricStage (Editorial A-vs-B split + animated bars)
+ * Engine 5: CompareMetricStage (Zero-Card Editorial Split + Animated Bars)
  * ========================================================================== */
 
 export const CompareSideSchema = z.object({
@@ -131,7 +156,7 @@ export const CompareMetricPayloadSchema = z.object({
 });
 
 /* ============================================================================
- * Engine 5: InteractiveLabPanel (Quantitative Sliders OR Qualitative What-If)
+ * Engine 6: InteractiveLabPanel (Quantitative Sliders OR Qualitative What-If)
  * ========================================================================== */
 
 export const FormulaTermSchema = z.object({
@@ -191,7 +216,7 @@ export const QualitativeLabSchema = z.object({
 });
 
 /* ============================================================================
- * Engine 6: MasteryCheckScene (Sarvam Prism)
+ * Engine 7: MasteryCheckScene (Sarvam Prism)
  * ========================================================================== */
 
 export const MasteryQuestionSchema = z.object({
@@ -207,7 +232,8 @@ export const MasteryQuestionSchema = z.object({
  * ========================================================================== */
 
 export const SceneTypeSchema = z.enum([
-  "documentary_photo",
+  "layered_stack",
+  "live_simulation",
   "pulse_flow",
   "code_trace",
   "compare_metric",
@@ -224,7 +250,8 @@ export const SceneSchema = z.object({
   title: z.string().min(1).max(140),
   type: SceneTypeSchema,
   beats: z.array(BeatSchema).min(1).max(6),
-  documentary: DocumentaryPhotoPayloadSchema.optional(),
+  layered: LayeredStackPayloadSchema.optional(),
+  simulation: LiveSimulationPayloadSchema.optional(),
   flow: PulseFlowPayloadSchema.optional(),
   codeTrace: CodeTracePayloadSchema.optional(),
   compare: CompareMetricPayloadSchema.optional(),
@@ -241,7 +268,7 @@ export const OutlineSceneSchema = z.object({
   title: z.string().min(1).max(140),
   type: SceneTypeSchema,
   visualBrief: z.string().min(1).max(900),
-  mediaQuery: z.string().max(100).optional(),
+  simulationPreset: SimulationPresetSchema.optional(),
 });
 
 export type OutlineScene = z.infer<typeof OutlineSceneSchema>;

@@ -1,5 +1,6 @@
 import type { Scene } from "@/lib/schemas/lesson";
-import DocumentaryPhotoStage from "@/components/stages/DocumentaryPhotoStage";
+import LayeredStackStage from "@/components/stages/LayeredStackStage";
+import LiveSimulationStage from "@/components/stages/LiveSimulationStage";
 import PulseFlowStage from "@/components/stages/PulseFlowStage";
 import CodeTraceStage from "@/components/stages/CodeTraceStage";
 import CompareMetricStage from "@/components/stages/CompareMetricStage";
@@ -31,7 +32,7 @@ export default function ChalkCanvas({
 
   return (
     <div className="relative flex-1 flex flex-col min-h-0">
-      {/* Shared SVG chalk-grain filter definition (used by InteractiveLabPanel & ParametricGraph) */}
+      {/* Shared SVG brushed-chalk grain filter (used by ParametricGraph, LayeredStack, LiveSimulation) */}
       <svg className="sr-only" aria-hidden="true">
         <defs>
           <filter id="chalk-grain" x="-5%" y="-5%" width="110%" height="110%">
@@ -59,8 +60,17 @@ export default function ChalkCanvas({
             customBoard
           ) : (
             <>
-              {scene.type === "documentary_photo" && scene.documentary && (
-                <DocumentaryPhotoStage
+              {scene.type === "layered_stack" && scene.layered && (
+                <LayeredStackStage
+                  key={stageKey}
+                  scene={scene}
+                  activeBeatIndex={activeBeatIndex}
+                  onSelectElement={onSelectElement}
+                />
+              )}
+
+              {scene.type === "live_simulation" && scene.simulation && (
+                <LiveSimulationStage
                   key={stageKey}
                   scene={scene}
                   activeBeatIndex={activeBeatIndex}
@@ -113,7 +123,8 @@ export default function ChalkCanvas({
               )}
 
               {!(
-                (scene.type === "documentary_photo" && scene.documentary) ||
+                (scene.type === "layered_stack" && scene.layered) ||
+                (scene.type === "live_simulation" && scene.simulation) ||
                 (scene.type === "pulse_flow" && scene.flow) ||
                 (scene.type === "code_trace" && scene.codeTrace) ||
                 (scene.type === "compare_metric" && scene.compare) ||

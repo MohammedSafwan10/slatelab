@@ -12,13 +12,14 @@ Built solo for the **Sarvam Year-End Hackathon (Dec 25–30, 2026)** · **Track 
 
 Most AI tutors dump walls of text in a scrolling chat box. **SlateLab** turns any topic in the world — or a photo of your textbook — into a **multi-scene interactive explainer** inspired by *3Blue1Brown*, *Veritasium*, *Fireship*, and *Dieter Rams*:
 
-- **6 Engineered Visual Stages:** Instead of fragile raw HTML, DeepSeek directs 6 hand-crafted, zero-overlap React engines via strict Zod JSON:
-  1. **Documentary Photo Stage** — verified Wikipedia/Wikimedia imagery with beat-synced numbered callout pins & editorial breakdown.
-  2. **Pulse Flow Stage** — deterministic architecture diagrams with animated traveling warm-ochre signal pulses.
-  3. **Code Trace Stage** — split-screen code spotlight with live execution variable state inspector.
-  4. **Compare Metric Stage** — editorial A-vs-B split with animated head-to-head metric bars.
-  5. **Interactive Lab** — precision sliders + live parametric KaTeX curves (zero `eval()`, safe AST math evaluator) or qualitative What-If toggle boards.
-  6. **Mastery Check** — borderless on-slate conceptual checks graded live by **Sarvam Prism** (`₹0` output cost).
+- **7 Native Matte-Slate Visual Engines (Zero External Scraping, Zero Nested Cards):** DeepSeek directs 7 hand-crafted, zero-overlap SVG/Canvas React engines via strict Zod JSON:
+  1. **Layered Stack Stage** — hand-drawn brushed-chalk SVG concentric rings (`AI ⊃ ML ⊃ DL`) or exploded isometric cross-section layers (`Keycap → Stem → Spring → PCB`).
+  2. **Live Simulation Stage** — 5 parameterized 60fps SVG/Canvas primitives (`neural_net`, `particle_stream`, `wave_field`, `cycle_loop`, `distribution_bars`) synced to every beat.
+  3. **Pulse Flow Stage** — open vertical chalk signal spine with animated traveling warm-ochre pulses.
+  4. **Code Trace Stage** — borderless code spotlight with live execution variable rail.
+  5. **Compare Metric Stage** — zero-card editorial A-vs-B split with animated head-to-head metric bars.
+  6. **Interactive Lab** — precision sliders + live parametric KaTeX curves (zero `eval()`, safe AST math evaluator) or qualitative What-If toggle boards.
+  7. **Mastery Check** — borderless on-slate conceptual checks graded live by **Sarvam Prism** (`₹0` output cost).
 - **Live Mid-Lesson Language Switch:** Switch between **11 Indian languages + Hinglish** mid-lesson via **Sarvam Mayura v1** without losing your board or rebuilding scenes.
 - **Click Anything → "Raise Hand":** Click any element on the stage or hit **Raise Hand** to pause playback and ask a doubt in an inline dark matte bar (0% board overlap). **Sarvam 105B Conversations** answers in under a second and pins a chalk margin note.
 - **YouTube-Style Chapter Scrubber:** Drag or click any second on the segmented timeline to jump smoothly across scenes and beats, with next-beat audio prefetching and `localStorage` persistence.
@@ -43,8 +44,8 @@ Most AI tutors dump walls of text in a scrolling chat box. **SlateLab** turns an
 flowchart LR
   U["Learner (Topic / Photo / Click)"] --> S["SlateStudio (Astro 7.5 + React 19)"]
   S --> O["/api/outline (DeepSeek Interactive)"]
-  O --> SC["/api/scene + Wikimedia Media"]
-  SC --> ST["6 Structured Visual Engines (Zod-Validated)"]
+  O --> SC["/api/scene (DeepSeek Structured JSON)"]
+  SC --> ST["7 Native SVG/60fps Visual Engines (Zod-Validated)"]
   S --> TTS["/api/tts (Bulbul v4 Flash + Cache)"]
   S --> TR["/api/translate-lesson (Mayura v1)"]
   S --> RH["/api/raise-hand (Sarvam 105B Conversations)"]
@@ -52,7 +53,7 @@ flowchart LR
 ```
 
 ### Security & Craft Guardrails
-- **Strict Structured Output (Zero Raw LLM HTML):** Every visual stage renders typed, Zod-validated React components — zero `dangerouslySetInnerHTML`, zero `eval()`, and server-side Wikimedia URL injection.
+- **Strict Structured Output (Zero Raw LLM HTML, Zero External Image Scraping):** Every visual stage renders typed, Zod-validated React/SVG/Canvas components — zero `dangerouslySetInnerHTML`, zero `eval()`, zero broken third-party images.
 - **Safe Math Evaluator:** Interactive Lab formulas execute through a custom recursive-descent parser ([`src/lib/math/safeEval.ts`](src/lib/math/safeEval.ts)).
 - **Server-Only Secrets & Credit Protection:** `SARVAM_API_KEY` stays strictly server-side, paired with per-IP + global hourly rate limits, payload caps, and multi-layer caching (`/api/outline`, `/api/scene`, `/api/tts`, `/api/translate-lesson`, and `localStorage`).
 

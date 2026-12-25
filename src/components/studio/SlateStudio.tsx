@@ -17,8 +17,8 @@ import RaiseHandCard from "@/components/board/RaiseHandCard";
 
 import { VOICE_PROFILES } from "@/lib/sarvam/voices";
 
-const STORAGE_ACTIVE_KEY = "slatelab:active_lesson_v3";
-const STORAGE_HISTORY_KEY = "slatelab:history_v3";
+const STORAGE_ACTIVE_KEY = "slatelab:active_lesson_v4";
+const STORAGE_HISTORY_KEY = "slatelab:history_v4";
 const STORAGE_PREFS_KEY = "slatelab:prefs_v1";
 
 interface StreamingLessonState {

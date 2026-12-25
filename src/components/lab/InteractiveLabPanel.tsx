@@ -191,7 +191,12 @@ function QuantitativeLabView({
               <span>
                 {lab.secondaryLabel}:{" "}
                 <strong className="text-[#e5ad54] font-medium">
-                  {secondaryResult >= 0 ? "+" : ""}
+                  {secondaryResult >= 0 &&
+                  /interest|gain|profit|delta|change|bonus/i.test(
+                    lab.secondaryLabel
+                  )
+                    ? "+"
+                    : ""}
                   {lab.resultPrefix}
                   {formatSmartNumber(secondaryResult)}
                 </strong>

@@ -58,7 +58,7 @@ export default function ParametricGraph({
   const safeXMin = lab.xMin;
   const safeXMax = lab.xMax > lab.xMin ? lab.xMax : lab.xMin + 10;
 
-  const { points, minY, maxY, highlightPoint, pathD } = useMemo(() => {
+  const { points, minY, maxY, highlightPoint, pathD, resolvedSlider } = useMemo(() => {
     const steps = 48;
     const pts: Array<{ x: number; y: number }> = [];
     let lowY = 0;
@@ -88,9 +88,21 @@ export default function ParametricGraph({
       )
       .join(" ");
 
-    const hx = lab.highlightXSliderId
-      ? values[lab.highlightXSliderId] ?? (safeXMin + safeXMax) * 0.75
-      : (safeXMin + safeXMax) * 0.75;
+    // Pick the highlight slider cleanly: if LLM pointed to a tiny-scale slider (e.g. lr=0.1 on x=[0..100]), auto-match the X-axis slider!
+    const xSpan = Math.max(1e-6, safeXMax - safeXMin);
+    const explicitSlider = lab.sliders.find(
+      (s) => s.id === lab.highlightXSliderId
+    );
+    const fitsXAxis = (s: (typeof lab.sliders)[number] | undefined) =>
+      Boolean(s && s.max > safeXMin + xSpan * 0.15 && s.min < safeXMax);
+    const resolvedSlider = fitsXAxis(explicitSlider)
+      ? explicitSlider
+      : lab.sliders.find((s) => s.id === lab.xVar && fitsXAxis(s)) ??
+        lab.sliders.find((s) => fitsXAxis(s));
+
+    const hx = resolvedSlider
+      ? values[resolvedSlider.id] ?? resolvedSlider.defaultValue
+      : safeXMin + xSpan * 0.7;
     const clampedHx = Math.min(safeXMax, Math.max(safeXMin, hx));
     const hy = safeEvalMath(lab.curveExpression, { ...values, [lab.xVar]: clampedHx });
 
@@ -99,6 +111,7 @@ export default function ParametricGraph({
       minY: niceMinY,
       maxY: niceMaxY,
       pathD: d,
+      resolvedSlider,
       highlightPoint: {
         xVal: clampedHx,
         yVal: hy,
@@ -122,9 +135,8 @@ export default function ParametricGraph({
     };
   });
 
-  const highlightSlider = lab.sliders.find((s) => s.id === lab.highlightXSliderId);
-  const highlightXPrefix = highlightSlider
-    ? highlightSlider.label.replace(/s$/i, "")
+  const highlightXPrefix = resolvedSlider
+    ? resolvedSlider.label.replace(/s$/i, "")
     : lab.xVar;
 
   const formattedHighlightVal = `${lab.resultPrefix}${formatSmartNumber(

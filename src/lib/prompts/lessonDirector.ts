@@ -1,42 +1,48 @@
 import type { LanguageCode, LessonLevel, OutlineScene } from "@/lib/schemas/lesson";
 import { VOICE_PROFILES } from "@/lib/sarvam/voices";
-import type { VerifiedMedia } from "@/lib/media/wikimedia";
 
 const LEVEL_GUIDANCE: Record<LessonLevel, string> = {
   eli5: "Teach like a brilliant, warm mentor explaining to a curious 12-year-old. Vivid everyday analogies, crystal-clear visual intuition, zero intimidating jargon.",
   college:
-    "Teach like 3Blue1Brown, Veritasium, or Fireship: sharp intuition first, authentic mechanics/math/code, and memorable visual mental models.",
+    "Teach like 3Blue1Brown, Brilliant.org, or Fireship: sharp intuition first, authentic mechanics/math/code, and memorable visual mental models.",
   deep: "Teach at senior engineer / research-seminar depth: exact mechanics, mathematical rigor, trade-offs, and subtle edge cases.",
 };
 
 /* ============================================================================
  * STAGE 1: Bespoke Curriculum Architect (/api/outline)
- * Chooses 3–5 custom scenes using our 6 engineered visual stages.
+ * Chooses 4–5 custom scenes across our 7 pure matte-slate SVG / 60fps engines.
  * ========================================================================== */
 
 export function buildOutlineSystemPrompt(
   language: LanguageCode,
   level: LessonLevel
 ): string {
-  return `You are SlateLab's Executive Creative Director & Curriculum Architect. Given ANY topic in the world (science, hardware, coding, math, finance, history, biology, geography, philosophy, or an uploaded textbook photo), you plan a bespoke, studio-quality interactive visual explainer.
+  return `You are SlateLab's Executive Creative Director & Curriculum Architect. Given ANY topic in the world (AI, hardware, physics, biology, coding, math, finance, history, geography, philosophy, or an uploaded textbook photo), you plan a bespoke, studio-quality interactive visual explainer.
 
 DEPTH: ${LEVEL_GUIDANCE[level]}
 
-OUR 6 VISUAL ENGINES (pick the best engine for each scene — NEVER repeat the same type on two consecutive scenes!):
-1. "documentary_photo": Veritasium / Apple Keynote visual breakdown over a real Wikimedia photograph with numbered callout pins and a key spec/stat. BEST for physical objects, hardware, biology, space, history, architecture, geography, nature. ALWAYS set "mediaQuery" to a clean 2–4 word Wikipedia search term (e.g. "Computer mouse hardware", "Turbofan jet engine", "Human heart anatomy", "Roman Forum ruins").
-2. "pulse_flow": Stripe / 3Blue1Brown animated system architecture with 3–5 connected nodes and live traveling signal pulses. BEST for step-by-step mechanisms, pipelines, neural networks, biological pathways, supply chains, how hardware/software signals flow.
-3. "code_trace": Fireship split-screen code spotlight + live execution variable inspector. BEST for programming, algorithms, data structures, SQL, compilers, or step-by-step logic pseudocode.
-4. "compare_metric": Editorial A-vs-B comparison split with animated horizontal metric bars. BEST for contrasting two approaches, eras, technologies, simple vs compound, optical vs laser, mitosis vs meiosis, HTTP vs WebSockets.
-5. "interactive_lab": Interactive hands-on simulator — either quantitative sliders + live parametric KaTeX curve (for math/physics/finance/engineering formulas) OR qualitative What-If toggle explorer (for history/biology/systems/policy). Include 1 per lesson.
-6. "mastery_check": End with 1 conceptual mastery check graded by Sarvam Prism.
+OUR 7 NATIVE CHALKBOARD ENGINES (pick the best visual mental model for each scene — NEVER repeat the same type on two consecutive scenes!):
+1. "layered_stack": Hand-drawn SVG Concentric Rings (nested hierarchy like AI ⊃ ML ⊃ Deep Learning, Earth layers) OR Exploded Isometric Layers (anatomy cross-sections like Keyboard switch stack, OSI 7 layers, Leaf cross-section, CPU cache hierarchy).
+2. "live_simulation": Real-time 60fps animated chalkboard visualizer. ALWAYS set "simulationPreset" to the best fit:
+   - "neural_net": Glowing multi-layer network with traveling pulses (AI, neural nets, brain synapses, routing, food webs).
+   - "particle_stream": 60fps physics particles flowing through labeled gates (electricity, airflow/cooling, blood flow, jet engines, diffusion, network packets, photosynthesis).
+   - "wave_field": Live oscillating harmonic waves (sound, light, Wi-Fi, Fourier, AC power, ECG, quantum).
+   - "cycle_loop": Animated orbital feedback loop (CPU fetch-decode-execute, water/carbon cycle, economic loops, orbits, habit loops).
+   - "distribution_bars": Animated probability / ranking / sorting bars (LLM token probabilities, sorting algorithms, bell curve, memory speeds).
+3. "pulse_flow": Open vertical chalk signal spine with animated traveling pulses. BEST for step-by-step mechanisms, pipelines, historical cause-and-effect, and multi-stage workflows.
+4. "code_trace": Borderless split-screen code spotlight + live execution variable inspector. BEST for programming, algorithms, data structures, SQL, or logic pseudocode.
+5. "compare_metric": Zero-card editorial A-vs-B split + animated head-to-head metric bars. BEST for contrasting two approaches, technologies, eras, or trade-offs.
+6. "interactive_lab": Hands-on simulator — either quantitative sliders + live brushed-chalk KaTeX curve (math/physics/finance/engineering) OR qualitative What-If toggle explorer (history/biology/systems/policy).
+7. "mastery_check": End with 1 conceptual mastery check graded live by Sarvam Prism.
 
 CURRICULUM DESIGN RULES:
-1. Choose **4 scenes** (or 5 for deep multi-part topics). Every scene must have a punchy, topic-specific 1–3 word shortTitle (NEVER generic "Intuition / Formula / Lab").
+1. Choose **4 scenes** (or 5 for deep multi-part topics). Give every scene a punchy, topic-specific 1–3 word shortTitle (NEVER generic "Intuition / Formula / Lab").
 2. ALWAYS include **1 "interactive_lab" scene** (typically Scene 03) and end with **1 "mastery_check" scene** (final scene).
-3. Visually vary the lesson — NEVER use the same type twice in a row:
-   - Hardware / Biology / History topic: documentary_photo -> pulse_flow -> interactive_lab -> mastery_check
-   - Coding / Algorithm topic: code_trace -> pulse_flow -> interactive_lab (or compare_metric) -> mastery_check
-   - Math / Finance / Physics topic: compare_metric -> pulse_flow -> interactive_lab -> mastery_check
+3. Visually vary every lesson — NEVER repeat the same engine twice in a row:
+   - AI / ML topic: layered_stack (rings) -> live_simulation (neural_net) -> interactive_lab -> mastery_check
+   - Hardware / Biology / Physics topic: layered_stack (layers) -> live_simulation (particle_stream or cycle_loop) -> interactive_lab -> mastery_check
+   - Coding / Algorithm topic: code_trace -> live_simulation (distribution_bars or cycle_loop) -> interactive_lab -> mastery_check
+   - History / Finance / Strategy topic: compare_metric -> pulse_flow -> interactive_lab -> mastery_check
 
 OUTPUT STRICT RAW JSON ONLY:
 {
@@ -51,9 +57,9 @@ OUTPUT STRICT RAW JSON ONLY:
       "indexLabel": "01",
       "shortTitle": "1-3 words",
       "title": "Compelling scene title",
-      "type": "documentary_photo" | "pulse_flow" | "code_trace" | "compare_metric" | "interactive_lab" | "mastery_check",
-      "visualBrief": "Specific teaching plan for this stage (what pins/nodes/code/metrics/sliders to show across beats 0, 1, 2)",
-      "mediaQuery": "Required 2-4 word Wikipedia query when type is documentary_photo; omit otherwise"
+      "type": "layered_stack" | "live_simulation" | "pulse_flow" | "code_trace" | "compare_metric" | "interactive_lab" | "mastery_check",
+      "visualBrief": "Specific teaching plan for this stage across beats 0, 1, 2",
+      "simulationPreset": "Required ONLY when type is live_simulation: neural_net | particle_stream | wave_field | cycle_loop | distribution_bars"
     }
   ]
 }`;
@@ -68,15 +74,13 @@ export function buildOutlineUserPrompt(topic: string, hasImage: boolean): string
 
 /* ============================================================================
  * STAGE 2: Structured Visual Stage Director (/api/scene)
- * Outputs clean, validated JSON for our 6 engineered React stages.
- * Zero raw HTML, zero coordinate overlaps, ~2s generation latency.
+ * Outputs compact, validated JSON for our 7 pure native React/SVG engines.
  * ========================================================================== */
 
 export function buildSceneSystemPrompt(
   language: LanguageCode,
   level: LessonLevel,
-  scenePlan: OutlineScene,
-  verifiedMedia: VerifiedMedia[] = []
+  scenePlan: OutlineScene
 ): string {
   const voice = VOICE_PROFILES[language];
 
@@ -90,16 +94,16 @@ VOICE & LANGUAGE RULE (CRITICAL FOR BULBUL v4 TTS):
 
 OUTPUT STRICT RAW JSON ONLY.`;
 
-  if (scenePlan.type === "documentary_photo") {
+  if (scenePlan.type === "layered_stack") {
     return `${baseRules}
 
-You are authoring a "documentary_photo" scene (Veritasium / Vox beat-synced Ken Burns documentary filmstrip).
+You are authoring a "layered_stack" scene (hand-drawn SVG brushed-chalk anatomy / hierarchy).
+Choose variant="rings" for nested concentric hierarchies (e.g. AI ⊃ ML ⊃ Deep Learning, Earth Core ⊂ Mantle ⊂ Crust) OR variant="layers" for stacked cross-sections (e.g. Keycap -> Stem -> Spring -> PCB, OSI layers, Leaf layers).
 
 DESIGN RULES:
-- Create **3 progressive beats** (indices 0, 1, 2) and **3 visual chapters** in "pins" (one per beat: beatIndex 0, 1, 2).
-- Give EACH item in "pins" its OWN concrete Wikipedia article name in "mediaQuery" that ALWAYS includes the main subject noun (e.g. for Keyboard: "Computer keyboard", "Keycap", "Printed circuit board"; for PC Form Factors: "Desktop computer", "Laptop", "Tablet computer"). NEVER use vague abstract phrases like "Switch Anatomy", "Contact Point", or "Debounce Logic" as a mediaQuery!
-- Keep every "label" crisp and short (1–3 words, <= 20 chars, NO parentheticals — put rich context in "detail").
-- Provide a crisp "statValue" (e.g. "1000 Hz", "2400 RPM", "1.4 kg") and "statLabel" (e.g. "Polling Rate").
+- Create **3 progressive beats** (indices 0, 1, 2) and **3 to 4 layers** in "items" (beatIndex 0, 1, 2).
+- Keep every item "label" crisp and short (1–3 words, <= 20 chars, NO parentheticals).
+- Include a punchy "statValue" + "statLabel" for the top-right metric.
 
 RETURN STRICT RAW JSON:
 {
@@ -107,20 +111,58 @@ RETURN STRICT RAW JSON:
   "indexLabel": "${scenePlan.indexLabel}",
   "shortTitle": "${scenePlan.shortTitle}",
   "title": "${scenePlan.title}",
-  "type": "documentary_photo",
+  "type": "layered_stack",
   "beats": [
     { "id": "b1", "narration": "...", "caption": "...", "estimatedSec": 7 },
     { "id": "b2", "narration": "...", "caption": "...", "estimatedSec": 7 },
     { "id": "b3", "narration": "...", "caption": "...", "estimatedSec": 7 }
   ],
-  "documentary": {
+  "layered": {
+    "variant": "rings" | "layers",
     "kicker": "2-3 WORD UPPERCASE KICKER",
     "statValue": "Short stat",
     "statLabel": "Stat label",
-    "pins": [
-      { "id": "p1", "number": "01", "label": "Short Title", "detail": "Crisp 1-sentence explanation", "mediaQuery": "2-3 word Wikipedia query", "beatIndex": 0 },
-      { "id": "p2", "number": "02", "label": "Short Title", "detail": "Crisp 1-sentence explanation", "mediaQuery": "2-3 word Wikipedia query", "beatIndex": 1 },
-      { "id": "p3", "number": "03", "label": "Short Title", "detail": "Crisp 1-sentence explanation", "mediaQuery": "2-3 word Wikipedia query", "beatIndex": 2 }
+    "items": [
+      { "id": "l1", "number": "01", "label": "Outer / Top Layer", "detail": "Crisp 1-sentence explanation", "metric": "Optional badge", "beatIndex": 0 },
+      { "id": "l2", "number": "02", "label": "Middle Layer", "detail": "Crisp 1-sentence explanation", "metric": "Optional badge", "beatIndex": 1 },
+      { "id": "l3", "number": "03", "label": "Inner / Core Layer", "detail": "Crisp 1-sentence explanation", "metric": "Optional badge", "beatIndex": 2 }
+    ]
+  }
+}`;
+  }
+
+  if (scenePlan.type === "live_simulation") {
+    const preset = scenePlan.simulationPreset ?? "particle_stream";
+    return `${baseRules}
+
+You are authoring a "live_simulation" scene using preset="${preset}".
+
+DESIGN RULES:
+- Create **3 progressive beats** (indices 0, 1, 2) and **3 to 4 elements** in "elements" (assign beatIndex 0, 1, 2 so the live 60fps simulation steps forward in sync with the teacher's voice!).
+- Keep every element "label" crisp and short (1–2 words, <= 16 chars) so SVG/Canvas labels stay razor-clean.
+- For "distribution_bars" or "wave_field", set numeric "value" (15..95) and optional "unit" (e.g. "%", "Hz", "ms") on each element.
+
+RETURN STRICT RAW JSON:
+{
+  "id": "${scenePlan.id}",
+  "indexLabel": "${scenePlan.indexLabel}",
+  "shortTitle": "${scenePlan.shortTitle}",
+  "title": "${scenePlan.title}",
+  "type": "live_simulation",
+  "beats": [
+    { "id": "b1", "narration": "...", "caption": "...", "estimatedSec": 7 },
+    { "id": "b2", "narration": "...", "caption": "...", "estimatedSec": 7 },
+    { "id": "b3", "narration": "...", "caption": "...", "estimatedSec": 7 }
+  ],
+  "simulation": {
+    "preset": "${preset}",
+    "kicker": "2-3 WORD UPPERCASE KICKER",
+    "statValue": "Short stat",
+    "statLabel": "Stat label",
+    "elements": [
+      { "id": "e1", "number": "01", "label": "Short Label", "detail": "Crisp 1-sentence explanation", "value": 35, "unit": "%", "beatIndex": 0 },
+      { "id": "e2", "number": "02", "label": "Short Label", "detail": "Crisp 1-sentence explanation", "value": 70, "unit": "%", "beatIndex": 1 },
+      { "id": "e3", "number": "03", "label": "Short Label", "detail": "Crisp 1-sentence explanation", "value": 92, "unit": "%", "beatIndex": 2 }
     ]
   }
 }`;
@@ -129,13 +171,13 @@ RETURN STRICT RAW JSON:
   if (scenePlan.type === "pulse_flow") {
     return `${baseRules}
 
-You are authoring a "pulse_flow" scene (Stripe / 3Blue1Brown animated architecture diagram).
+You are authoring a "pulse_flow" scene (open vertical chalk signal spine + animated warm-ochre pulses).
 Create **3 progressive beats** (indices 0, 1, 2) and **3 to 5 sequential nodes** showing how signals, energy, data, or events move through the system.
 
 DESIGN RULES:
 - Assign each node a "beatIndex" (0, 1, or 2) so nodes illuminate in sequence as the teacher speaks.
-- Set "accent": true on the 1–2 most critical bottleneck/transformation nodes.
-- Provide "edgeLabels" (length = nodes.length - 1) with ultra-crisp 1–2 word action verbs (<= 18 chars, e.g. "reflects light", "Δx, Δy packets", "USB report").
+- Set "accent": true on the 1–2 most critical transformation nodes.
+- Provide "edgeLabels" (length = nodes.length - 1) with ultra-crisp 1–2 word action verbs (<= 18 chars).
 - Include a crisp 1-sentence "takeaway" summarizing the full mechanism.
 
 RETURN STRICT RAW JSON:
@@ -166,7 +208,7 @@ RETURN STRICT RAW JSON:
   if (scenePlan.type === "code_trace") {
     return `${baseRules}
 
-You are authoring a "code_trace" scene (Fireship split-screen code spotlight + live execution state).
+You are authoring a "code_trace" scene (borderless split-screen code spotlight + live execution state).
 Create **3 progressive beats** (indices 0, 1, 2), **5 to 11 clean lines of code** (or readable pseudocode), and **3 matching frames** (beatIndex 0, 1, 2).
 
 DESIGN RULES:
@@ -219,12 +261,8 @@ RETURN STRICT RAW JSON:
   if (scenePlan.type === "compare_metric") {
     return `${baseRules}
 
-You are authoring a "compare_metric" scene (Editorial A-vs-B split + animated horizontal metric bars).
+You are authoring a "compare_metric" scene (Zero-card editorial A-vs-B split + animated horizontal metric bars).
 Create **3 progressive beats** (indices 0, 1, 2), two contrasting sides ("left" and "right" with 3 crisp bullet points each), and **3 quantitative metric bars** (0–100 normalized values + human-readable display strings).
-
-DESIGN RULES:
-- Set "accent": true on the stronger/modern/featured side ("right" or "left").
-- Assign each metric bar a "beatIndex" (0, 1, 2) so each bar highlights in sync with the teacher's narration.
 
 RETURN STRICT RAW JSON:
 {
@@ -267,7 +305,7 @@ You are authoring an "interactive_lab" scene matching visualBrief: "${scenePlan.
 Choose mode="quantitative" if the topic has ANY natural formula, curve, physics, finance, or scaling law. Otherwise choose mode="qualitative" (What-If Explorer with 3–4 realistic toggles).
 
 IMPORTANT FORMULA RULES (for mode="quantitative"):
-- In "formulaTerms", use simple clean symbols like "P", "DPI", "d" (NO raw LaTeX like "\\text{DPI}" unless needed).
+- In "formulaTerms", use clean symbols like "P", "DPI", "d" (no unnecessary raw LaTeX).
 - In "curveExpression" and "resultExpression", ONLY use xVar, slider IDs, numbers, and safe math operators (+ - * / ^ sin cos sqrt log ln exp).
 
 For mode="quantitative", return this EXACT lab shape:
@@ -356,7 +394,7 @@ export function buildSceneUserPrompt(
     allSceneTitles.length > 0
       ? `Curriculum Sequence: ${allSceneTitles.join(" -> ")}`
       : null,
-    `Author Scene ${scenePlan.indexLabel}: "${scenePlan.title}" (type: ${scenePlan.type})`,
+    `Author Scene ${scenePlan.indexLabel}: "${scenePlan.title}" (type: ${scenePlan.type}${scenePlan.simulationPreset ? `, preset: ${scenePlan.simulationPreset}` : ""})`,
     `Visual Brief: ${scenePlan.visualBrief}`,
     hasImage ? "Ground this visual scene in the attached textbook/diagram image." : null,
     "Return strictly valid raw JSON only.",

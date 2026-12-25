@@ -15,7 +15,6 @@ import {
   buildSceneSystemPrompt,
   buildSceneUserPrompt,
 } from "@/lib/prompts/lessonDirector";
-import { fetchVerifiedMedia } from "@/lib/media/wikimedia";
 
 const sceneCache = new Map<string, Scene>();
 const MAX_SCENE_CACHE = 300;
@@ -96,7 +95,7 @@ export const POST: APIRoute = async ({ request }) => {
 
   const cacheKey =
     !imageBase64 && !skipCache
-      ? `${topic.toLowerCase().replace(/\s+/g, " ")}|${language}|${level}|${scenePlan.id}|${scenePlan.type}|${scenePlan.title}|${scenePlan.mediaQuery ?? ""}|${scenePlan.visualBrief.slice(0, 80)}`
+      ? `${topic.toLowerCase().replace(/\s+/g, " ")}|${language}|${level}|${scenePlan.id}|${scenePlan.type}|${scenePlan.simulationPreset ?? ""}|${scenePlan.title}|${scenePlan.visualBrief.slice(0, 80)}`
       : null;
 
   if (cacheKey) {
@@ -119,19 +118,8 @@ export const POST: APIRoute = async ({ request }) => {
   }
 
   try {
-    // Fetch verified Wikipedia / Wikimedia Commons image server-side for documentary_photo scenes
-    const verifiedMedia =
-      scenePlan.type === "documentary_photo"
-        ? await fetchVerifiedMedia(scenePlan.mediaQuery || topic, 2, topic, topic)
-        : [];
-
     const client = getSarvamClient();
-    const systemPrompt = buildSceneSystemPrompt(
-      language,
-      level,
-      scenePlan,
-      verifiedMedia
-    );
+    const systemPrompt = buildSceneSystemPrompt(language, level, scenePlan);
     const userText = buildSceneUserPrompt(
       topic,
       scenePlan,
@@ -176,25 +164,7 @@ export const POST: APIRoute = async ({ request }) => {
       }
 
       try {
-        const rawJson = stripNulls(extractJsonObject(rawContent)) as Record<
-          string,
-          unknown
-        >;
-        if (
-          rawJson?.documentary &&
-          typeof rawJson.documentary === "object"
-        ) {
-          // Server always injects verified Wikimedia imageUrls; strip any LLM strings so Zod never rejects them
-          const docObj = rawJson.documentary as Record<string, unknown>;
-          delete docObj.imageUrl;
-          if (Array.isArray(docObj.pins)) {
-            for (const p of docObj.pins) {
-              if (p && typeof p === "object") {
-                delete (p as Record<string, unknown>).imageUrl;
-              }
-            }
-          }
-        }
+        const rawJson = stripNulls(extractJsonObject(rawContent));
         const validated = SceneSchema.safeParse(rawJson);
         if (validated.success) {
           const d = validated.data;
@@ -203,46 +173,23 @@ export const POST: APIRoute = async ({ request }) => {
             continue;
           }
 
-          if (d.type === "documentary_photo") {
-            if (!d.documentary) {
-              lastError = "Documentary scene returned no payload.";
-              continue;
-            }
-            // Fetch a dedicated verified Wikimedia photo for EACH beat/pin in parallel (never fall back to abstract labels!)
-            const pinMediaList = await Promise.all(
-              d.documentary.pins.map((pin) =>
-                pin.mediaQuery
-                  ? fetchVerifiedMedia(pin.mediaQuery, 1, undefined, topic)
-                  : Promise.resolve([])
-              )
-            );
-            d.documentary.pins.forEach((pin, idx) => {
-              const found = pinMediaList[idx]?.[0] ?? verifiedMedia[0];
-              if (found) {
-                pin.imageUrl = found.imageUrl;
-                pin.imageTitle = found.title;
-              }
-            });
-            const primary =
-              d.documentary.pins.find((p) => p.imageUrl) ?? verifiedMedia[0];
-            if (primary?.imageUrl) {
-              d.documentary.imageUrl = primary.imageUrl;
-              d.documentary.imageTitle =
-                "imageTitle" in primary ? primary.imageTitle : primary.title;
-            } else {
-              delete d.documentary.imageUrl;
-            }
+          if (d.type === "layered_stack" && !d.layered) {
+            lastError = "Layered stack scene returned no payload.";
+            continue;
+          } else if (d.type === "live_simulation" && !d.simulation) {
+            lastError = "Live simulation scene returned no payload.";
+            continue;
           } else if (d.type === "pulse_flow" && !d.flow) {
-            lastError = "Pulse flow scene returned no flow payload.";
+            lastError = "Pulse flow scene returned no payload.";
             continue;
           } else if (d.type === "code_trace" && !d.codeTrace) {
-            lastError = "Code trace scene returned no codeTrace payload.";
+            lastError = "Code trace scene returned no payload.";
             continue;
           } else if (d.type === "compare_metric" && !d.compare) {
-            lastError = "Compare metric scene returned no compare payload.";
+            lastError = "Compare metric scene returned no payload.";
             continue;
           } else if (d.type === "interactive_lab" && !d.lab) {
-            lastError = "Interactive lab returned no lab payload.";
+            lastError = "Interactive lab returned no payload.";
             continue;
           } else if (d.type === "mastery_check" && !d.check) {
             lastError = "Mastery check returned no question payload.";
@@ -260,7 +207,6 @@ export const POST: APIRoute = async ({ request }) => {
             scene: d,
             model: "deepseekv4.1-flash-1017-interactive",
             cached: false,
-            mediaCount: verifiedMedia.length,
           });
         }
         console.warn(
