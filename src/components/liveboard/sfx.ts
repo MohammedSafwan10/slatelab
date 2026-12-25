@@ -21,9 +21,21 @@ function noise(seconds: number, frequency: number, volume: number, strokes: numb
   filter.Q.value = 0.9;
   gain.gain.value = volume;
   source.connect(filter).connect(gain).connect(context.destination);
-  source.start();
-  return () => source.stop();
+  return { source, gain };
 }
 
-export const chalkSound = () => noise(0.9, 3200, 0.05, 5);
-export const dusterSound = () => noise(0.6, 700, 0.12, 2);
+let chalk: ReturnType<typeof noise> | null = null;
+
+/** Scratches for as long as the chalk is moving. */
+export function scratch(on: boolean) {
+  if (!on && !chalk) return;
+  if (!chalk) {
+    chalk = noise(1.8, 3200, 0, 10);
+    chalk.source.loop = true;
+    chalk.source.start();
+  }
+  if (on && context!.state === "suspended") void context!.resume();
+  chalk.gain.gain.setTargetAtTime(on ? 0.05 : 0, context!.currentTime, 0.015);
+}
+
+export const dusterSound = () => noise(0.6, 700, 0.12, 2).source.start();

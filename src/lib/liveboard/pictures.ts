@@ -15,6 +15,14 @@ const SAME: Record<string, string> = {
   earth: "globe-showing-asia-australia", moon: "crescent-moon", rain: "cloud-with-rain", money: "money-bag", rupee: "money-bag",
   hospital: "hospital", doctor: "health-worker", farmer: "farmer", teacher: "teacher", student: "student", king: "crown",
   grass: "herb", kettle: "teapot", cup: "hot-beverage", tea: "hot-beverage", milk: "glass-of-milk", leaf: "leaf-fluttering-in-wind", caterpillar: "bug", diya: "diya-lamp", lamp: "light-bulb", grain: "sheaf-of-rice", seed: "seedling", paddy: "sheaf-of-rice", bicycle: "bicycle", flower: "blossom", rice: "sheaf-of-rice", wheat: "sheaf-of-rice", mosque: "mosque", temple: "hindu-temple",
+  // Kinds of things, for items that have no drawing of their own.
+  movie: "movie-camera", film: "movie-camera", song: "musical-note", music: "musical-note", game: "video-game",
+  person: "bust-in-silhouette", leader: "bust-in-silhouette", team: "busts-in-silhouette", group: "busts-in-silhouette",
+  city: "cityscape", town: "cityscape", country: "world-map", place: "world-map", monument: "classical-building",
+  company: "office-building", brand: "office-building", app: "mobile-phone", website: "globe-with-meridians",
+  sport: "trophy", football: "soccer-ball", festival: "party-popper", event: "scroll", war: "crossed-swords",
+  law: "balance-scale", food: "pot-of-food", dish: "pot-of-food", animal: "paw-prints", idea: "light-bulb",
+  step: "gear", process: "gear", service: "gear", language: "speech-balloon", science: "microscope", thing: "package",
   insect: "bug", bee: "honeybee", monkey: "monkey", hen: "chicken", buffalo: "water-buffalo", computer: "desktop-computer",
 };
 
@@ -61,28 +69,50 @@ function trace(body: string): Art {
 }
 
 /** The drawing for a name, or nothing: a wrong picture teaches worse than a written word. */
-export function picture(name: string): Art | undefined {
+export function picture(name: string, loose = true): Art | undefined {
   const word = slug(name);
   if (!word) return;
   // "steel-ship" is still a ship, so the last word is tried after the whole name.
-  const found = find(word) ?? find(word.split("-").pop()!);
+  const found = find(word) ?? (loose ? find(word.split("-").pop()!) : undefined);
   if (!found) return;
   const icon = library.icons[library.aliases?.[found]?.parent ?? found];
   const art = icon ? trace(icon.body) : [];
   return art.length ? art : undefined;
 }
 
-/** Every picture this step asks for that the board does not draw by hand already. */
-export function picturesFor(step: Step, sent: Set<string>): Record<string, Art> {
-  const out: Record<string, Art> = {};
-  for (const op of step.ops) {
-    if (op.op !== "add" && op.op !== "set") continue;
-    for (const name of [...(op.cast ?? []).map((actor) => actor.who), ...(op.pics ?? [])]) {
-      if (!name || sent.has(name) || (SPRITE_NAMES as readonly string[]).includes(name)) continue;
-      sent.add(name);
-      const art = picture(name);
-      if (art) out[name] = art;
+/**
+ * Looks up the drawings for one lesson. In a tree, timeline or flow, an item with no drawing of its
+ * own gets the drawing for its kind, so no box is left empty.
+ */
+export function createPictures() {
+  const sent = new Set<string>();
+  const figures = new Map<string, { labels: string[]; pics: string[]; of?: string }>();
+  return (step: Step): Record<string, Art> => {
+    const out: Record<string, Art> = {};
+    const fetch = (name: string, loose = true): boolean => {
+      if ((SPRITE_NAMES as readonly string[]).includes(name)) return true;
+      const art = picture(name, loose);
+      if (art && !sent.has(name)) {
+        sent.add(name);
+        out[name] = art;
+      }
+      return Boolean(art);
+    };
+    for (const op of step.ops) {
+      if (op.op !== "add" && op.op !== "set") continue;
+      for (const actor of op.cast ?? []) fetch(actor.who);
+      const before = figures.get(op.id);
+      // Only these figures draw a picture beside each label.
+      if (!before && !(op.op === "add" && ["tree", "timeline", "flow"].includes(op.kind))) continue;
+      const figure = { labels: op.labels ?? before?.labels ?? [], pics: op.pics ?? before?.pics ?? [], of: op.of?.toLowerCase().trim() || before?.of };
+      figures.set(op.id, figure);
+      const kind = figure.of && fetch(figure.of) ? figure.of : fetch("idea") ? "idea" : "";
+      op.pics = figure.labels.map((label, i) => {
+        const name = figure.pics[i];
+        // "Elden Ring" must not become a ring: a title is only drawn if the whole name matches.
+        return name && fetch(name, name !== label.toLowerCase()) ? name : kind;
+      });
     }
-  }
-  return out;
+    return out;
+  };
 }

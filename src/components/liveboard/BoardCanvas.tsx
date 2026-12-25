@@ -1,4 +1,5 @@
-import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { dusterSound, scratch } from "./sfx";
 import {
   Atom, BookOpen, Brain, Car, Cloud, Coins, Cpu, Database, Droplet, Factory, Flame, Globe, Heart, Key, Landmark, Laptop,
   Leaf, Lock, Mail, Package, Plane, Router, Server, Smartphone, Sun, User, Wind, Zap,
@@ -366,7 +367,9 @@ function edge(o: Obj, tx: number, ty: number): [number, number] {
   return [o.cx + dx * k, o.cy + dy * k];
 }
 
-export default function BoardCanvas({ prev, next, step, t, tall, fit, resting }: {
+export default function BoardCanvas({ prev, next, step, t, tall, fit, resting, sound }: {
+  /** Chalk and duster noises follow the drawing. */
+  sound?: boolean;
   /** Paused: the chalk is put down. */
   resting?: boolean;
   /** Zoom to the drawing itself, for a small box. */
@@ -429,18 +432,27 @@ export default function BoardCanvas({ prev, next, step, t, tall, fit, resting }:
     const root = svg.current;
     const stick = chalk.current;
     if (!root || !stick) return;
-    if (resting) return stick.setAttribute("opacity", "0");
+    const put = (moving: boolean) => {
+      stick.setAttribute("opacity", moving ? "1" : "0");
+      if (sound !== undefined) scratch(sound && moving);
+    };
+    if (resting) return put(false);
     const path = root.querySelector<SVGPathElement>("path[data-drawing]");
     const pen = path ? null : root.querySelector<SVGGElement>("[data-pen]");
     const node: SVGGraphicsElement | null = path ?? pen;
     const toRoot = node?.getScreenCTM();
     const base = root.getScreenCTM();
-    if (!node || !toRoot || !base) return stick.setAttribute("opacity", "0");
+    if (!node || !toRoot || !base) return put(false);
     const local = path ? path.getPointAtLength(path.getTotalLength() * Number(path.dataset.drawing)) : { x: 0, y: 0 };
     const point = new DOMPoint(local.x, local.y).matrixTransform(base.inverse().multiply(toRoot));
     stick.setAttribute("transform", `translate(${point.x} ${point.y}) rotate(-38)`);
-    stick.setAttribute("opacity", "1");
+    put(true);
   });
+  useEffect(() => () => void (sound !== undefined && scratch(false)), [sound !== undefined]);
+  const dusting = Boolean(sound) && !resting && wiping && t > 0 && t < 0.2;
+  useEffect(() => {
+    if (dusting) dusterSound();
+  }, [dusting]);
 
   return (
     <svg ref={svg} viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`} className="h-full w-full" role="img" aria-label={step?.say ?? "Chalkboard"}>

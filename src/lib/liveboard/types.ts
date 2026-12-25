@@ -60,6 +60,8 @@ const props = {
   labels: z.array(clip(28)).max(12).optional(),
   /** A noun to draw with each label of a tree, timeline or flow. */
   pics: z.array(clip(30).transform((s) => s.trim().toLowerCase())).max(12).optional(),
+  /** What kind of thing the items are ("video game"), drawn for any item without its own picture. */
+  of: clip(30).optional().catch(undefined),
   highlight: z.array(num).max(12).optional(),
   dim: z.array(num).max(12).optional(),
   pointers: z.record(num).optional(),

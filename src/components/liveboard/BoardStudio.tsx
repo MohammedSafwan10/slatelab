@@ -7,7 +7,6 @@ import RaiseHandCard from "@/components/board/RaiseHandCard";
 import MasteryCheckScene from "@/components/board/MasteryCheckScene";
 import Playground from "@/components/play/Playground";
 import { buildPlays, INVITE, type Play } from "@/lib/liveboard/play";
-import { chalkSound, dusterSound } from "./sfx";
 import BoardCanvas from "./BoardCanvas";
 import { useNarration } from "./useNarration";
 import { applyStep, EMPTY, type BoardState } from "@/lib/liveboard/scene";
@@ -174,21 +173,6 @@ export default function BoardStudio() {
     speak(say, setT, () => setEnded((n) => n + 1), true);
     return stop;
   }, [playing, asking, prompting, index, say, speak, stop]);
-
-  // The scratch of chalk as a sentence starts drawing, and the duster between chapters.
-  const drawsNow = onBoard && Boolean(steps[index]?.ops.length);
-  const wipesNow = onBoard && index > 0 && states[index]?.chapter !== states[index - 1]?.chapter;
-  useEffect(() => {
-    if (!playing || muted || asking || prompting || !drawsNow) return;
-    const stopSound = wipesNow ? dusterSound() : chalkSound();
-    return () => {
-      try {
-        stopSound();
-      } catch {
-        // Already finished.
-      }
-    };
-  }, [index, playing, muted, asking, prompting, drawsNow, wipesNow]);
 
   // Fetch the next voices while this sentence plays.
   useEffect(() => {
@@ -413,7 +397,7 @@ export default function BoardStudio() {
           // Tapping the board pauses and resumes, as on a video.
           <div className="absolute inset-0 flex cursor-pointer flex-col pt-12 sm:pt-16" onClick={asking ? undefined : togglePlay}>
             <ArtContext.Provider value={lesson.art ?? {}}>
-              <BoardCanvas prev={states[index - 1] ?? EMPTY} next={states[index]} step={steps[index]} t={reduced ? 1 : t} tall={tall} resting={!playing} />
+              <BoardCanvas prev={states[index - 1] ?? EMPTY} next={states[index]} step={steps[index]} t={reduced ? 1 : t} tall={tall} resting={!playing} sound={!muted && !asking && !prompting} />
             </ArtContext.Provider>
             {states[index].chapter && (
               <h2 key={states[index].chapter} className="font-chalk chalk-write underline decoration-[#e5ad54]/60 decoration-wavy decoration-1 underline-offset-8 pointer-events-none absolute left-4 top-3 pr-16 text-3xl text-[#f2efe6] sm:left-7 sm:top-5 sm:text-4xl">
