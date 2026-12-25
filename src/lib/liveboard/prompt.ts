@@ -1,7 +1,7 @@
 import type { LanguageCode, LessonLevel } from "@/lib/schemas/lesson";
 import { VOICE_PROFILES } from "@/lib/sarvam/voices";
 import { partNames } from "@/components/liveboard/diagrams";
-import { DIAGRAMS, ICONS } from "./types";
+import { DIAGRAMS, ICONS, SPRITE_NAMES } from "./types";
 
 const LEVELS: Record<LessonLevel, string> = {
   eli5: "a curious 10 year old: everyday objects, no jargon",
@@ -28,7 +28,9 @@ Prefer the figure that fits the topic over plain boxes. In this order:
 - layered or nested things (Earth, atmosphere, internet or software stack, skin, soil): MUST use "layers"
 - fractions, percentages, shares of a whole: MUST use "pie"
 - negative numbers, ranges, rounding, adding and subtracting on a scale: MUST use "numberline"
-- otherwise timeline, compare, cycle, tree, flow, wave, axes, array, bars or triangle
+- the eye, ear, digestion or a simple electric circuit: MUST use "diagram"
+- how something works in the real world, with people or things acting on each other (vaccines, inflation, the water you drink, how a message is sent, why ships float): MUST use "scene"
+- otherwise "scene", timeline, compare, cycle, tree, flow, wave, axes, array, bars or triangle
 
 STEPS
 - 7 to 10 steps. "say" is 1 spoken sentence of 10-20 words. ${voice.promptInstruction} No markdown, emojis or symbols that cannot be read aloud.
@@ -67,6 +69,10 @@ KINDS and their props
 - layers: labels (2-6, listed top to bottom; for "rings" outside to inside), values (a short fact for each, optional), shape "stack" or "rings" (rings for things nested like the Earth).
 - pie: EITHER values (shares) with labels, OR a fraction: b = equal slices, a = how many are shaded, label. "set" a or b to change it. highlight pulls a slice out.
 - numberline: xMin, xMax, values (points), labels (one per point), highlight. Optional a and b draw a jump from a to b; the board works out its size.
+- scene: a moving picture. cast (2-6 actors) and moves (arrows). Each actor: {"id":"v","who":WHO,"at":"left|middle|right|top|bottom","count":1-6,"label":"1-2 words","fx":"shake|grow|cross|tick|fade"}
+  WHO is one of: ${SPRITE_NAMES.join(" ")}
+  moves: [{"from":"actorId","to":"actorId","label":"1-2 words"}] shows what travels or acts in THIS sentence only.
+  One scene lasts the whole lesson. Tell it as a story: start with 1 or 2 actors, then "set" the scene again each step with the WHOLE cast (keep ids): bring in actors, move them by changing "at", raise "count" to multiply, "cross" what is destroyed, "tick" what succeeds. Always "set" "highlight":[index in cast] on the actor you are talking about.
 - diagram: name, one of:
 ${DIAGRAMS.map((name) => `  "${name}" parts: ${partNames(name).map((part, i) => `${i}=${part}`).join(", ")}`).join("\n")}
   Add it with "show":0, then "set" a bigger "show" as you name each part, with "highlight":[index]. Parts appear in the order listed, so teach them in that order. Say each part's English name in "say". Keep the one diagram for the whole lesson.
@@ -77,7 +83,7 @@ Add them with "show":1 or 2, then "set" a bigger "show" as you speak about each 
 RULES
 - ids are short and unique. "set", "link", "mark" only use ids already added.
 - At most 7 objects on the board at once; remove old ones before adding more.
-- A timeline, compare, cycle, tree, flow, wave, layers, pie, numberline or diagram already shows its parts. Never add boxes or circles that repeat them; explain with "show" and "highlight".
+- A timeline, compare, cycle, tree, flow, wave, layers, pie, numberline, scene or diagram already shows its parts. Never add boxes or circles that repeat them; explain with "show" and "highlight".
 - Never state a number that disagrees with what the board shows. When you move pointers or values, "set" them in the same step you say them.
 
 ${language === "enhi" || language === "hi-IN" ? "SCRIPT CHECK for every \"say\": Hindi words in Devanagari only. Wrong: \"Socho tumne 3 saal ke liye rakhe\". Right: \"सोचो तुमने 3 साल के लिए रखे\". Only real English words stay in Latin letters.\n\n" : ""}SEARCH AND GROW

@@ -1,5 +1,5 @@
 /** Pure board state: applies ops and decides where everything goes. The model never picks pixels. */
-import type { DiagramName, IconName, Kind, Op, Place, Step } from "./types";
+import type { Actor, DiagramName, IconName, Kind, Move, Op, Place, Step } from "./types";
 
 export interface Obj {
   id: string;
@@ -29,6 +29,12 @@ export interface Obj {
   show?: number;
   shape?: "stack" | "rings";
   name?: DiagramName;
+  cast?: Actor[];
+  moves?: Move[];
+  /** Where each actor stands while gliding between spots, and how far it has drawn. */
+  spots?: Record<string, Stand>;
+  /** Actors on their way out. */
+  ghosts?: Actor[];
   /** How far each part has drawn, when the voice sets the pace. */
   cued?: number[];
   left?: string[];
@@ -49,15 +55,17 @@ export interface BoardState {
   marks: string[];
   focus: string[];
   chapter: string;
+  /** The part the camera moves to for this sentence. */
+  zoom?: { id: string; parts: number[] };
 }
 
 export const EMPTY: BoardState = { objects: [], links: [], marks: [], focus: [], chapter: "" };
 
 export type { Kind };
-const FIGURES: Kind[] = ["array", "bars", "axes", "triangle", "timeline", "compare", "cycle", "tree", "flow", "wave", "layers", "pie", "numberline", "diagram"];
+const FIGURES: Kind[] = ["array", "bars", "axes", "triangle", "timeline", "compare", "cycle", "tree", "flow", "wave", "layers", "pie", "numberline", "diagram", "scene"];
 const NODES: Kind[] = ["box", "circle"];
 /** These explain their own parts, so only one extra shape may sit beside them. */
-const STORY: Kind[] = ["timeline", "compare", "cycle", "tree", "flow", "wave", "layers", "pie", "numberline", "diagram"];
+const STORY: Kind[] = ["timeline", "compare", "cycle", "tree", "flow", "wave", "layers", "pie", "numberline", "diagram", "scene"];
 
 const GAP = 150;
 const WIDE = 16 / 9;
@@ -66,6 +74,58 @@ const TALL = 0.65;
 /** Array cells stretch to fit their longest value. */
 export const cellWidth = (values: Array<number | string> = []) =>
   Math.max(74, Math.max(0, ...values.map((v) => String(v).length)) * 17 + 20);
+
+export interface Stand {
+  x: number;
+  y: number;
+  size: number;
+  p: number;
+}
+
+const ORDER = { left: 0, top: 0, middle: 1, bottom: 2, right: 0 };
+
+/**
+ * Code decides where every actor stands: three columns, with top, middle and bottom sharing the centre one,
+ * so nothing can overlap. A phone turns the stage on its side and the columns become rows.
+ */
+export function stage(cast: Actor[], tall: boolean): Record<string, Stand> {
+  const columns = [
+    cast.filter((a) => a.at === "left"),
+    cast.filter((a) => a.at !== "left" && a.at !== "right").sort((a, b) => ORDER[a.at] - ORDER[b.at]),
+    cast.filter((a) => a.at === "right"),
+  ];
+  const out: Record<string, Stand> = {};
+  columns.forEach((here, c) => {
+    const n = here.length;
+    if (!n) return;
+    // A crowded centre column on a wide board becomes two side by side, so the actors stay readable.
+    const lanes = !tall && c === 1 && n > 3 ? 2 : 1;
+    const rows = Math.ceil(n / lanes);
+    // Each actor gets an equal slot; a wide column also leaves room for the label below.
+    const size = tall ? Math.min(175, 570 / n - 34) : Math.min(lanes > 1 ? 170 : 230, 620 / rows - 74);
+    here.forEach((a, i) => {
+      const off = (Math.floor(i / lanes) - (rows - 1) / 2) * (size + (tall ? 34 : 74));
+      const aside = lanes > 1 ? ((i % lanes) - 0.5) * 220 : 0;
+      // A lone actor asked to be high or low goes there.
+      const lean = n === 1 && a.at === "top" ? -1 : n === 1 && a.at === "bottom" ? 1 : 0;
+      out[a.id] = tall
+        ? { x: off + lean * 185, y: (c - 1) * 300, size, p: 1 }
+        : { x: (c - 1) * 400 + aside, y: off + lean * 190, size, p: 1 };
+    });
+  });
+  // Whatever is on stage sits in the middle of the board.
+  const all = Object.values(out);
+  if (all.length) {
+    const mid = (values: number[]) => (Math.min(...values) + Math.max(...values)) / 2;
+    const dx = mid(all.map((s) => s.x));
+    const dy = mid(all.map((s) => s.y));
+    for (const spot of all) {
+      spot.x -= dx;
+      spot.y -= dy;
+    }
+  }
+  return out;
+}
 
 /** `tall` is an upright phone: figures stack downward so their text stays readable. */
 function size(o: Partial<Obj> & { kind: Kind }, tall: boolean): { w: number; h_: number } {
@@ -138,6 +198,8 @@ function size(o: Partial<Obj> & { kind: Kind }, tall: boolean): { w: number; h_:
     }
     case "numberline":
       return { w: tall ? 620 : 1100, h_: 300 };
+    case "scene":
+      return tall ? { w: 580, h_: 840 } : { w: 1060, h_: 610 };
     case "diagram":
       // Wide boards label around the drawing; phones number the parts and list them below.
       return tall ? { w: 540, h_: 800 } : { w: 940, h_: 500 };
@@ -251,7 +313,8 @@ export function applyStep(prev: BoardState, step: Step, tall = false): BoardStat
     focus = [];
   }
   // A verdict belongs to one sentence only.
-  objects = objects.filter((o) => o.kind !== "verdict");
+  // Arrows in a picture scene, like a verdict, belong to one sentence only.
+  objects = objects.filter((o) => o.kind !== "verdict").map((o) => (o.moves ? { ...o, moves: undefined } : o));
   /** Old things make way, so the board never turns into a pile. */
   const makeRoom = (kind: Kind) => {
     const [group, max] = FIGURES.includes(kind) ? [FIGURES, 1] : kind === "note" ? [["note"], 2] : NODES.includes(kind) ? [NODES, objects.some((o) => STORY.includes(o.kind)) ? 1 : 5] : [[kind], 1];
@@ -316,7 +379,12 @@ export function applyStep(prev: BoardState, step: Step, tall = false): BoardStat
   // A newly added object must not start out dimmed.
   const added = objects.some((o) => !prev.objects.some((p) => p.id === o.id));
   if (added && !step.ops.some((op) => op.op === "focus")) focus = [];
-  return { chapter, objects, links, marks, focus: focus.filter(has) };
+  // The camera follows whatever this sentence highlights.
+  let zoom: BoardState["zoom"];
+  for (const op of step.ops) {
+    if ((op.op === "add" || op.op === "set") && op.highlight?.length && has(op.id)) zoom = { id: op.id, parts: op.highlight };
+  }
+  return { chapter, objects, links, marks, focus: focus.filter(has), zoom };
 }
 
 /** Camera around the whole board, shaped like the screen, so the drawing is as large as it can be. */

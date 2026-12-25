@@ -2,8 +2,9 @@
 import type { Kind, Obj } from "@/lib/liveboard/scene";
 import { BOARD, CHALK, MUTED, OCHRE, Shade, Stroke, Text, Written, clamp } from "./chalk";
 import Diagram from "./diagrams";
+import Scene from "./sceneFigure";
 
-export const FIGURE_KINDS: Kind[] = ["timeline", "compare", "cycle", "tree", "flow", "wave", "layers", "pie", "numberline", "diagram"];
+export const FIGURE_KINDS: Kind[] = ["timeline", "compare", "cycle", "tree", "flow", "wave", "layers", "pie", "numberline", "diagram", "scene"];
 
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -99,7 +100,7 @@ function Compare({ o, p, seed }: Props) {
       {columns.map((items, side) => (
         <g key={side} transform={`translate(${(side ? 1 : -1) * (o.w / 4)} 0)`}>
           <g opacity={p}>
-            <Text x={0} y={top + 34} size={50} color={side ? OCHRE : CHALK}>{o.labels?.[side] ?? ""}</Text>
+            <Lines x={0} y={top + (narrow ? 28 : 34)} text={o.labels?.[side] ?? ""} size={narrow ? 40 : 50} color={side ? OCHRE : CHALK} max={narrow ? 13 : 24} />
           </g>
           {items.map((item, row) => {
             // One point at a time, both sides together.
@@ -493,6 +494,6 @@ function NumberLine({ o, p, seed }: Props) {
 }
 
 export default function Figure(props: Props) {
-  const View = { timeline: Timeline, compare: Compare, cycle: Cycle, tree: Tree, flow: Flow, wave: Wave, layers: Layers, pie: Pie, numberline: NumberLine, diagram: Diagram }[props.o.kind as "wave"];
+  const View = { timeline: Timeline, compare: Compare, cycle: Cycle, tree: Tree, flow: Flow, wave: Wave, layers: Layers, pie: Pie, numberline: NumberLine, diagram: Diagram, scene: Scene }[props.o.kind as "wave"];
   return <View {...props} />;
 }

@@ -125,9 +125,77 @@ const NEURON: Art = {
   ],
 };
 
-const ART: Record<DiagramName, Art> = { heart: HEART, plant_cell: PLANT, animal_cell: ANIMAL, cpu: CPU, neuron: NEURON };
+/** A plain chalk line. */
+const line = (d: string, tone: string, width = 5) => (p: number, _seed: number, color: string) => (
+  <path d={d} fill="none" stroke={color === OCHRE ? OCHRE : tone} strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" opacity={p} />
+);
+
+/* Side view: light enters from the left. */
+const EYE: Art = {
+  base: (p, seed) => <Stroke shape={["path", "M-290 -80 L-175 -20 M-290 0 L-175 0 M-290 80 L-175 20"]} seed={seed + 90} p={p} color={OCHRE} width={2} />,
+  parts: [
+    { name: "cornea", at: [-176, -45], to: [-270, -130], draw: area("M-130 -100 Q-205 0 -130 100 Q-165 0 -130 -100 Z", BLUE) },
+    { name: "iris", at: [-112, -68], to: [-150, -185], draw: all(tube("M-112 -100 V-38", GREEN, 24), tube("M-112 38 V100", GREEN, 24)) },
+    { name: "pupil", at: [-112, 0], to: [-270, 130], draw: line("M-112 -30 V30", OCHRE, 8) },
+    { name: "lens", at: [-72, 0], to: [-120, 185], draw: area("M-78 -58 Q-28 0 -78 58 Q-108 0 -78 -58 Z", BLUE) },
+    { name: "retina", at: [147, -60], to: [260, -130], draw: line("M60 -144 Q165 -100 165 0 Q165 100 60 144", PINK, 14) },
+    { name: "optic nerve", at: [215, 40], to: [260, 130], draw: tube("M165 25 Q200 40 270 45", OCHRE, 36) },
+    { name: "vitreous humour", at: [50, -30], to: [110, -185], draw: area("M-130 -100 C-60 -185 190 -180 190 0 C190 180 -60 185 -130 100", CHALK) },
+  ],
+};
+// The big fill goes underneath everything else.
+EYE.base = ((rays) => (p: number, seed: number) => (
+  <>
+    <path d="M-130 -100 C-60 -185 190 -180 190 0 C190 180 -60 185 -130 100" fill="none" stroke={MUTED} strokeWidth={3} opacity={p} />
+    {rays?.(p, seed)}
+  </>
+))(EYE.base);
+EYE.parts[6].draw = (p, _s, color) => <g opacity={p} fill={color === OCHRE ? OCHRE : MUTED}>{[[20, -60], [60, -20], [30, 40], [90, 20], [80, -80], [10, 80], [100, 70], [50, 0]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r={4} />)}</g>;
+
+const EAR: Art = {
+  parts: [
+    { name: "outer ear", at: [-205, -80], to: [-270, -185], draw: area("M-130 -30 C-130 -190 -260 -190 -250 -40 C-245 60 -200 70 -205 130 C-200 185 -140 160 -135 90 L-130 40 Z", PINK) },
+    { name: "ear canal", at: [-75, 5], to: [-120, 165], draw: tube("M-135 5 H-15", PINK, 56) },
+    { name: "eardrum", at: [-8, -30], to: [-95, -185], draw: line("M-2 -36 Q-20 5 -2 46", OCHRE, 12) },
+    { name: "ear bones", at: [48, -18], to: [75, -185], draw: all(tube("M0 0 L30 -34 L48 -8", CHALK, 16), tube("M48 -8 L72 -22 L86 2", CHALK, 16)) },
+    { name: "cochlea", at: [150, 15], to: [260, 100], draw: tube("M88 5 C90 -55 190 -55 190 15 C190 75 105 75 108 20 C110 -15 160 -18 160 15 C160 38 132 40 132 20", BLUE, 24) },
+    { name: "auditory nerve", at: [225, -45], to: [260, -130], draw: tube("M168 -20 Q200 -55 280 -55", OCHRE, 24) },
+  ],
+};
+
+const DIGESTIVE: Art = {
+  parts: [
+    { name: "mouth", at: [0, -200], to: [-240, -195], draw: area(oval(0, -200, 42, 17), RED) },
+    { name: "food pipe", at: [2, -140], to: [-240, -135], draw: tube("M0 -183 C0 -140 10 -110 22 -72", PINK, 24) },
+    { name: "liver", at: [-75, -55], to: [-240, -60], draw: area("M-130 -82 Q-60 -105 5 -70 Q-15 -20 -70 -15 Q-130 -20 -130 -82 Z", RED) },
+    { name: "stomach", at: [70, -30], to: [240, -70], draw: area("M15 -75 C50 -95 115 -70 112 -15 C110 30 50 45 5 20 C25 5 45 -10 35 -30 C28 -50 10 -55 15 -75 Z", PINK) },
+    { name: "small intestine", at: [0, 90], to: [-240, 90], draw: tube("M8 22 C-30 45 -55 55 -50 75 H45 C75 75 75 105 45 105 H-40 C-70 105 -70 135 -40 135 H40 C70 135 70 165 30 165 H-10", OCHRE, 26) },
+    { name: "large intestine", at: [105, 100], to: [240, 100], draw: tube("M-105 175 V50 Q-105 35 -90 35 H92 Q108 35 108 52 V175 Q108 195 85 195 H20", GREEN, 36) },
+  ],
+};
+
+const CIRCUIT: Art = {
+  parts: [
+    { name: "battery", at: [-190, -10], to: [-270, -60], draw: all(area(box(-222, -55, 64, 110), GREEN), line("M-204 -30 h28 M-190 -44 v28 M-204 32 h28", CHALK)) },
+    { name: "switch", at: [-60, -160], to: [-100, -205], draw: all(line("M-90 -140 L-35 -185", CHALK, 9), area(oval(-90, -140, 10, 10), CHALK), area(oval(-25, -140, 10, 10), CHALK)) },
+    { name: "wire", at: [70, -140], to: [110, -205], draw: line("M-190 -55 V-140 H-100 M-15 -140 H190 V-55 M190 55 V140 H60 M-60 140 H-190 V55", BLUE, 7) },
+    { name: "bulb", at: [190, -15], to: [275, -90], draw: all(area(oval(190, 0, 54, 54), OCHRE), line("M165 30 L180 -5 L190 15 L200 -5 L215 30", CHALK, 4)) },
+    { name: "resistor", at: [0, 140], to: [0, 205], draw: line("M-60 140 L-45 118 L-25 162 L-5 118 L15 162 L35 118 L48 162 L60 140", RED, 7) },
+    { name: "current", at: [120, 140], to: [180, 205], draw: line("M140 112 H95 M110 100 L93 112 L110 124 M-120 -112 H-75 M-90 -124 L-73 -112 L-90 -100", OCHRE, 6) },
+  ],
+};
+
+const ART: Record<DiagramName, Art> = { heart: HEART, plant_cell: PLANT, animal_cell: ANIMAL, cpu: CPU, neuron: NEURON, eye: EYE, ear: EAR, digestive_system: DIGESTIVE, circuit: CIRCUIT };
 
 export const partNames = (name?: DiagramName): string[] => (name ? ART[name].parts.map((part) => part.name) : []);
+
+/** Where a part and its label sit, relative to the diagram's centre. Used by the camera. */
+export function partSpot(o: Obj, i: number): Array<[number, number]> {
+  const part = o.name && ART[o.name].parts[i];
+  if (!part) return [];
+  if (o.h_ > o.w) return [[part.at[0] * 0.88, part.at[1] * 0.88 - o.h_ / 2 + 215]];
+  return [part.at, part.to];
+}
 
 export default function Diagram({ o, p, seed }: { o: Obj; p: number; seed: number }) {
   if (!o.name) return null;
@@ -174,6 +242,9 @@ export default function Diagram({ o, p, seed }: { o: Obj; p: number; seed: numbe
                   <path d={`M${x} ${y} L${side === "end" ? tx + 10 : side === "start" ? tx - 10 : tx} ${side === "middle" ? ty + (ty < 0 ? 22 : -22) : ty}`} stroke={color} strokeWidth={2} opacity={0.7} />
                   <circle cx={x} cy={y} r={6} fill={color} />
                   <Text x={tx} y={ty} size={36} color={color} anchor={side}>{part.name}</Text>
+                  {picked.includes(i) && (
+                    <Stroke shape={["line", side === "end" ? tx - part.name.length * 15 : side === "start" ? tx : tx - part.name.length * 7.5, ty + 24, side === "end" ? tx : side === "start" ? tx + part.name.length * 15 : tx + part.name.length * 7.5, ty + 21]} seed={seed + i + 40} p={q} color={OCHRE} />
+                  )}
                 </>
               )}
             </g>

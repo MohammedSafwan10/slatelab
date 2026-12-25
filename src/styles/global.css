@@ -242,6 +242,38 @@ input[type="range"].slate-slider:focus-visible {
   }
 }
 
+/* Picture-scene actors. */
+.doodle-shake,
+.doodle-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.doodle-shake {
+  animation: doodle-shake 0.5s ease-in-out infinite;
+}
+.doodle-pulse {
+  animation: doodle-pulse 1.4s ease-in-out infinite;
+}
+@keyframes doodle-shake {
+  25% {
+    transform: translateX(-7px) rotate(-4deg);
+  }
+  75% {
+    transform: translateX(7px) rotate(4deg);
+  }
+}
+@keyframes doodle-pulse {
+  50% {
+    transform: scale(1.14);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .doodle-shake,
+  .doodle-pulse {
+    animation: none;
+  }
+}
+
 .chalk-write {
   animation: chalk-write 0.9s ease-out both;
 }

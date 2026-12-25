@@ -5,10 +5,10 @@ import {
 } from "lucide-react";
 import { CHALK, MUTED, OCHRE, Shade, Stroke, Text, Written, clamp, seedOf, type Shape } from "./chalk";
 import Figure, { FIGURE_KINDS } from "./figures";
-import { partNames } from "./diagrams";
+import { partNames, partSpot } from "./diagrams";
 import ChalkMath from "@/components/board/ChalkMath";
 import { safeEvalMath } from "@/lib/math/safeEval";
-import { bend, camera, cellWidth, wrap, type BoardState, type Obj } from "@/lib/liveboard/scene";
+import { bend, camera, cellWidth, stage, wrap, type BoardState, type Obj, type Stand } from "@/lib/liveboard/scene";
 import type { IconName, Step } from "@/lib/liveboard/types";
 
 const ICON: Record<IconName, typeof Sun> = {
@@ -232,12 +232,17 @@ function Shape_({ o, p, t, before }: { o: Obj; p: number; t: number; before?: Ob
       {o.kind === "box" && <Stroke shape={["rect", -o.w / 2, -o.h_ / 2, o.w, o.h_]} seed={seed} p={p} />}
       {o.kind === "circle" && <Stroke shape={["ellipse", 0, 0, o.w, o.h_]} seed={seed} p={p} />}
       {Icon && <Icon x={-30} y={y0 - 92} width={60} height={60} color={OCHRE} strokeWidth={1.6} opacity={p} aria-hidden="true" />}
-      <Written p={p} width={o.w} height={o.h_}>
-        {lines.map((line, i) => (
-          <Text key={i} x={0} y={y0 + i * 38} size={o.kind === "note" ? 36 : 34} color={o.kind === "note" ? OCHRE : CHALK}>{line}</Text>
-        ))}
-        {o.sub && <Text x={0} y={y0 + lines.length * 38} size={25} color={MUTED}>{o.sub}</Text>}
-      </Written>
+      <g transform={o.kind === "note" ? "rotate(-2)" : undefined}>
+        <Written p={p} width={o.w} height={o.h_}>
+          {lines.map((line, i) => (
+            <Text key={i} x={0} y={y0 + i * 38} size={o.kind === "note" ? 36 : 34} color={o.kind === "note" ? OCHRE : CHALK}>{line}</Text>
+          ))}
+          {o.sub && <Text x={0} y={y0 + lines.length * 38} size={25} color={MUTED}>{o.sub}</Text>}
+        </Written>
+        {o.kind === "note" && lines.length > 0 && (
+          <Stroke shape={["line", -lines[lines.length - 1].length * 7, y0 + (lines.length - 1) * 38 + 24, lines[lines.length - 1].length * 7, y0 + (lines.length - 1) * 38 + 19]} seed={seed + 5} p={clamp((p - 0.7) / 0.3)} color={OCHRE} />
+        )}
+      </g>
     </>
   );
 }
@@ -260,6 +265,74 @@ function tween(a: Obj, b: Obj, t: number): Obj {
     out.pointers = Object.fromEntries(Object.entries(b.pointers).map(([k, v]) => [k, mix(a.pointers![k] ?? v, v, t)]));
   }
   return out;
+}
+
+/** Actors glide to their new spots; a newcomer draws itself when the voice reaches its name. */
+function direct(a: Obj, b: Obj, say: string, t: number): Obj {
+  const tall = b.h_ > b.w;
+  const from = stage(a.cast ?? [], tall);
+  const to = stage(b.cast ?? [], tall);
+  const spoken = say.toLowerCase();
+  const move = ease(clamp(t / 0.5));
+  const spots: Record<string, Stand> = {};
+  let fresh = 0;
+  for (const actor of b.cast ?? []) {
+    const end = to[actor.id];
+    const start = from[actor.id];
+    if (start) spots[actor.id] = { x: mix(start.x, end.x, move), y: mix(start.y, end.y, move), size: mix(start.size, end.size, move), p: 1 };
+    else {
+      const at = actor.label ? spoken.indexOf(actor.label.toLowerCase()) : -1;
+      const begin = at >= 0 ? (at / spoken.length) * 0.75 : 0.08 + fresh++ * 0.13;
+      spots[actor.id] = { ...end, p: clamp((t - begin) / 0.3) };
+    }
+  }
+  const ghosts = (a.cast ?? []).filter((actor) => !to[actor.id]);
+  const left = 1 - clamp(t / 0.3);
+  if (left > 0) for (const ghost of ghosts) spots[ghost.id] = { ...from[ghost.id], p: left };
+  return { ...b, spots, ghosts: left > 0 ? ghosts : undefined };
+}
+
+/** The rectangle round the parts this sentence is about, in board units. */
+function focusRect(o: Obj, parts: number[]) {
+  const points: Array<[number, number, number, number]> = [];
+  for (const i of parts) {
+    if (o.kind === "scene") {
+      const actor = o.cast?.[i];
+      const spot = actor && stage(o.cast!, o.h_ > o.w)[actor.id];
+      if (spot) points.push([spot.x, spot.y + 30, spot.size, spot.size + 90]);
+    } else if (o.kind === "diagram") {
+      for (const [x, y] of partSpot(o, i)) points.push([x, y, 200, 90]);
+    } else if (o.kind === "layers" && o.shape !== "rings") {
+      const step = o.w < 700 && o.values?.length ? 114 : 92;
+      if (o.labels?.[i]) points.push([0, -o.h_ / 2 + 15 + i * step + 40, o.w, 90]);
+    } else if (o.kind === "timeline" && o.w > o.h_ && o.labels?.[i]) {
+      points.push([-o.w / 2 + 110 + (i * (o.w - 220)) / Math.max(1, o.labels.length - 1), 0, 260, 240]);
+    }
+  }
+  if (!points.length) return null;
+  const left = Math.min(...points.map(([x, , w]) => x - w / 2));
+  const right = Math.max(...points.map(([x, , w]) => x + w / 2));
+  const top = Math.min(...points.map(([, y, , h]) => y - h / 2));
+  const bottom = Math.max(...points.map(([, y, , h]) => y + h / 2));
+  return { x: o.cx + (left + right) / 2, y: o.cy + (top + bottom) / 2, w: right - left, h: bottom - top };
+}
+
+type View = { x: number; y: number; w: number; h: number };
+
+/** Leans in to the part being spoken about, then pulls back to the whole picture. */
+function zoomed(view: View, state: BoardState, t: number): View {
+  const o = state.zoom && state.objects.find((x) => x.id === state.zoom!.id);
+  const k = ease(clamp((t - 0.12) / 0.25)) - ease(clamp((t - 0.8) / 0.18));
+  const rect = o && k > 0 ? focusRect(o, state.zoom!.parts) : null;
+  if (!rect) return view;
+  // Never closer than this, so the rest of the drawing stays in sight.
+  const scale = Math.min(1, Math.max(0.8, (rect.w + 120) / view.w, (rect.h + 120) / view.h));
+  const w = view.w * mix(1, scale, k);
+  const h = view.h * mix(1, scale, k);
+  const clampTo = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
+  const cx = clampTo(mix(view.x + view.w / 2, rect.x, k), view.x + w / 2, view.x + view.w - w / 2);
+  const cy = clampTo(mix(view.y + view.h / 2, rect.y, k), view.y + h / 2, view.y + view.h - h / 2);
+  return { x: cx - w / 2, y: cy - h / 2, w, h };
 }
 
 /** Draws each newly revealed part when the sentence reaches its name. Null when the names are not spoken. */
@@ -315,6 +388,7 @@ export default function BoardCanvas({ prev, next, step, t, tall, fit }: { /** Zo
   const objects = next.objects.map((o) => {
     const before = o.kind === "verdict" ? undefined : prev.objects.find((p) => p.id === o.id);
     const item = before ? { o: tween(before, o, move), p: 1 } : { o, p: progress(o.id) };
+    if (o.kind === "scene" && step && t < 1) return { o: direct(before ?? { ...o, cast: [] }, item.o, step.say, t), p: before ? 1 : clamp(t / 0.1) };
     const cued = step && cues(o, before, step.say, t);
     return cued ? { o: { ...item.o, cued }, p: Math.max(item.p, progress(o.id)) } : item;
   });
@@ -338,7 +412,12 @@ export default function BoardCanvas({ prev, next, step, t, tall, fit }: { /** Zo
   const to = camera(next, tall, ratio);
   const framed = { x: mix(from.x, to.x, move), y: mix(from.y, to.y, move), w: mix(from.w, to.w, move), h: mix(from.h, to.h, move) };
   const only = fit ? next.objects[0] : undefined;
-  const view = only ? { x: only.cx - only.w / 2 - 20, y: only.cy - only.h_ / 2 - 20, w: only.w + 40, h: only.h_ + 40 } : framed;
+  const view = only ? { x: only.cx - only.w / 2 - 20, y: only.cy - only.h_ / 2 - 20, w: only.w + 40, h: only.h_ + 40 } : zoomed(framed, next, t);
+  // A new chapter is wiped with the duster before the new drawing starts.
+  const wiping = next.chapter !== prev.chapter && Boolean(prev.chapter) && leaving.length > 0;
+  const wipe = clamp(t / 0.2);
+  const duster = view.x - 70 + (view.w + 140) * wipe;
+  const wipeId = `wipe${filterId}`;
 
   // A stick of chalk rides the tip of whatever is being drawn right now.
   const chalk = useRef<SVGGElement>(null);
@@ -421,11 +500,18 @@ export default function BoardCanvas({ prev, next, step, t, tall, fit }: { /** Zo
             </g>
           );
         })}
-        {leaving.map((o) => (
-          <g key={`gone-${o.id}`} transform={`translate(${o.cx} ${o.cy})`} opacity={fade}>
-            <Shape_ o={o} p={1} t={1} before={o} />
-          </g>
-        ))}
+        {wiping && (
+          <clipPath id={wipeId}>
+            <rect x={duster} y={view.y} width={view.w * 2} height={view.h} />
+          </clipPath>
+        )}
+        <g clipPath={wiping ? `url(#${wipeId})` : undefined}>
+          {leaving.map((o) => (
+            <g key={`gone-${o.id}`} transform={`translate(${o.cx} ${o.cy})`} opacity={wiping ? 1 : fade}>
+              <Shape_ o={o} p={1} t={1} before={o} />
+            </g>
+          ))}
+        </g>
         {objects.map(({ o, p }) => (
           <g key={o.id} transform={`translate(${o.cx} ${o.cy})`} opacity={next.focus.length && !next.focus.includes(o.id) ? 0.35 : 1}>
             <Shape_ o={o} p={p} t={t} before={prev.objects.find((x) => x.id === o.id)} />
@@ -442,6 +528,12 @@ export default function BoardCanvas({ prev, next, step, t, tall, fit }: { /** Zo
           return <Stroke key={id} shape={shape} seed={seedOf(`m${id}`)} p={progress("mark")} color={OCHRE} width={4} />;
         })}
       </g>
+      {wiping && wipe > 0 && wipe < 1 && (
+        <g transform={`translate(${duster} ${view.y + view.h * (0.5 + 0.22 * Math.sin(wipe * 19))}) rotate(-8)`} aria-hidden="true">
+          <rect x={-30} y={-70} width={60} height={140} rx={8} fill="#6b4a33" />
+          <rect x={20} y={-70} width={18} height={140} rx={4} fill="#3a4147" />
+        </g>
+      )}
       <g ref={chalk} opacity="0" aria-hidden="true">
         <rect x={2} y={-7} width={54} height={14} rx={3} fill="#ebe8df" stroke="#c7c2b6" />
       </g>

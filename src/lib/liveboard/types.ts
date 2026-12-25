@@ -1,13 +1,24 @@
 import { z } from "zod";
 
-export const KINDS = ["box", "circle", "note", "formula", "array", "bars", "axes", "triangle", "verdict", "timeline", "compare", "cycle", "tree", "flow", "wave", "layers", "pie", "numberline", "diagram"] as const;
-export const DIAGRAMS = ["heart", "plant_cell", "animal_cell", "cpu", "neuron"] as const;
+export const KINDS = ["box", "circle", "note", "formula", "array", "bars", "axes", "triangle", "verdict", "timeline", "compare", "cycle", "tree", "flow", "wave", "layers", "pie", "numberline", "diagram", "scene"] as const;
+export const DIAGRAMS = ["heart", "plant_cell", "animal_cell", "cpu", "neuron", "eye", "ear", "digestive_system", "circuit"] as const;
 export type DiagramName = (typeof DIAGRAMS)[number];
 export const ICONS = [
   "phone", "laptop", "router", "server", "cloud", "database", "globe", "user", "lock", "key", "mail", "package",
   "sun", "leaf", "droplet", "flame", "wind", "atom", "zap", "cpu", "bank", "coins", "book", "brain", "heart", "factory", "car", "plane",
 ] as const;
 export type IconName = (typeof ICONS)[number];
+
+/** Hand-drawn things a picture scene can show. */
+export const SPRITE_NAMES = [
+  "person", "people", "virus", "bacteria", "antibody", "cell", "syringe", "pill", "shield", "lungs", "heart", "brain",
+  "house", "school", "shop", "bank", "factory", "coin", "moneybag", "tree", "plant", "sun", "cloud", "drop", "fire", "wind", "bolt",
+  "car", "truck", "ship", "plane", "tank", "filter", "rocket", "satellite", "tower", "phone", "laptop", "server", "router", "database", "robot",
+  "lock", "key", "mail", "package", "book", "bulb", "gear", "battery", "magnet", "atom", "globe", "apple", "clock", "balance", "cpu",
+] as const;
+export type SpriteName = (typeof SPRITE_NAMES)[number];
+export const SPOTS = ["left", "middle", "right", "top", "bottom"] as const;
+export const EFFECTS = ["shake", "grow", "cross", "tick", "fade"] as const;
 export type Kind = (typeof KINDS)[number];
 
 const num = z.coerce.number().finite();
@@ -15,7 +26,28 @@ const clip = (max: number) => z.coerce.string().transform((s) => s.slice(0, max)
 const short = clip(120);
 
 /** Properties that `add` and `set` share. Unknown keys are dropped by zod. */
+const cast = z
+  .array(
+    z.object({
+      id: z.coerce.string().min(1).max(16),
+      who: z.enum(SPRITE_NAMES),
+      at: z.enum(SPOTS).catch("middle"),
+      count: z.coerce.number().int().min(1).max(6).optional().catch(undefined),
+      label: clip(20).optional(),
+      fx: z.enum(EFFECTS).optional().catch(undefined),
+    }).catch(null as never),
+  )
+  .max(8)
+  .transform((list) => list.filter(Boolean).slice(0, 6));
+
+const moves = z
+  .array(z.object({ from: z.coerce.string().max(16), to: z.coerce.string().max(16), label: clip(18).optional() }).catch(null as never))
+  .max(6)
+  .transform((list) => list.filter(Boolean).slice(0, 4));
+
 const props = {
+  cast: cast.optional().catch(undefined),
+  moves: moves.optional().catch(undefined),
   label: short.optional(),
   sub: short.optional(),
   icon: z.enum(ICONS).optional().catch(undefined),
@@ -43,6 +75,9 @@ const props = {
 
 const id = z.coerce.string().min(1).max(24);
 const ids = z.array(id).max(12);
+
+export type Actor = z.infer<typeof cast>[number];
+export type Move = z.infer<typeof moves>[number];
 
 const PlaceSchema = z.union([
   z.enum(["center", "left", "right", "top", "bottom"]),
