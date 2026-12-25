@@ -135,6 +135,7 @@ export const POST: APIRoute = async ({ request }) => {
 
     let lastError = "Could not generate valid scene.";
     for (let attempt = 0; attempt < 2; attempt++) {
+      const t0 = Date.now();
       const response = await client.chat.completionsV2({
         model: "deepseekv4.1-flash-1017-interactive" as never,
         messages: [
@@ -142,10 +143,13 @@ export const POST: APIRoute = async ({ request }) => {
           { role: "user", content: userContent as never },
         ],
         temperature: attempt === 0 ? 0.35 : 0.15,
-        max_tokens: 5500,
-        reasoning_effort: (scenePlan.type === "motion_stage" ? "low" : "none") as never,
+        max_tokens: 4500,
+        reasoning_effort: "none" as never,
         response_format: { type: "json_object" } as never,
       });
+      console.log(
+        `[scene] ${scenePlan.indexLabel} (${scenePlan.type}) attempt=${attempt + 1} ${Date.now() - t0}ms`
+      );
 
       const choice = response.choices?.[0];
       if (choice?.finish_reason === "length" && !choice?.message?.content) {
