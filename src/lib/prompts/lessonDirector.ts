@@ -94,7 +94,8 @@ export function buildSceneSystemPrompt(
 VOICE & LANGUAGE RULE (APPLIES TO "beats[].narration" FOR BULBUL v4 TTS):
 - ${voice.promptInstruction}
 - Write each beat's "narration" as natural, engaging spoken narration (1–2 crisp sentences, ~14–26 words). NO markdown, NO asterisks, NO emojis, NO SSML.
-- Write each beat's "caption" as a clean 1-line subtitle (≤ 120 chars).
+- Write each beat's "caption" as a clean 1-line subtitle (≤ 120 chars) that summarizes that exact beat's spoken narration.
+- STRICT VOICE-TO-BOARD SYNC: Every beat's "narration" and "caption" MUST talk directly about the EXACT highlighted visual item(s) for that beatIndex (using the exact same terms shown on screen — NEVER narrate unrelated concepts that aren't highlighted on the board!).
 ${boardTextRule}
 - DEPTH: ${LEVEL_GUIDANCE[level]}
 
@@ -107,7 +108,7 @@ You are authoring a "layered_stack" scene (hand-drawn SVG brushed-chalk anatomy 
 Choose variant="rings" for nested concentric hierarchies (e.g. AI ⊃ ML ⊃ Deep Learning, Earth Core ⊂ Mantle ⊂ Crust) OR variant="layers" for stacked cross-sections (e.g. Keycap -> Stem -> Spring -> PCB, OSI layers, Leaf layers).
 
 DESIGN RULES:
-- Create **3 progressive beats** (indices 0, 1, 2) and **3 to 4 layers** in "items" (beatIndex 0, 1, 2).
+- Create **3 or 4 layers** in "items" with sequential beatIndex (0, 1, 2, ...), and create the **EXACT SAME NUMBER of beats** in "beats" (1-to-1 lockstep: beats[0] explains items[0], beats[1] explains items[1], beats[2] explains items[2], etc.!).
 - Keep every item "label" crisp and short (1–3 words, <= 20 chars, NO parentheticals).
 - Include a punchy "statValue" + "statLabel" for the top-right metric.
 
@@ -144,7 +145,7 @@ RETURN STRICT RAW JSON:
 You are authoring a "live_simulation" scene using preset="${preset}".
 
 DESIGN RULES:
-- Create **3 progressive beats** (indices 0, 1, 2) and **3 to 4 elements** in "elements" (assign beatIndex 0, 1, 2 so the live 60fps simulation steps forward in sync with the teacher's voice!).
+- Create **3 or 4 elements** in "elements" with sequential beatIndex (0, 1, 2, ...), and create the **EXACT SAME NUMBER of beats** in "beats" (1-to-1 lockstep: beats[i] directly explains elements[i] as it highlights in the 60fps simulation!).
 - Keep every element "label" crisp and short (1–2 words, <= 16 chars) so SVG/Canvas labels stay razor-clean.
 - For "distribution_bars" or "wave_field", set numeric "value" (15..95) and optional "unit" (e.g. "%", "Hz", "ms") on each element.
 

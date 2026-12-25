@@ -427,14 +427,18 @@ export default function SlateStudio() {
     stopAudio,
   ]);
 
-  // Live 1-second timer tick while playing
+  // Live 1-second timer tick while playing (clamped inside the active scene so scrubber never bleeds early into the next chapter)
   useEffect(() => {
     if (!isPlaying || raiseHandOpen || !activeScene) return;
+    const sceneEndSec =
+      computeClockOffset(state, activeSceneIndex, 0) +
+      activeScene.beats.reduce((sum, b) => sum + (b.estimatedSec || 7), 0);
+    const maxTickSec = Math.min(totalSec, Math.max(0, sceneEndSec - 1));
     const id = window.setInterval(() => {
-      setElapsedSec((prev) => (prev < totalSec ? prev + 1 : totalSec));
+      setElapsedSec((prev) => (prev < maxTickSec ? prev + 1 : prev));
     }, 1000);
     return () => window.clearInterval(id);
-  }, [isPlaying, raiseHandOpen, activeScene, totalSec]);
+  }, [isPlaying, raiseHandOpen, activeScene, activeSceneIndex, computeClockOffset, state, totalSec]);
 
   // Keyboard shortcuts: Cmd/Ctrl+K opens on-slate prompt, Space toggles Play/Pause, Escape closes overlays
   useEffect(() => {
