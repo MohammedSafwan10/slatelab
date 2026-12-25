@@ -87,7 +87,7 @@ export const POST: APIRoute = async ({ request }) => {
           model: "mayura:v1",
           mode: mode as never,
           enable_preprocessing: true,
-        });
+        } as Parameters<typeof client.text.translate>[0]);
 
         const out = res.translated_text?.trim() || item.text;
         if (translateCache.size >= MAX_TRANSLATE_CACHE) {

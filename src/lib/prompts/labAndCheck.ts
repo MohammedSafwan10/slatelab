@@ -11,7 +11,11 @@ export function buildScenePrompt(type: SceneType, language: LanguageCode, level:
   const voice = VOICE_PROFILES[language];
   const base = `You are SlateLab's teacher. Audience: ${LEVELS[level]}.
 - ${voice.promptInstruction}
-- All text shown on screen is clean English. Use ${voice.label} only in "beats[].narration", which is spoken aloud.
+- ${
+    type === "mastery_check"
+      ? `Write the question, quickChoices, hint, expectedConcept and narration in ${voice.label}, exactly as described above, so the learner reads the quiz in the language of the lesson. Keep each choice under 120 characters.`
+      : `All text shown on screen is clean English. Use ${voice.label} only in "beats[].narration", which is spoken aloud.`
+  }
 - Narration: 2 short spoken sentences. No markdown, emojis or SSML.
 OUTPUT STRICT RAW JSON ONLY.`;
 

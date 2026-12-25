@@ -15,12 +15,13 @@
 
 - Free-text remarks on the board are model-written and can be wrong.
 - Topics without a matching drawing kind fall back to boxes and arrows.
-- Phone screens are untested. Voices were checked by speech-to-text, not by ear.
+- Voices were checked by speech-to-text, not by ear.
+- Upright phones get vertical figure layouts (screenshot-tested, not tried on a real device).
+- The quiz, hint and Raise Hand reply are in the lesson language; board text and the lab are English.
 - Photo upload and the preset lessons were removed with the old engine.
-- `tsc` reports type errors in `api/check.ts` and `api/translate-lesson.ts` (the build passes).
 
 ## Next
 
-1. Check voices by ear, phone screens, and quiz / Raise Hand answers.
+1. Check voices by ear and try a real phone.
 2. Deploy (standalone Node: `HOST=0.0.0.0 PORT=4321 node ./dist/server/entry.mjs`).
 3. Record the demo video.

@@ -47,6 +47,12 @@ export const POST: APIRoute = async ({ request }) => {
       }
       const scene = SceneSchema.safeParse({ ...(json as object), ...LABELS[type], type });
       if (scene.success && (type === "interactive_lab" ? scene.data.lab : scene.data.check)) {
+        // The model tends to put the right answer second, so the order is shuffled here.
+        const choices = scene.data.check?.quickChoices;
+        for (let i = (choices?.length ?? 0) - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [choices![i], choices![j]] = [choices![j], choices![i]];
+        }
         return Response.json({ scene: scene.data });
       }
     }

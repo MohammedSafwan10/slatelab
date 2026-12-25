@@ -59,7 +59,10 @@ export const POST: APIRoute = async ({ request }) => {
           model: "deepseekv4.1-flash-1017-interactive" as never,
           messages: [
             { role: "system", content: buildBoardPrompt(language, level) },
-            { role: "user", content: `Teach: ${topic}` },
+            {
+              role: "user",
+              content: `Teach: ${topic}${/\bvs\.?\b|\bversus\b|difference between/i.test(topic) ? "\nThis is a comparison: the main drawing must be a \"compare\" figure." : ""}`,
+            },
           ],
           temperature: 0.4,
           max_tokens: 4096,

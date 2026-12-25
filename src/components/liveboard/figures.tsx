@@ -35,6 +35,30 @@ function Lines({ x, y, text, size, color, max = 14 }: { x: number; y: number; te
 
 function Timeline({ o, p, seed }: Props) {
   const names = o.labels ?? [];
+  if (o.h_ > o.w) {
+    const top = -o.h_ / 2 + 95;
+    const step = names.length > 1 ? (o.h_ - 190) / (names.length - 1) : 0;
+    const upto = Math.max(0, Math.min(names.length - 1, (o.show ?? names.length) - 1));
+    return (
+      <>
+        <Stroke shape={["line", -90, -o.h_ / 2 + 20, -90, o.h_ / 2 - 20]} seed={seed} p={p} color={MUTED} />
+        <line x1={-90} y1={top} x2={-90} y2={top + step * upto} stroke={OCHRE} strokeWidth={6} strokeLinecap="round" opacity={p} />
+        {names.map((name, i) => {
+          const q = part(o, i, names.length, p);
+          const y = top + i * step;
+          return (
+            <g key={i}>
+              <Stroke shape={["ellipse", -90, y, 30, 30]} seed={seed + i + 1} p={q} color={hot(o, i)} />
+              <g opacity={q}>
+                <Text x={-180} y={y} size={38} color={OCHRE}>{o.values?.[i] ?? ""}</Text>
+                <Lines x={90} y={y} text={name} size={38} color={hot(o, i)} max={15} />
+              </g>
+            </g>
+          );
+        })}
+      </>
+    );
+  }
   const left = -o.w / 2 + 110;
   const gap = names.length > 1 ? (o.w - 220) / (names.length - 1) : 0;
   const reach = Math.max(0, Math.min(names.length - 1, (o.show ?? names.length) - 1));
@@ -65,6 +89,8 @@ function Compare({ o, p, seed }: Props) {
   const columns = [o.left ?? [], o.right ?? []];
   const rows = Math.max(columns[0].length, columns[1].length);
   const top = -o.h_ / 2;
+  const narrow = o.w < 700;
+  const gap = narrow ? 130 : 82;
   return (
     <>
       <Stroke shape={["line", 0, top + 10, 0, o.h_ / 2 - 10]} seed={seed} p={p} color={MUTED} />
@@ -78,9 +104,9 @@ function Compare({ o, p, seed }: Props) {
             // One point at a time, both sides together.
             const q = part(o, row, rows, p);
             return q <= 0 ? null : (
-              <g key={row} transform={`translate(0 ${top + 138 + row * 82})`}>
-                <Written p={q} width={o.w / 2} height={90}>
-                  <Lines x={0} y={0} text={item} size={38} max={24} />
+              <g key={row} transform={`translate(0 ${top + 70 + gap * 0.5 + 18 + row * gap})`}>
+                <Written p={q} width={o.w / 2} height={gap + 10}>
+                  <Lines x={0} y={0} text={item} size={narrow ? 36 : 38} max={narrow ? 15 : 24} />
                 </Written>
               </g>
             );
@@ -94,8 +120,8 @@ function Compare({ o, p, seed }: Props) {
 function Cycle({ o, p, seed }: Props) {
   const names = o.labels ?? [];
   const n = Math.max(1, names.length);
-  const rx = 300;
-  const ry = 190;
+  const rx = o.w < 700 ? 200 : 300;
+  const ry = o.w < 700 ? 260 : 190;
   const at = (i: number) => {
     const angle = -Math.PI / 2 + (i * 2 * Math.PI) / n;
     return [Math.cos(angle) * rx, Math.sin(angle) * ry, angle] as const;
@@ -160,13 +186,14 @@ function Tree({ o, p, seed }: Props) {
         const q = part(o, i, names.length, p);
         const [x, y] = pos[i];
         const from = parents[i] >= 0 && parents[i] < i ? pos[parents[i]] : null;
-        const w = Math.min(250, Math.max(130, name.length * 18 + 30));
+        const narrow = o.h_ > 500;
+        const w = narrow ? 176 : Math.min(250, Math.max(130, name.length * 18 + 30));
         return (
           <g key={i}>
-            {from && <Stroke shape={["line", from[0], from[1] + 36, x, y - 38]} seed={seed + i + 40} p={q} color={MUTED} />}
+            {from && <Stroke shape={["line", from[0], from[1] + 42, x, y - 44]} seed={seed + i + 40} p={q} color={MUTED} />}
             <Stroke shape={["rect", x - w / 2, y - 42, w, 84]} seed={seed + i} p={q} color={hot(o, i)} />
             <g opacity={q}>
-              <Lines x={x} y={y} text={name} size={36} color={hot(o, i)} max={15} />
+              <Lines x={x} y={y} text={name} size={narrow ? 30 : 36} color={hot(o, i)} max={narrow ? 11 : 15} />
             </g>
           </g>
         );
@@ -178,6 +205,33 @@ function Tree({ o, p, seed }: Props) {
 /** Dots travelling between stations: packets, blood, current, supply chains. */
 function Flow({ o, p, seed }: Props) {
   const names = o.labels ?? [];
+  if (o.h_ > o.w) {
+    const step = o.h_ / Math.max(1, names.length);
+    return (
+      <>
+        {names.map((name, i) => {
+          const q = part(o, i, names.length, p);
+          const y = -o.h_ / 2 + step * (i + 0.5);
+          const lane = i < names.length - 1 && part(o, i + 1, names.length, p) >= 1;
+          return (
+            <g key={i}>
+              <Stroke shape={["ellipse", 0, y, 270, 120]} seed={seed + i} p={q} color={hot(o, i)} />
+              <g opacity={q}>
+                <Lines x={0} y={y} text={name} size={40} color={hot(o, i)} />
+              </g>
+              {lane && !still() &&
+                Array.from({ length: 5 }, (_, k) => (
+                  <circle key={k} r={8} cx={((k % 3) - 1) * 16} fill={OCHRE}>
+                    <animate attributeName="cy" from={y + 66} to={y + step - 66} dur="2s" begin={`${-k * 0.4}s`} repeatCount="indefinite" />
+                  </circle>
+                ))}
+            </g>
+          );
+        })}
+        {o.label && <Text x={180} y={0} size={34} color={OCHRE}>{o.label}</Text>}
+      </>
+    );
+  }
   const left = -o.w / 2 + 110;
   const gap = names.length > 1 ? (o.w - 220) / (names.length - 1) : 0;
   return (

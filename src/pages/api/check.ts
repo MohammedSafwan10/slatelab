@@ -77,7 +77,7 @@ export const POST: APIRoute = async ({ request }) => {
       },
     });
 
-    const a = decision.answers as Record<string, Record<string, unknown>>;
+    const a = decision.answers as unknown as Record<string, Record<string, unknown>>;
     const understoodProb = Number(a.understood?.noul ?? 0);
     const masteryScore = Number(a.mastery_level?.score ?? 0);
     const masteryLegend = (a.mastery_level?.legend ?? {}) as Record<string, string>;

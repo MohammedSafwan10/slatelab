@@ -18,7 +18,7 @@ Return JSON only: {"title": "...", "steps": [{"chapter": "...", "say": "...", "o
 STORY: pick the ONE shape that suits this topic. Never label chapters with these shape names; invent short vivid chapter titles about the topic.
 - mystery: a surprising question, a tempting wrong answer, the reveal, the rule. (maths, physics)
 - journey: follow ONE thing (a packet, a drop of water, a rupee) from start to end. (systems, nature)
-- versus: two choices, where each wins, how to decide. (comparisons)
+- versus: two choices, where each wins, how to decide. (comparisons; the main drawing MUST be "compare", optionally a flow or tree)
 - story: how things were, what changed, why it matters today. (history)
 - build: start tiny, add one piece at a time until the whole thing works. (how to make or design something)
 Use 3 or 4 chapters. Put "chapter" (2-4 words) on the FIRST step of each chapter only.

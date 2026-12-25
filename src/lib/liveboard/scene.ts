@@ -56,12 +56,15 @@ const NODES: Kind[] = ["box", "circle"];
 const STORY: Kind[] = ["timeline", "compare", "cycle", "tree", "flow", "wave"];
 
 const GAP = 150;
+const WIDE = 16 / 9;
+const TALL = 0.65;
 
 /** Array cells stretch to fit their longest value. */
 export const cellWidth = (values: Array<number | string> = []) =>
   Math.max(74, Math.max(0, ...values.map((v) => String(v).length)) * 17 + 20);
 
-function size(o: Partial<Obj> & { kind: Kind }): { w: number; h_: number } {
+/** `tall` is an upright phone: figures stack downward so their text stays readable. */
+function size(o: Partial<Obj> & { kind: Kind }, tall: boolean): { w: number; h_: number } {
   const text = Math.max(o.label?.length ?? 0, (o.sub?.length ?? 0) * 0.7);
   switch (o.kind) {
     case "box":
@@ -87,11 +90,13 @@ function size(o: Partial<Obj> & { kind: Kind }): { w: number; h_: number } {
     case "triangle":
       return { w: 560, h_: 520 };
     case "timeline":
-      return { w: Math.max(3, o.labels?.length ?? 3) * 200 + 60, h_: 300 };
+      return tall
+        ? { w: 560, h_: Math.max(3, o.labels?.length ?? 3) * 150 + 40 }
+        : { w: Math.max(3, o.labels?.length ?? 3) * 200 + 60, h_: 300 };
     case "compare":
-      return { w: 1000, h_: Math.max(o.left?.length ?? 2, o.right?.length ?? 2) * 82 + 160 };
+      return { w: tall ? 620 : 1000, h_: Math.max(o.left?.length ?? 2, o.right?.length ?? 2) * (tall ? 130 : 82) + 160 };
     case "cycle":
-      return { w: 800, h_: 490 };
+      return tall ? { w: 600, h_: 640 } : { w: 800, h_: 490 };
     case "tree": {
       // Width follows the most crowded row.
       const parents = (o.values ?? []).map(Number);
@@ -101,12 +106,14 @@ function size(o: Partial<Obj> & { kind: Kind }): { w: number; h_: number } {
         for (let j = parents[i]; j >= 0 && j < i && d < 4; j = parents[j]) d++;
         rows[d] = (rows[d] ?? 0) + 1;
       });
-      return { w: Math.max(3, ...rows.filter(Boolean)) * 280, h_: 440 };
+      return { w: Math.max(3, ...rows.filter(Boolean)) * (tall ? 190 : 280), h_: tall ? 520 : 440 };
     }
     case "flow":
-      return { w: Math.max(2, o.labels?.length ?? 2) * 320, h_: 250 };
+      return tall
+        ? { w: 440, h_: Math.max(2, o.labels?.length ?? 2) * 230 }
+        : { w: Math.max(2, o.labels?.length ?? 2) * 320, h_: 250 };
     case "wave":
-      return { w: 900, h_: 340 };
+      return { w: tall ? 560 : 900, h_: 340 };
   }
 }
 
@@ -163,14 +170,14 @@ function tryPlace(o: Obj, at: Place | undefined, others: Obj[]): void {
 }
 
 /** Uses the requested spot unless another one keeps the whole board noticeably bigger on screen. */
-function place(o: Obj, at: Place | undefined, others: Obj[]): void {
+function place(o: Obj, at: Place | undefined, others: Obj[], tall: boolean): void {
   let best = { cost: Infinity, cx: 0, cy: 0 };
   for (const spot of [at, "bottom", "top", "right", "left"] as const) {
     tryPlace(o, spot, others);
     const all = [...others, o];
     const width = Math.max(...all.map((n) => n.cx + n.w / 2)) - Math.min(...all.map((n) => n.cx - n.w / 2));
     const height = Math.max(...all.map((n) => n.cy + n.h_ / 2)) - Math.min(...all.map((n) => n.cy - n.h_ / 2));
-    const cost = Math.max(860, width, (height * 16) / 9) * (spot === at ? 0.85 : 1);
+    const cost = Math.max(tall ? 560 : 860, width, height * (tall ? TALL : WIDE)) * (spot === at ? 0.85 : 1);
     if (cost < best.cost) best = { cost, cx: o.cx, cy: o.cy };
   }
   o.cx = best.cx;
@@ -202,7 +209,7 @@ export function bend(x1: number, y1: number, x2: number, y2: number, others: Obj
   return best.offset;
 }
 
-export function applyStep(prev: BoardState, step: Step): BoardState {
+export function applyStep(prev: BoardState, step: Step, tall = false): BoardState {
   let objects = prev.objects.map((o) => ({ ...o }));
   let links = [...prev.links];
   let marks: string[] = [];
@@ -235,14 +242,14 @@ export function applyStep(prev: BoardState, step: Step): BoardState {
       const existing = objects.find((o) => o.id === id);
       if (existing) {
         Object.assign(existing, patch, { kind: existing.kind });
-        Object.assign(existing, size(existing));
+        Object.assign(existing, size(existing, tall));
       } else if (kindOfOp === "add") {
         // A shape that only repeats a part of the story figure is noise.
         const name = (patch as Partial<Obj>).label?.toLowerCase();
         const repeats = NODES.includes((patch as { kind: Kind }).kind) && objects.some((o) => STORY.includes(o.kind) && o.labels?.some((l) => l.toLowerCase() === name));
         if (repeats) continue;
         const draft = { ...(patch as Partial<Obj> & { kind: Kind }), id, cx: 0, cy: 0, w: 0, h_: 0 } as Obj;
-        Object.assign(draft, size(draft));
+        Object.assign(draft, size(draft, tall));
         makeRoom(draft.kind);
         // A story figure starts on a clear stage: shapes left from earlier sentences go.
         if (STORY.includes(draft.kind)) {
@@ -254,7 +261,7 @@ export function applyStep(prev: BoardState, step: Step): BoardState {
           draft.kind === "note" || draft.kind === "formula" ? (objects.some((o) => o.kind === "note" || o.kind === "formula") ? "bottom" : "top")
           : draft.kind === "verdict" ? "bottom"
           : at;
-        place(draft, spot, objects);
+        place(draft, spot, objects, tall);
         objects.push(draft);
       }
     } else if (op.op === "link") {
@@ -276,15 +283,17 @@ export function applyStep(prev: BoardState, step: Step): BoardState {
   return { chapter, objects, links, marks, focus: focus.filter(has) };
 }
 
-/** 16:9 camera around the whole board, so nothing is ever cut off. */
-export function camera(state: BoardState): { x: number; y: number; w: number; h: number } {
+/** Camera around the whole board, so nothing is ever cut off. */
+export function camera(state: BoardState, tall = false): { x: number; y: number; w: number; h: number } {
+  const ratio = tall ? TALL : WIDE;
   const target = state.objects;
-  if (!target.length) return { x: -640, y: -360, w: 1280, h: 720 };
-  const left = Math.min(...target.map((o) => o.cx - o.w / 2)) - 60;
-  const right = Math.max(...target.map((o) => o.cx + o.w / 2)) + 60;
+  if (!target.length) return { x: -640, y: -640 / ratio, w: 1280, h: 1280 / ratio };
+  const side = tall ? 24 : 60;
+  const left = Math.min(...target.map((o) => o.cx - o.w / 2)) - side;
+  const right = Math.max(...target.map((o) => o.cx + o.w / 2)) + side;
   const top = Math.min(...target.map((o) => o.cy - o.h_ / 2)) - (state.chapter ? 130 : 70);
   const bottom = Math.max(...target.map((o) => o.cy + o.h_ / 2)) + 70;
-  const w = Math.max(820, right - left, ((bottom - top) * 16) / 9);
-  const h = (w * 9) / 16;
+  const w = Math.max(tall ? 520 : 820, right - left, (bottom - top) * ratio);
+  const h = w / ratio;
   return { x: (left + right) / 2 - w / 2, y: (top + bottom) / 2 - h / 2, w, h };
 }

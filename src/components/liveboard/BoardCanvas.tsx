@@ -256,7 +256,7 @@ function edge(o: Obj, tx: number, ty: number): [number, number] {
   return [o.cx + dx * k, o.cy + dy * k];
 }
 
-export default function BoardCanvas({ prev, next, step, t }: { prev: BoardState; next: BoardState; step?: Step; t: number }) {
+export default function BoardCanvas({ prev, next, step, t, tall }: { prev: BoardState; next: BoardState; step?: Step; t: number; tall: boolean }) {
   const filterId = useId().replace(/:/g, "");
   const move = ease(clamp(t / 0.6));
 
@@ -279,8 +279,8 @@ export default function BoardCanvas({ prev, next, step, t }: { prev: BoardState;
     return before ? { o: tween(before, o, move), p: 1 } : { o, p: progress(o.id) };
   });
   const find = (id: string) => objects.find((x) => x.o.id === id)?.o;
-  const from = camera(prev.objects.length ? prev : next);
-  const to = camera(next);
+  const from = camera(prev.objects.length ? prev : next, tall);
+  const to = camera(next, tall);
   const view = { x: mix(from.x, to.x, move), y: mix(from.y, to.y, move), w: mix(from.w, to.w, move), h: mix(from.h, to.h, move) };
 
   // A stick of chalk rides the tip of whatever is being drawn right now.

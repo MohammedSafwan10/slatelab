@@ -146,6 +146,8 @@ export default function MasteryCheckScene({
         {/* Teacher's chalk margin grade — clean left-accent bar directly on the slate */}
         {result && (
           <div
+            // On a phone the grade lands below the fold.
+            ref={(el) => el?.scrollIntoView({ block: "nearest" })}
             className={`pl-4 border-l-2 space-y-1.5 animate-chalk-fade ${
               result.understood ? "border-[#e5ad54]" : "border-[#d96b52]"
             }`}
@@ -176,7 +178,7 @@ export default function MasteryCheckScene({
                 className="pt-1 inline-flex items-center gap-1.5 text-xs font-mono-tech text-[#d99b3e] hover:underline cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                Replay from Scene 01
+                Replay the lesson
               </button>
             )}
           </div>

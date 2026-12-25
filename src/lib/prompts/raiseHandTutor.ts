@@ -6,11 +6,11 @@ export function buildRaiseHandSystemPrompt(
   level: LessonLevel
 ): string {
   const voice = VOICE_PROFILES[language];
-  const displayRule = `- ON-SCREEN DISPLAY RULE (STRICT FOR ALL LANGUAGES): Always write "caption", "marginNote", and "analogy" in clean English (Latin script ONLY — ZERO Devanagari/Kannada/Indic script on screen!). Use the requested language (${voice.label}) ONLY inside "spokenAnswer" for Bulbul TTS.`;
+  const displayRule = `- ON-SCREEN DISPLAY RULE: Write "caption" and "analogy" in ${voice.label}, the same way as "spokenAnswer", so the learner can read it. "marginNote" is chalk on the board: always short English.`;
 
   return `You are SlateLab's warm, sharp 1-on-1 chalkboard teacher. The learner just clicked "Raise Hand" to pause the lesson and ask a quick doubt.
 
-VOICE RULE (APPLIES TO "spokenAnswer"):
+VOICE RULE (APPLIES TO "spokenAnswer", "caption" and "analogy"):
 - ${voice.promptInstruction}
 ${displayRule}
 - Level: ${level}.

@@ -24,6 +24,7 @@ interface Lesson {
 }
 
 const HISTORY = "slatelab:board_v1";
+const PHONE = "(orientation: portrait) and (max-width: 700px)";
 const SUGGESTIONS = [
   "How binary search works",
   "Derivative as the slope of a tangent",
@@ -78,17 +79,24 @@ export default function BoardStudio() {
   const abort = useRef<AbortController | null>(null);
   const handled = useRef(0);
   const { speak, stop, load, speaking } = useNarration(lesson.language, muted);
+  const [tall, setTall] = useState(() => window.matchMedia(PHONE).matches);
+  useEffect(() => {
+    const query = window.matchMedia(PHONE);
+    const update = () => setTall(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
 
   const { steps } = lesson;
   const states = useMemo(() => {
     const out: BoardState[] = [];
     steps.reduce((board, step) => {
-      const next = applyStep(board, step);
+      const next = applyStep(board, step, tall);
       out.push(next);
       return next;
     }, EMPTY);
     return out;
-  }, [steps]);
+  }, [steps, tall]);
 
   // The timeline is the lesson's sentences, then the lab, then the quiz.
   const slides = useMemo(
@@ -224,7 +232,11 @@ export default function BoardStudio() {
     }).catch(() => null);
     if (res?.ok) {
       const { translations } = (await res.json()) as { translations: Record<string, string> };
-      setLesson((l) => ({ ...l, language: lang, steps: l.steps.map((s, i) => ({ ...s, say: translations[`${i}`] ?? s.say })) }));
+      const moved = { ...lesson, language: lang, steps: lesson.steps.map((s, i) => ({ ...s, say: translations[`${i}`] ?? s.say })) };
+      // The lab and quiz are written for one language, so build them again.
+      setLesson({ ...moved, lab: undefined, check: undefined });
+      const [lab, check] = await Promise.all([fetchScene(moved, "interactive_lab"), fetchScene(moved, "mastery_check")]);
+      setLesson((l) => (l.id === moved.id && l.language === lang ? { ...l, lab, check } : l));
     }
     setTranslating(false);
   };
@@ -318,7 +330,7 @@ export default function BoardStudio() {
           </div>
         ) : onBoard ? (
           <div className="absolute inset-0">
-            <BoardCanvas prev={states[index - 1] ?? EMPTY} next={states[index]} step={steps[index]} t={reduced ? 1 : t} />
+            <BoardCanvas prev={states[index - 1] ?? EMPTY} next={states[index]} step={steps[index]} t={reduced ? 1 : t} tall={tall} />
             {states[index].chapter && (
               <h2 key={states[index].chapter} className="font-chalk chalk-write pointer-events-none absolute left-6 top-4 text-4xl text-[#f2efe6]">
                 {states[index].chapter}
@@ -329,11 +341,11 @@ export default function BoardStudio() {
           <div className="relative z-10 mx-auto flex min-h-0 w-full max-w-[1320px] flex-1 flex-col overflow-y-auto px-5 py-4">
             {slide.kind === "lab" && lesson.lab?.lab && <InteractiveLabPanel lab={lesson.lab.lab} onSelectElement={() => setAsking(true)} />}
             {slide.kind === "check" && lesson.check && (
-              <MasteryCheckScene topic={lesson.topic} scene={lesson.check} onReplayLesson={() => goTo(0, true)} />
+              <MasteryCheckScene key={lesson.check.check?.prompt} topic={lesson.topic} scene={lesson.check} onReplayLesson={() => goTo(0, true)} />
             )}
           </div>
         )}
-        {note && !prompting && (
+        {note && !prompting && onBoard && (
           <p className="font-chalk absolute bottom-2 left-6 z-20 rounded border border-[#d99b3e]/60 bg-[#1c2023] px-3 py-0.5 text-lg text-[#e5ad54]">{note}</p>
         )}
       </main>

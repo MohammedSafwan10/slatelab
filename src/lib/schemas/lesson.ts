@@ -86,10 +86,11 @@ export const QualitativeLabSchema = z.object({
 
 export const MasteryQuestionSchema = z.object({
   id: z.string().min(1),
-  prompt: z.string().min(1).max(260),
-  expectedConcept: z.string().min(1).max(340),
-  quickChoices: z.array(z.string().min(1).max(140)).min(2).max(4).optional(),
-  hint: z.string().max(200).optional(),
+  // Room for Indian scripts, which run longer than English.
+  prompt: z.string().min(1).max(400),
+  expectedConcept: z.string().min(1).max(600),
+  quickChoices: z.array(z.string().min(1).max(260)).min(2).max(4).optional(),
+  hint: z.string().max(300).optional(),
 });
 
 export const SceneTypeSchema = z.enum(["interactive_lab", "mastery_check"]);
@@ -138,7 +139,7 @@ export const RaiseHandRequestSchema = z.object({
 
 export const CheckAnswerRequestSchema = z.object({
   topic: z.string().trim().min(1).max(200),
-  question: z.string().trim().min(1).max(300),
-  expectedConcept: z.string().trim().min(1).max(400),
+  question: z.string().trim().min(1).max(400),
+  expectedConcept: z.string().trim().min(1).max(600),
   userAnswer: z.string().trim().min(1).max(600),
 });
