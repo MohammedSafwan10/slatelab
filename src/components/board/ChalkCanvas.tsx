@@ -1,10 +1,6 @@
 import type { Scene } from "@/lib/schemas/lesson";
-import KineticFilmStage from "@/components/stages/KineticFilmStage";
-import LayeredStackStage from "@/components/stages/LayeredStackStage";
-import LiveSimulationStage from "@/components/stages/LiveSimulationStage";
-import PulseFlowStage from "@/components/stages/PulseFlowStage";
+import VectorBoardStage from "@/components/stages/VectorBoardStage";
 import CodeTraceStage from "@/components/stages/CodeTraceStage";
-import CompareMetricStage from "@/components/stages/CompareMetricStage";
 import MasteryCheckScene from "./MasteryCheckScene";
 import InteractiveLabPanel from "@/components/lab/InteractiveLabPanel";
 
@@ -12,6 +8,7 @@ interface ChalkCanvasProps {
   topic: string;
   scene: Scene;
   activeBeatIndex: number;
+  beatProgress: number;
   marginNotes: Record<string, string>;
   onSelectElement: (label: string) => void;
   onReplayLesson: () => void;
@@ -23,6 +20,7 @@ export default function ChalkCanvas({
   topic,
   scene,
   activeBeatIndex,
+  beatProgress,
   marginNotes,
   onSelectElement,
   onReplayLesson,
@@ -33,7 +31,7 @@ export default function ChalkCanvas({
 
   return (
     <div className="relative flex-1 flex flex-col min-h-0">
-      {/* Shared SVG brushed-chalk grain filter (used by ParametricGraph, LayeredStack, LiveSimulation) */}
+      {/* Shared SVG brushed-chalk grain filter */}
       <svg className="sr-only" aria-hidden="true">
         <defs>
           <filter id="chalk-grain" x="-5%" y="-5%" width="110%" height="110%">
@@ -61,53 +59,18 @@ export default function ChalkCanvas({
             customBoard
           ) : (
             <>
-              {scene.type === "kinetic_film" && scene.film && (
-                <KineticFilmStage
+              {scene.type === "vector_board" && scene.board && (
+                <VectorBoardStage
                   key={stageKey}
                   scene={scene}
                   activeBeatIndex={activeBeatIndex}
-                  onSelectElement={onSelectElement}
-                />
-              )}
-
-              {scene.type === "layered_stack" && scene.layered && (
-                <LayeredStackStage
-                  key={stageKey}
-                  scene={scene}
-                  activeBeatIndex={activeBeatIndex}
-                  onSelectElement={onSelectElement}
-                />
-              )}
-
-              {scene.type === "live_simulation" && scene.simulation && (
-                <LiveSimulationStage
-                  key={stageKey}
-                  scene={scene}
-                  activeBeatIndex={activeBeatIndex}
-                  onSelectElement={onSelectElement}
-                />
-              )}
-
-              {scene.type === "pulse_flow" && scene.flow && (
-                <PulseFlowStage
-                  key={stageKey}
-                  scene={scene}
-                  activeBeatIndex={activeBeatIndex}
+                  beatProgress={beatProgress}
                   onSelectElement={onSelectElement}
                 />
               )}
 
               {scene.type === "code_trace" && scene.codeTrace && (
                 <CodeTraceStage
-                  key={stageKey}
-                  scene={scene}
-                  activeBeatIndex={activeBeatIndex}
-                  onSelectElement={onSelectElement}
-                />
-              )}
-
-              {scene.type === "compare_metric" && scene.compare && (
-                <CompareMetricStage
                   key={stageKey}
                   scene={scene}
                   activeBeatIndex={activeBeatIndex}
@@ -133,12 +96,8 @@ export default function ChalkCanvas({
               )}
 
               {!(
-                (scene.type === "kinetic_film" && scene.film) ||
-                (scene.type === "layered_stack" && scene.layered) ||
-                (scene.type === "live_simulation" && scene.simulation) ||
-                (scene.type === "pulse_flow" && scene.flow) ||
+                (scene.type === "vector_board" && scene.board) ||
                 (scene.type === "code_trace" && scene.codeTrace) ||
-                (scene.type === "compare_metric" && scene.compare) ||
                 (scene.type === "interactive_lab" && scene.lab) ||
                 scene.type === "mastery_check"
               ) && (

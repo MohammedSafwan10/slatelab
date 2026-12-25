@@ -95,7 +95,7 @@ export const POST: APIRoute = async ({ request }) => {
 
   const cacheKey =
     !imageBase64 && !skipCache
-      ? `${topic.toLowerCase().replace(/\s+/g, " ")}|${language}|${level}|${scenePlan.id}|${scenePlan.type}|${scenePlan.simulationPreset ?? ""}|${scenePlan.title}|${scenePlan.visualBrief.slice(0, 80)}`
+      ? `${topic.toLowerCase().replace(/\s+/g, " ")}|${language}|${level}|${scenePlan.id}|${scenePlan.type}|${scenePlan.title}|${scenePlan.visualBrief.slice(0, 80)}`
       : null;
 
   if (cacheKey) {
@@ -173,33 +173,20 @@ export const POST: APIRoute = async ({ request }) => {
             continue;
           }
 
-          if (d.type === "kinetic_film" && !d.film) {
-            lastError = "Kinetic film scene returned no shots payload.";
-            continue;
-          } else if (d.type === "layered_stack" && !d.layered) {
-            lastError = "Layered stack scene returned no payload.";
-            continue;
-          } else if (d.type === "live_simulation" && !d.simulation) {
-            lastError = "Live simulation scene returned no payload.";
-            continue;
-          } else if (d.type === "pulse_flow" && !d.flow) {
-            lastError = "Pulse flow scene returned no payload.";
+          if (d.type === "vector_board" && !d.board) {
+            lastError = "Vector board scene returned no board payload.";
             continue;
           } else if (d.type === "code_trace" && !d.codeTrace) {
-            lastError = "Code trace scene returned no payload.";
-            continue;
-          } else if (d.type === "compare_metric" && !d.compare) {
-            lastError = "Compare metric scene returned no payload.";
+            lastError = "Code trace scene returned no codeTrace payload.";
             continue;
           } else if (d.type === "interactive_lab" && !d.lab) {
-            lastError = "Interactive lab returned no payload.";
+            lastError = "Interactive lab returned no lab payload.";
             continue;
           } else if (d.type === "mastery_check") {
             if (!d.check) {
               lastError = "Mastery check returned no question payload.";
               continue;
             }
-            // Clamp to 1 beat so voice & caption match the single question on screen
             d.beats = d.beats.slice(0, 1);
           }
 

@@ -17,8 +17,8 @@ import RaiseHandCard from "@/components/board/RaiseHandCard";
 
 import { VOICE_PROFILES } from "@/lib/sarvam/voices";
 
-const STORAGE_ACTIVE_KEY = "slatelab:active_lesson_v4";
-const STORAGE_HISTORY_KEY = "slatelab:history_v4";
+const STORAGE_ACTIVE_KEY = "slatelab:active_lesson_v5";
+const STORAGE_HISTORY_KEY = "slatelab:history_v5";
 const STORAGE_PREFS_KEY = "slatelab:prefs_v1";
 
 interface StreamingLessonState {
@@ -77,6 +77,7 @@ export default function SlateStudio() {
 
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
+  const [beatProgress, setBeatProgress] = useState<number>(1);
   const [muted, setMuted] = useState<boolean>(false);
   const [elapsedSec, setElapsedSec] = useState<number>(() =>
     SHOWCASE_LESSONS[0].scenes
@@ -187,6 +188,7 @@ export default function SlateStudio() {
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const silentTimerRef = useRef<number | null>(null);
+  const silentProgressRef = useRef<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
   const playbackGenRef = useRef<number>(0);
   const streamSessionRef = useRef<number>(0);
@@ -289,6 +291,10 @@ export default function SlateStudio() {
       window.clearTimeout(silentTimerRef.current);
       silentTimerRef.current = null;
     }
+    if (silentProgressRef.current) {
+      window.clearInterval(silentProgressRef.current);
+      silentProgressRef.current = null;
+    }
     setIsSpeaking(false);
   }, []);
 
@@ -323,8 +329,18 @@ export default function SlateStudio() {
       const myGen = playbackGenRef.current;
 
       if (muted) {
+        const startTs = Date.now();
+        setBeatProgress(0);
+        silentProgressRef.current = window.setInterval(() => {
+          if (myGen !== playbackGenRef.current) return;
+          const frac = Math.min(1, (Date.now() - startTs) / 4600);
+          setBeatProgress(frac);
+        }, 120);
         silentTimerRef.current = window.setTimeout(() => {
-          if (myGen === playbackGenRef.current) onDone?.();
+          if (myGen === playbackGenRef.current) {
+            setBeatProgress(1);
+            onDone?.();
+          }
         }, 4600);
         return;
       }
@@ -334,11 +350,13 @@ export default function SlateStudio() {
 
       try {
         setIsSpeaking(true);
+        setBeatProgress(0);
         const dataUri = await fetchTtsAudio(text, language, controller.signal);
         if (myGen !== playbackGenRef.current) return;
 
         if (!dataUri) {
           setIsSpeaking(false);
+          setBeatProgress(1);
           silentTimerRef.current = window.setTimeout(() => {
             if (myGen === playbackGenRef.current) onDone?.();
           }, 4500);
@@ -347,13 +365,21 @@ export default function SlateStudio() {
 
         const audio = new Audio(dataUri);
         audioRef.current = audio;
+        audio.ontimeupdate = () => {
+          if (myGen !== playbackGenRef.current) return;
+          if (audio.duration && Number.isFinite(audio.duration) && audio.duration > 0) {
+            setBeatProgress(Math.min(1, audio.currentTime / audio.duration));
+          }
+        };
         audio.onended = () => {
           if (myGen !== playbackGenRef.current) return;
+          setBeatProgress(1);
           setIsSpeaking(false);
           onDone?.();
         };
         audio.onerror = () => {
           if (myGen !== playbackGenRef.current) return;
+          setBeatProgress(1);
           setIsSpeaking(false);
           onDone?.();
         };
@@ -377,6 +403,7 @@ export default function SlateStudio() {
   useEffect(() => {
     if (!isPlaying || raiseHandOpen || !activeScene || !activeBeat) {
       stopAudio();
+      setBeatProgress(1);
       return;
     }
 
@@ -860,6 +887,7 @@ export default function SlateStudio() {
         topic={state.topic}
         scene={activeScene ?? SHOWCASE_LESSONS[0].scenes[0]}
         activeBeatIndex={activeBeatIndex}
+        beatProgress={beatProgress}
         marginNotes={marginNotes}
         onSelectElement={handleSelectElement}
         onReplayLesson={() => {
