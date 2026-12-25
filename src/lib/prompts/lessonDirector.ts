@@ -32,9 +32,10 @@ OUR 6 VISUAL ENGINES (pick the best engine for each scene — NEVER repeat the s
 
 CURRICULUM DESIGN RULES:
 1. Choose **4 scenes** (or 5 for deep multi-part topics). Every scene must have a punchy, topic-specific 1–3 word shortTitle (NEVER generic "Intuition / Formula / Lab").
-2. Visually vary the lesson: e.g.,
+2. ALWAYS include **1 "interactive_lab" scene** (typically Scene 03) and end with **1 "mastery_check" scene** (final scene).
+3. Visually vary the lesson — NEVER use the same type twice in a row:
    - Hardware / Biology / History topic: documentary_photo -> pulse_flow -> interactive_lab -> mastery_check
-   - Coding / Algorithm topic: pulse_flow -> code_trace -> compare_metric -> mastery_check (or interactive_lab)
+   - Coding / Algorithm topic: code_trace -> pulse_flow -> interactive_lab (or compare_metric) -> mastery_check
    - Math / Finance / Physics topic: compare_metric -> pulse_flow -> interactive_lab -> mastery_check
 
 OUTPUT STRICT RAW JSON ONLY:
@@ -102,6 +103,7 @@ ${mediaNote}
 
 DESIGN RULES:
 - Create **3 progressive beats** (indices 0, 1, 2) and **3 or 4 pins** spread cleanly across the frame (xPct between 20 and 82, yPct between 22 and 78 — keep pins at least 18% apart so badges never touch!).
+- Keep every pin "label" crisp and short (1–3 words, <= 18 chars, NO parentheticals — put extra detail in "detail").
 - Assign each pin a "beatIndex" (0, 1, or 2) so the active pin pulses and highlights in sync with the teacher's voice!
 - Provide a crisp "statValue" (e.g. "1000 Hz", "2400 RPM", "1.4 kg") and "statLabel" (e.g. "Polling Rate") for the top editorial metric.
 
@@ -139,7 +141,7 @@ Create **3 progressive beats** (indices 0, 1, 2) and **3 to 5 sequential nodes**
 DESIGN RULES:
 - Assign each node a "beatIndex" (0, 1, or 2) so nodes illuminate in sequence as the teacher speaks.
 - Set "accent": true on the 1–2 most critical bottleneck/transformation nodes.
-- Provide "edgeLabels" (length = nodes.length - 1) with crisp 1–3 word action verbs (e.g. "infrared reflection", "Δx, Δy packets", "USB interrupt").
+- Provide "edgeLabels" (length = nodes.length - 1) with ultra-crisp 1–2 word action verbs (<= 18 chars, e.g. "reflects light", "Δx, Δy packets", "USB report").
 - Include a crisp 1-sentence "takeaway" summarizing the full mechanism.
 
 RETURN STRICT RAW JSON:
@@ -327,6 +329,7 @@ RETURN STRICT RAW JSON:
   return `${baseRules}
 
 You are authoring a "mastery_check" scene. Create 1 sharp, conceptual question (NOT rote trivia) with 3 plausible quickChoices (1 genuinely right, 2 realistic misconceptions) and a clear expectedConcept for Sarvam Prism to grade open-text answers.
+IMPORTANT: Have beats[0].narration and beats[0].caption directly introduce and frame check.prompt (never repeat an earlier scene's summary).
 
 RETURN STRICT RAW JSON:
 {
