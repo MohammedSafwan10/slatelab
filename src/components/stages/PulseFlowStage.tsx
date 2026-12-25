@@ -44,15 +44,14 @@ export default function PulseFlowStage({
   const focusedNode = nodes[selectedIndex] ?? nodes[0];
   const count = nodes.length;
 
-  // Vertical chalk spine geometry (open slate, generous spacing, zero truncation!)
   const rowStep = count >= 5 ? 74 : count === 4 ? 88 : 108;
   const startY = 34;
   const svgH = startY * 2 + (count - 1) * rowStep;
   const spineX = 44;
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch h-full py-1 animate-chalk-fade">
-      {/* Left 65%: Open Chalk-and-Ochre Signal Spine directly on the matte slate (ZERO cramped boxes) */}
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch h-full py-1 animate-chalk-fade">
+      {/* Left 65%: Open Chalk-and-Ochre Signal Spine directly on the matte slate */}
       <div className="lg:col-span-8 flex flex-col justify-between min-w-0 pr-1">
         <div className="px-1">
           <span className="font-mono-tech text-[11px] uppercase tracking-[0.16em] text-[#d99b3e]">
@@ -70,7 +69,6 @@ export default function PulseFlowStage({
 
         <div className="flex-1 flex items-center py-2">
           <div className="relative w-full max-w-[680px]">
-            {/* Continuous vertical chalk spine + animated warm-ochre signal pulses */}
             <svg
               width={88}
               height={svgH}
@@ -110,7 +108,6 @@ export default function PulseFlowStage({
               })}
             </svg>
 
-            {/* Open Slate Nodes aligned cleanly along the spine — full untruncated text */}
             <div className="relative flex flex-col">
               {nodes.map((node, i) => {
                 const isFocused = i === selectedIndex;
@@ -123,7 +120,6 @@ export default function PulseFlowStage({
                     style={{ height: i === count - 1 ? 68 : rowStep }}
                     className="relative flex items-start"
                   >
-                    {/* Transition verb floating cleanly between previous node and this node */}
                     {edgeLabel && (
                       <span
                         className={`pointer-events-none absolute -top-3.5 left-[78px] font-mono-tech text-[10px] uppercase tracking-wider ${
@@ -146,21 +142,19 @@ export default function PulseFlowStage({
                             : "opacity-50 hover:opacity-80"
                       }`}
                     >
-                      {/* Circular Chalk/Ochre Node Marker centered on spineX=44 */}
                       <span
                         className={`ml-[28px] w-8 h-8 rounded-full font-mono-tech text-xs font-bold flex items-center justify-center border-2 shrink-0 transition-transform ${
                           isFocused
                             ? "bg-[#d99b3e] text-[#17140f] border-[#f2efe6] scale-110"
                             : node.accent && isRevealed
-                              ? "bg-[#1d2124] text-[#e5ad54] border-[#d99b3e]"
+                              ? "bg-[#181c1f] text-[#e5ad54] border-[#d99b3e]"
                               : "bg-[#181c1f] text-[#cfd5da] border-[#444c53] group-hover:border-[#d99b3e]"
                         }`}
                       >
                         {node.stepLabel || `0${i + 1}`}
                       </span>
 
-                      {/* Direct-on-Slate Chalk Title + Crisp Metric (NO box borders!) */}
-                      <div className="min-w-0 flex-1 flex items-baseline justify-between gap-4 border-b border-transparent group-hover:border-[#2a3035] pb-1.5">
+                      <div className="min-w-0 flex-1 flex items-baseline justify-between gap-4 pb-1.5">
                         <div className="min-w-0">
                           <span
                             className={`font-chalk text-2xl sm:text-[26px] leading-none transition-colors ${
@@ -198,65 +192,60 @@ export default function PulseFlowStage({
         </div>
       </div>
 
-      {/* Right 35%: Single Recessed Dieter Rams Stage Inspector Panel (matches InteractiveLabPanel!) */}
-      <aside className="lg:col-span-4 flex flex-col justify-between bg-[#1e2225] border border-[#2f353a] rounded-xl p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.03)]">
-        <div>
-          <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#2b3136]">
-            <span className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#98a0a6]">
-              STAGE {focusedNode.stepLabel || `0${selectedIndex + 1}`} / 0{count}
-            </span>
-            <div className="flex items-center gap-1">
-              {nodes.map((n, idx) => (
-                <button
-                  key={n.id}
-                  type="button"
-                  onClick={() => setSelectedIndex(idx)}
-                  aria-label={`Inspect stage ${idx + 1}: ${n.title}`}
-                  className={`w-6 h-5 rounded font-mono-tech text-[10px] transition-colors cursor-pointer ${
-                    idx === selectedIndex
-                      ? "bg-[#d99b3e] text-[#17140f] font-bold"
-                      : "bg-[#181c1f] text-[#8e959b] hover:text-[#f2efe6] border border-[#2d3338]"
-                  }`}
-                >
-                  {idx + 1}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Focused Stage Details */}
-          <div className="space-y-3">
-            <h3 className="text-xl font-semibold text-[#f2efe6] tracking-tight">
-              {focusedNode.title}
-            </h3>
-            {focusedNode.metric && (
-              <div className="font-mono-tech text-2xl font-bold text-[#e5ad54] tabular-nums">
-                {focusedNode.metric}
-              </div>
-            )}
-            {focusedNode.subtitle && (
-              <p className="text-sm text-[#cfd5da] leading-relaxed">
-                {focusedNode.subtitle}
-              </p>
-            )}
-
-            <button
-              type="button"
-              onClick={() => onSelectElement(focusedNode.title)}
-              className="mt-2 inline-flex items-center gap-1.5 text-xs font-mono-tech text-[#d99b3e] hover:text-[#e5ad54] cursor-pointer"
-            >
-              Ask about this stage →
-            </button>
+      {/* Right 35%: 100% Transparent Editorial Inspector directly on the slate (ZERO dark boxes!) */}
+      <aside className="lg:col-span-4 flex flex-col justify-center lg:border-l lg:border-[#2a3035] lg:pl-7">
+        <div className="flex items-center justify-between pb-3 mb-5 border-b border-[#2a3035]">
+          <span className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#98a0a6]">
+            STAGE {focusedNode.stepLabel || `0${selectedIndex + 1}`} / 0{count}
+          </span>
+          <div className="flex items-center gap-1.5">
+            {nodes.map((n, idx) => (
+              <button
+                key={n.id}
+                type="button"
+                onClick={() => setSelectedIndex(idx)}
+                aria-label={`Inspect stage ${idx + 1}: ${n.title}`}
+                className={`font-mono-tech text-[11px] px-1.5 py-0.5 transition-colors cursor-pointer border-b-2 ${
+                  idx === selectedIndex
+                    ? "border-[#e5ad54] text-[#e5ad54] font-bold"
+                    : "border-transparent text-[#6c747b] hover:text-[#f2efe6]"
+                }`}
+              >
+                0{idx + 1}
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Takeaway anchored cleanly in inspector footer */}
+        <div key={focusedNode.id} className="space-y-3 animate-chalk-fade">
+          <h3 className="font-chalk text-3xl text-[#f2efe6] leading-tight">
+            {focusedNode.title}
+          </h3>
+          {focusedNode.metric && (
+            <div className="font-mono-tech text-2xl font-bold text-[#e5ad54] tabular-nums">
+              {focusedNode.metric}
+            </div>
+          )}
+          {focusedNode.subtitle && (
+            <p className="text-sm text-[#cfd5da] leading-relaxed">
+              {focusedNode.subtitle}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={() => onSelectElement(focusedNode.title)}
+            className="pt-1 inline-flex items-center gap-1.5 text-xs font-mono-tech text-[#d99b3e] hover:text-[#e5ad54] cursor-pointer"
+          >
+            Ask about this stage →
+          </button>
+        </div>
+
         {flow.takeaway && (
-          <div className="mt-6 pt-4 border-t border-[#2b3136]">
-            <div className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-[#d99b3e] mb-1.5">
+          <div className="mt-8 pt-4 border-t border-[#2a3035]">
+            <div className="font-mono-tech text-[10px] uppercase tracking-[0.16em] text-[#d99b3e] mb-1.5">
               KEY TAKEAWAY
             </div>
-            <p className="text-xs sm:text-sm text-[#cfd5da] leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#b9c1c7] leading-relaxed">
               {flow.takeaway}
             </p>
           </div>

@@ -91,21 +91,15 @@ VOICE & LANGUAGE RULE (CRITICAL FOR BULBUL v4 TTS):
 OUTPUT STRICT RAW JSON ONLY.`;
 
   if (scenePlan.type === "documentary_photo") {
-    const mediaNote =
-      verifiedMedia.length > 0
-        ? `A verified real photograph ("${verifiedMedia[0].title}") is attached automatically by the server. Do NOT invent imageUrl; focus on placing 3–4 sharp, insightful callout pins.`
-        : `Focus on placing 3–4 sharp, insightful callout pins that break down the subject clearly.`;
-
     return `${baseRules}
 
-You are authoring a "documentary_photo" scene (Veritasium / Apple Keynote visual breakdown).
-${mediaNote}
+You are authoring a "documentary_photo" scene (Veritasium / Vox beat-synced Ken Burns documentary filmstrip).
 
 DESIGN RULES:
-- Create **3 progressive beats** (indices 0, 1, 2) and **3 or 4 pins** spread cleanly across the frame (xPct between 20 and 82, yPct between 22 and 78 — keep pins at least 18% apart so badges never touch!).
-- Keep every pin "label" crisp and short (1–3 words, <= 18 chars, NO parentheticals — put extra detail in "detail").
-- Assign each pin a "beatIndex" (0, 1, or 2) so the active pin pulses and highlights in sync with the teacher's voice!
-- Provide a crisp "statValue" (e.g. "1000 Hz", "2400 RPM", "1.4 kg") and "statLabel" (e.g. "Polling Rate") for the top editorial metric.
+- Create **3 progressive beats** (indices 0, 1, 2) and **3 visual chapters** in "pins" (one per beat: beatIndex 0, 1, 2).
+- Give EACH item in "pins" its OWN clean 2-3 word Wikipedia "mediaQuery" so the server fetches a real, accurate photograph for EVERY beat (e.g. for PC Form Factors: "Desktop computer", "Laptop", "Tablet computer"; for Mouse: "Optical mouse", "Printed circuit board", "Scroll wheel").
+- Keep every "label" crisp and short (1–3 words, <= 20 chars, NO parentheticals — put rich context in "detail").
+- Provide a crisp "statValue" (e.g. "1000 Hz", "2400 RPM", "1.4 kg") and "statLabel" (e.g. "Polling Rate").
 
 RETURN STRICT RAW JSON:
 {
@@ -124,9 +118,9 @@ RETURN STRICT RAW JSON:
     "statValue": "Short stat",
     "statLabel": "Stat label",
     "pins": [
-      { "id": "p1", "number": "01", "label": "Component Name", "detail": "Crisp 1-sentence explanation", "xPct": 28, "yPct": 38, "beatIndex": 0 },
-      { "id": "p2", "number": "02", "label": "Component Name", "detail": "Crisp 1-sentence explanation", "xPct": 58, "yPct": 54, "beatIndex": 1 },
-      { "id": "p3", "number": "03", "label": "Component Name", "detail": "Crisp 1-sentence explanation", "xPct": 74, "yPct": 30, "beatIndex": 2 }
+      { "id": "p1", "number": "01", "label": "Short Title", "detail": "Crisp 1-sentence explanation", "mediaQuery": "2-3 word Wikipedia query", "beatIndex": 0 },
+      { "id": "p2", "number": "02", "label": "Short Title", "detail": "Crisp 1-sentence explanation", "mediaQuery": "2-3 word Wikipedia query", "beatIndex": 1 },
+      { "id": "p3", "number": "03", "label": "Short Title", "detail": "Crisp 1-sentence explanation", "mediaQuery": "2-3 word Wikipedia query", "beatIndex": 2 }
     ]
   }
 }`;

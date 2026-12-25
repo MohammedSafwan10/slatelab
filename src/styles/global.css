@@ -256,9 +256,24 @@ input[type="range"].slate-slider:focus-visible {
   animation: eqPulse 0.75s ease-in-out infinite;
 }
 
+@keyframes kenBurnsZoom {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.08) translate3d(-1.2%, -0.8%, 0);
+  }
+}
+
+.animate-ken-burns {
+  animation: kenBurnsZoom 10s ease-out forwards;
+  will-change: transform;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-chalk-draw,
   .animate-chalk-fade,
+  .animate-ken-burns,
   .audio-bar-active {
     animation: none !important;
   }

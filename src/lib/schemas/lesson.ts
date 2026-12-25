@@ -37,9 +37,14 @@ export const DocumentaryPinSchema = z.object({
   number: z.string().min(1).max(4),
   label: z.string().min(1).max(48),
   detail: z.string().min(1).max(160),
-  /** Percentage position over the photo frame (15..85) */
-  xPct: z.number().min(12).max(88),
-  yPct: z.number().min(15).max(85),
+  /** Clean 2-3 word Wikipedia search query for this beat's own real photograph */
+  mediaQuery: z.string().max(80).optional(),
+  /** Server-injected verified Wikimedia URL for this specific beat */
+  imageUrl: z.string().url().optional(),
+  imageTitle: z.string().max(120).optional(),
+  /** Legacy optional pin coords (unused in Ken Burns filmstrip mode) */
+  xPct: z.number().min(12).max(88).optional(),
+  yPct: z.number().min(15).max(85).optional(),
   beatIndex: z.number().int().min(0).max(5).default(0),
 });
 

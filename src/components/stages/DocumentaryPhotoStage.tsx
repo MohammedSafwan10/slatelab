@@ -7,10 +7,19 @@ interface DocumentaryPhotoStageProps {
   onSelectElement: (label: string) => void;
 }
 
-function resolveBeat(beatIndices: number[], activeBeatIndex: number): number {
-  const eligible = beatIndices.filter((b) => b <= activeBeatIndex);
-  if (eligible.length > 0) return Math.max(...eligible);
-  return Math.min(...beatIndices);
+function resolveActiveIndex(
+  beatIndices: number[],
+  activeBeatIndex: number
+): number {
+  let bestIdx = 0;
+  let bestBeat = -1;
+  beatIndices.forEach((b, i) => {
+    if (b <= activeBeatIndex && b >= bestBeat) {
+      bestBeat = b;
+      bestIdx = i;
+    }
+  });
+  return bestIdx;
 }
 
 export default function DocumentaryPhotoStage({
@@ -19,34 +28,40 @@ export default function DocumentaryPhotoStage({
   onSelectElement,
 }: DocumentaryPhotoStageProps) {
   const doc = scene.documentary;
-  const [imgError, setImgError] = useState(false);
-
-  useEffect(() => {
-    setImgError(false);
-  }, [doc?.imageUrl]);
-
-  if (!doc) return null;
-
-  const targetBeat = resolveBeat(
-    doc.pins.map((p) => p.beatIndex),
+  const pins = doc?.pins ?? [];
+  const syncedIndex = resolveActiveIndex(
+    pins.map((p) => p.beatIndex),
     activeBeatIndex
   );
-  const showImage = Boolean(doc.imageUrl) && !imgError;
+  const [selectedIndex, setSelectedIndex] = useState<number>(syncedIndex);
+  const [failedUrls, setFailedUrls] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    setSelectedIndex(syncedIndex);
+  }, [syncedIndex]);
+
+  if (!doc || pins.length === 0) return null;
+
+  const activeItem = pins[selectedIndex] ?? pins[0];
+  const activeUrl = activeItem.imageUrl || doc.imageUrl;
+  const activeTitle = activeItem.imageTitle || doc.imageTitle || activeItem.label;
+  const showImage = Boolean(activeUrl) && !failedUrls[activeUrl ?? ""];
 
   return (
-    <div className="flex flex-col h-full py-1 animate-chalk-fade gap-4">
+    <div className="flex flex-col h-full py-1 animate-chalk-fade gap-5">
+      {/* Open-Slate Header */}
       <div className="px-1 flex items-baseline justify-between gap-4 shrink-0">
         <div>
           <span className="font-mono-tech text-[11px] uppercase tracking-[0.16em] text-[#d99b3e]">
             {scene.indexLabel} · {scene.shortTitle}
           </span>
-          <h2 className="font-chalk text-2xl sm:text-3xl text-[#f2efe6] leading-tight">
+          <h2 className="font-chalk text-3xl sm:text-4xl text-[#f2efe6] leading-tight">
             {scene.title}
           </h2>
         </div>
         {doc.statValue && (
-          <div className="hidden sm:flex items-baseline gap-2 font-mono-tech shrink-0">
-            <span className="text-lg font-semibold text-[#e5ad54]">
+          <div className="hidden sm:flex items-baseline gap-2.5 font-mono-tech shrink-0">
+            <span className="text-xl font-semibold text-[#e5ad54] tabular-nums">
               {doc.statValue}
             </span>
             {doc.statLabel && (
@@ -58,136 +73,129 @@ export default function DocumentaryPhotoStage({
         )}
       </div>
 
-      {/* Clean 2-Column Editorial Split: Constrained Photo Frame (58%) + Matte Breakdown (42%) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1 min-h-0 items-stretch">
-        {/* Left: Documentary Photo Frame with Animated Pulsing Callout Pins */}
-        <div className="lg:col-span-7 relative rounded-xl overflow-hidden bg-[#141719] border border-[#2d3338] min-h-[260px] max-h-[440px]">
-          {showImage ? (
+      {/* Asymmetric Veritasium/Vox Split: Ken Burns Filmstrip (60%) + Transparent Kinetic Editorial Rail (40%) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 flex-1 min-h-0 items-center">
+        {/* Left: Beat-Synced Ken Burns Documentary Viewport (changes photo per beat!) */}
+        <div className="lg:col-span-7 relative rounded-lg overflow-hidden bg-[#121517] border border-[#2b3136] aspect-[16/10] max-h-[430px] w-full">
+          {showImage && activeUrl ? (
             <img
-              src={doc.imageUrl}
-              alt={doc.imageTitle || scene.title}
+              key={activeUrl}
+              src={activeUrl}
+              alt={activeTitle}
               referrerPolicy="no-referrer"
-              onError={() => setImgError(true)}
-              className="w-full h-full object-cover opacity-90"
+              onError={() =>
+                setFailedUrls((prev) => ({ ...prev, [activeUrl]: true }))
+              }
+              className="w-full h-full object-cover animate-ken-burns opacity-95"
             />
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center gap-2">
-              <span className="font-mono-tech text-[10px] uppercase tracking-[0.18em] text-[#7d858c]">
-                {doc.kicker}
+              <span className="font-mono-tech text-[10px] uppercase tracking-[0.18em] text-[#d99b3e]">
+                {activeItem.number} · {doc.kicker}
               </span>
-              <span className="font-chalk text-4xl text-[#5a6269]">
-                {scene.title}
+              <span className="font-chalk text-4xl text-[#d8dde1]">
+                {activeItem.label}
               </span>
             </div>
           )}
 
-          {/* Subtle matte editorial bottom gradient for pin legibility */}
+          {/* Subtle cinematic bottom vignette */}
           <div
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                "linear-gradient(180deg, rgba(20,23,25,0.12) 0%, rgba(20,23,25,0.52) 100%)",
+                "linear-gradient(180deg, rgba(16,19,21,0.06) 0%, rgba(16,19,21,0.18) 60%, rgba(16,19,21,0.82) 100%)",
             }}
           />
 
-          {/* Interactive Numbered Callout Pins synced to activeBeatIndex (flip left when xPct > 55) */}
-          {doc.pins.map((pin) => {
-            const isActive = pin.beatIndex === targetBeat;
-            const isRevealed = pin.beatIndex <= activeBeatIndex;
-            const flipLeft = pin.xPct > 55;
-            return (
-              <button
-                key={pin.id}
-                type="button"
-                onClick={() => onSelectElement(`${pin.label}: ${pin.detail}`)}
-                style={{ left: `${pin.xPct}%`, top: `${pin.yPct}%` }}
-                className={`absolute -translate-x-1/2 -translate-y-1/2 transition-all duration-300 cursor-pointer group ${
-                  isRevealed ? "opacity-100 scale-100" : "opacity-75 scale-95"
-                }`}
-              >
-                <span
-                  className={`relative w-7 h-7 rounded-full font-mono-tech text-xs font-bold flex items-center justify-center border-2 transition-transform ${
-                    isActive
-                      ? "bg-[#d99b3e] text-[#17140f] border-[#f2efe6] scale-110"
-                      : "bg-[#181c1f] text-[#f2efe6] border-[#d99b3e] group-hover:scale-105"
-                  }`}
-                >
-                  {pin.number}
-                </span>
-                <span
-                  className={`absolute top-1/2 -translate-y-1/2 px-2 py-0.5 rounded font-mono-tech text-[11px] max-w-[195px] truncate border ${
-                    flipLeft ? "right-full mr-2" : "left-full ml-2"
-                  } ${
-                    isActive
-                      ? "bg-[#181c1f] text-[#e5ad54] border-[#d99b3e]"
-                      : "bg-[#181c1f]/95 text-[#e6eaed] border-[#3d454c]"
-                  }`}
-                >
-                  {pin.label}
-                </span>
-              </button>
-            );
-          })}
-
-          {doc.imageTitle && showImage && (
-            <div className="absolute bottom-2.5 left-3 font-mono-tech text-[10px] uppercase tracking-wider text-[#cfd5da]/80 bg-[#141719]/85 px-2 py-0.5 rounded max-w-[70%] truncate">
-              {doc.imageTitle}
+          {/* Clean Lower-Third Editorial Label (zero fake blind pins!) */}
+          <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 flex items-end justify-between gap-4">
+            <div key={activeItem.id} className="animate-chalk-fade">
+              <span className="font-mono-tech text-[10px] uppercase tracking-[0.16em] text-[#e5ad54]">
+                {activeItem.number} / 0{pins.length}
+              </span>
+              <div className="font-chalk text-2xl sm:text-3xl text-[#f2efe6] leading-tight">
+                {activeItem.label}
+              </div>
             </div>
-          )}
+
+            {showImage && activeTitle && (
+              <span className="hidden sm:inline-block font-mono-tech text-[10px] uppercase tracking-wider text-[#cfd5da]/80 max-w-[45%] truncate">
+                {activeTitle}
+              </span>
+            )}
+          </div>
         </div>
 
-        {/* Right: Tactile Matte Editorial Breakdown Panel */}
-        <aside className="lg:col-span-5 flex flex-col justify-between bg-[#1e2225] border border-[#2f353a] rounded-xl p-5">
-          <div>
-            <div className="font-mono-tech text-[11px] uppercase tracking-[0.14em] text-[#98a0a6] pb-3 mb-4 border-b border-[#2b3136]">
-              {doc.kicker}
-            </div>
-
-            <div className="space-y-3">
-              {doc.pins.map((pin) => {
-                const isActive = pin.beatIndex === targetBeat;
-                return (
-                  <button
-                    key={pin.id}
-                    type="button"
-                    onClick={() => onSelectElement(pin.label)}
-                    className={`w-full text-left p-3.5 rounded-lg border transition-colors cursor-pointer ${
-                      isActive
-                        ? "bg-[#24292d] border-[#d99b3e]"
-                        : "bg-[#181c1f] border-[#2b3136] hover:border-[#475057] opacity-75"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <span
-                        className={`font-mono-tech text-xs font-bold ${
-                          isActive ? "text-[#e5ad54]" : "text-[#7d858c]"
-                        }`}
-                      >
-                        {pin.number}
-                      </span>
-                      <span className="text-sm font-semibold text-[#f2efe6]">
-                        {pin.label}
-                      </span>
-                    </div>
-                    <p className="text-xs sm:text-sm text-[#b9c1c7] mt-1.5 leading-relaxed pl-5">
-                      {pin.detail}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
+        {/* Right: 100% Transparent Kinetic Editorial Rail directly on the matte slate (ZERO nested cards!) */}
+        <aside className="lg:col-span-5 flex flex-col justify-center">
+          <div className="font-mono-tech text-[11px] uppercase tracking-[0.16em] text-[#8e959b] pb-3 mb-4 border-b border-[#2a3035]">
+            {doc.kicker}
           </div>
 
-          {doc.statValue && (
-            <div className="mt-4 pt-3.5 border-t border-[#2b3136] flex items-baseline justify-between sm:hidden">
-              <span className="font-mono-tech text-xs text-[#98a0a6]">
-                {doc.statLabel}
-              </span>
-              <span className="font-mono-tech text-lg font-bold text-[#e5ad54]">
-                {doc.statValue}
-              </span>
-            </div>
-          )}
+          <div className="space-y-1">
+            {pins.map((item, idx) => {
+              const isActive = idx === selectedIndex;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSelectedIndex(idx)}
+                  onDoubleClick={() => onSelectElement(item.label)}
+                  className={`w-full text-left pl-4 py-3 border-l-2 transition-all duration-300 cursor-pointer ${
+                    isActive
+                      ? "border-[#e5ad54]"
+                      : "border-[#2a3035] hover:border-[#4b535b]"
+                  }`}
+                >
+                  <div className="flex items-baseline gap-3">
+                    <span
+                      className={`font-mono-tech text-xs tabular-nums ${
+                        isActive ? "text-[#e5ad54] font-bold" : "text-[#636b72]"
+                      }`}
+                    >
+                      {item.number}
+                    </span>
+                    <span
+                      className={`transition-colors ${
+                        isActive
+                          ? "font-chalk text-2xl sm:text-[26px] text-[#f2efe6] leading-none"
+                          : "text-sm font-medium text-[#8e959b] hover:text-[#cfd5da]"
+                      }`}
+                    >
+                      {item.label}
+                    </span>
+                  </div>
+
+                  {/* Kinetic expand-on-speak: only the active beat expands, keeping zero clutter */}
+                  {isActive && (
+                    <div className="pl-7 mt-2 space-y-2 animate-chalk-fade">
+                      <p className="text-sm text-[#cfd5da] leading-relaxed">
+                        {item.detail}
+                      </p>
+                      <span
+                        role="button"
+                        tabIndex={0}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onSelectElement(`${item.label}: ${item.detail}`);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.stopPropagation();
+                            onSelectElement(`${item.label}: ${item.detail}`);
+                          }
+                        }}
+                        className="inline-block font-mono-tech text-[11px] text-[#d99b3e] hover:text-[#e5ad54]"
+                      >
+                        Ask about {item.label} →
+                      </span>
+                    </div>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </aside>
       </div>
     </div>

@@ -184,8 +184,16 @@ export const POST: APIRoute = async ({ request }) => {
           rawJson?.documentary &&
           typeof rawJson.documentary === "object"
         ) {
-          // Server always injects verified Wikimedia imageUrl; strip any LLM string so Zod never rejects it
-          delete (rawJson.documentary as Record<string, unknown>).imageUrl;
+          // Server always injects verified Wikimedia imageUrls; strip any LLM strings so Zod never rejects them
+          const docObj = rawJson.documentary as Record<string, unknown>;
+          delete docObj.imageUrl;
+          if (Array.isArray(docObj.pins)) {
+            for (const p of docObj.pins) {
+              if (p && typeof p === "object") {
+                delete (p as Record<string, unknown>).imageUrl;
+              }
+            }
+          }
         }
         const validated = SceneSchema.safeParse(rawJson);
         if (validated.success) {
@@ -200,10 +208,27 @@ export const POST: APIRoute = async ({ request }) => {
               lastError = "Documentary scene returned no payload.";
               continue;
             }
-            // Always inject verified Wikimedia photo URL server-side so LLM can never hallucinate broken URLs
-            if (verifiedMedia[0]) {
-              d.documentary.imageUrl = verifiedMedia[0].imageUrl;
-              d.documentary.imageTitle = verifiedMedia[0].title;
+            // Fetch a dedicated verified Wikimedia photo for EACH beat/pin in parallel!
+            const pinMediaList = await Promise.all(
+              d.documentary.pins.map((pin) =>
+                pin.mediaQuery
+                  ? fetchVerifiedMedia(pin.mediaQuery, 1, pin.label)
+                  : fetchVerifiedMedia(pin.label, 1)
+              )
+            );
+            d.documentary.pins.forEach((pin, idx) => {
+              const found = pinMediaList[idx]?.[0] ?? verifiedMedia[0];
+              if (found) {
+                pin.imageUrl = found.imageUrl;
+                pin.imageTitle = found.title;
+              }
+            });
+            const primary =
+              d.documentary.pins.find((p) => p.imageUrl) ?? verifiedMedia[0];
+            if (primary?.imageUrl) {
+              d.documentary.imageUrl = primary.imageUrl;
+              d.documentary.imageTitle =
+                "imageTitle" in primary ? primary.imageTitle : primary.title;
             } else {
               delete d.documentary.imageUrl;
             }
