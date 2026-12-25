@@ -417,16 +417,20 @@ export default function BoardStudio() {
               <BoardCanvas prev={states[index - 1] ?? EMPTY} next={states[index]} step={steps[index]} t={reduced ? 1 : t} tall={tall} resting={!playing} sound={!muted && !asking && !prompting} />
               </PhotoContext.Provider>
             </ArtContext.Provider>
+            {/* The licences ask for credit: one quiet link, with the names a click away. */}
             {credits.length > 0 && (
-              <p className="absolute bottom-1 left-3 right-3 truncate text-[10px] text-[#8a9298]" onClick={(e) => e.stopPropagation()}>
-                Photos:{" "}
-                {credits.map((photo, i) => (
-                  <a key={photo.page} href={photo.page} target="_blank" rel="noreferrer" className="hover:underline">
-                    {i > 0 && "; "}
-                    {photo.credit}
-                  </a>
-                ))}
-              </p>
+              <details key={index} className="absolute bottom-1 left-3 z-10 text-[10px] text-[#8a9298]" onClick={(e) => e.stopPropagation()}>
+                <summary className="w-fit cursor-pointer list-none py-0.5 hover:text-[#d5d9dc] [&::-webkit-details-marker]:hidden">Photo credits</summary>
+                <ul className="absolute bottom-full left-0 mb-1 max-h-40 w-max max-w-[min(20rem,80vw)] overflow-y-auto border border-[#2e3439] bg-[#1e2225] px-3 py-2 leading-5">
+                  {credits.map((photo) => (
+                    <li key={photo.page}>
+                      <a href={photo.page} target="_blank" rel="noreferrer" className="hover:underline">
+                        {photo.credit}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </details>
             )}
             {states[index].chapter && (
               <h2 key={states[index].chapter} className="font-chalk chalk-write underline decoration-[#e5ad54]/60 decoration-wavy decoration-1 underline-offset-8 pointer-events-none absolute left-4 top-3 pr-16 text-3xl text-[#f2efe6] sm:left-7 sm:top-5 sm:text-4xl">

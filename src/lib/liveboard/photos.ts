@@ -57,7 +57,7 @@ async function lookUp(title: string, person: boolean): Promise<Photo | null> {
   const license = plain(file?.extmetadata?.LicenseShortName?.value);
   if (!license) return null;
   // Some files name the author twice, once hidden.
-  const artist = plain(file.extmetadata.Artist?.value).replace(/^(.+?) ?\1$/, "$1").slice(0, 40) || "Wikimedia Commons";
+  const artist = plain(file.extmetadata.Artist?.value).replace(/^(.+?) ?\1$/, "$1").replace(/\s*\([^)]*\)?/g, "").slice(0, 40) || "Wikimedia Commons";
 
   const image = await get(url.href);
   const type = image.headers.get("content-type") ?? "";
