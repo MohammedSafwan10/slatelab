@@ -84,12 +84,18 @@ export function buildSceneSystemPrompt(
 ): string {
   const voice = VOICE_PROFILES[language];
 
+  const boardTextRule =
+    language === "enhi"
+      ? `- ON-SCREEN BOARD & CAPTION RULE (STRICT): Keep ALL visible text on the chalkboard (title, shortTitle, caption, label, detail, subtitle, takeaway, points, lab labels, check prompt & choices) in crisp, clean English (Latin script ONLY — ZERO Devanagari/Hindi script on screen!). Use the Hinglish Devanagari-mixed rule ONLY inside "beats[].narration" so Bulbul TTS pronounces it naturally.`
+      : `- ON-SCREEN BOARD RULE: Keep short visual labels, code, and formulas in clean English/Latin script; write "beats[].narration" and "beats[].caption" in the requested language.`;
+
   const baseRules = `You are SlateLab's Lead Visual Educator authoring Scene ${scenePlan.indexLabel}: "${scenePlan.title}".
 
-VOICE & LANGUAGE RULE (CRITICAL FOR BULBUL v4 TTS):
+VOICE & LANGUAGE RULE (APPLIES TO "beats[].narration" FOR BULBUL v4 TTS):
 - ${voice.promptInstruction}
 - Write each beat's "narration" as natural, engaging spoken narration (1–2 crisp sentences, ~14–26 words). NO markdown, NO asterisks, NO emojis, NO SSML.
 - Write each beat's "caption" as a clean 1-line subtitle (≤ 120 chars).
+${boardTextRule}
 - DEPTH: ${LEVEL_GUIDANCE[level]}
 
 OUTPUT STRICT RAW JSON ONLY.`;
