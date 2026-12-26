@@ -135,10 +135,6 @@ export default function OnSlatePrompt({ recentTopics = [], onSelectRecent, onCan
           </button>
         </div>
       </form>
-      <p className="text-xs text-[#666e75]">
-        Some pictures are from <a className="underline" href="https://openmoji.org" target="_blank" rel="noreferrer">OpenMoji</a>, CC BY-SA 4.0, redrawn in chalk. <a className="underline" href="/privacy">Privacy</a> · <a className="underline" href="/terms">Terms</a>
-      </p>
-
       <section aria-labelledby="starters" className="space-y-3">
         <h2 id="starters" className="text-sm text-[#98a0a6]">Start with one of these, no sign-in needed</h2>
         <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
@@ -169,6 +165,10 @@ export default function OnSlatePrompt({ recentTopics = [], onSelectRecent, onCan
           </ul>
         </section>
       )}
+
+      <p className="text-center text-xs text-[#666e75]">
+        Some pictures are from <a className="underline" href="https://openmoji.org" target="_blank" rel="noreferrer">OpenMoji</a>, CC BY-SA 4.0, redrawn in chalk. <a className="underline" href="/privacy">Privacy</a> · <a className="underline" href="/terms">Terms</a>
+      </p>
     </div>
   );
 }
