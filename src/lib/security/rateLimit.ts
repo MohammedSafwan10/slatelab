@@ -55,24 +55,28 @@ export function getClientIp(request: Request): string {
 }
 
 /**
- * What one paid route may spend: per visitor each hour, then everyone each hour and each day.
- * The per-visitor numbers leave room for several people behind one shared Wi-Fi address.
+ * What one paid route may spend in a day: by one visitor, and by everyone together.
+ * A visitor is an IP address, so people on one shared Wi-Fi count as one.
  */
 const BUDGETS = {
-  board: [40, 150, 500],
-  scene: [80, 600, 1500],
-  tts: [600, 1500, 6000],
-  "raise-hand": [60, 200, 800],
-  check: [80, 300, 1200],
+  board: [15, 500],
+  // Each lesson needs a quiz, and another after a language switch.
+  scene: [60, 1500],
+  tts: [600, 6000],
+  "raise-hand": [60, 800],
+  check: [80, 1200],
   // Counted per sentence.
-  translate: [400, 900, 3000],
+  translate: [600, 3000],
 } as const;
 
-export function checkBudget(route: keyof typeof BUDGETS, ip: string, cost = 1): boolean {
-  const [each, hour, day] = BUDGETS[route];
-  return (
-    checkRateLimit(`hour:${route}:${ip}`, each, 3_600_000, cost).allowed &&
-    checkRateLimit(`global:${route}`, hour, 3_600_000, cost).allowed &&
-    checkRateLimit(`day:${route}`, day, 86_400_000, cost).allowed
-  );
+const DAY = 86_400_000;
+
+/** `null` when allowed, otherwise the sentence to show. */
+export function checkBudget(route: keyof typeof BUDGETS, ip: string, cost = 1): string | null {
+  const [each, all] = BUDGETS[route];
+  if (!checkRateLimit(`day:${route}:${ip}`, each, DAY, cost).allowed) {
+    return route === "board" ? `You have made ${each} lessons today. Come back tomorrow.` : "You have reached today's limit. Come back tomorrow.";
+  }
+  if (!checkRateLimit(`all:${route}`, all, DAY, cost).allowed) return "This demo has reached its limit for today. Come back tomorrow.";
+  return null;
 }

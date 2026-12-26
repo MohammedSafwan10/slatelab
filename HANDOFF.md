@@ -11,7 +11,7 @@
 - Scenes, trees, timelines and flows draw any noun that OpenMoji has. An item with no drawing of its own gets one for its kind (game, movie, person and so on).
 - Trees, timelines, flows and a large single "photo" figure show free Wikipedia photos, checked by Clef (not for people) and credited on the board.
 - Chapter timeline, subtitles, voice speed, full screen, chalk and duster sounds.
-- Ready to host: Dockerfile, health route, security headers, total hourly caps, optional Turnstile check, icons, share card and a 404 page.
+- Ready to host: Dockerfile, health route, security headers, daily caps, optional Turnstile check, icons, share card and a 404 page.
 - Raise Hand (quick questions, one follow-up of memory), "Your turn" activities, quiz graded by Sarvam Prism.
 - English, Hinglish and 9 Indian languages, switchable mid-lesson.
 
@@ -23,7 +23,7 @@
 - Voices pass a speech-to-text round trip on one sentence per language. Nobody has judged them by ear.
 - Upright phones are screenshot-tested, not tried on a real device.
 - The quiz, hint and Raise Hand reply are in the lesson language; board text and activity labels are English.
-- Rate limits (`src/lib/security/rateLimit.ts`: per visitor each hour, everyone each hour and day) and caches live in memory, so a restart clears them. Run one instance.
+- Rate limits (`src/lib/security/rateLimit.ts`: per visitor and in total, each day; 15 lessons per visitor) and caches live in memory, so a restart clears them. Run one instance.
 - The iPhone voice fix (one shared audio element, unlocked by a tap) has not been tried on a real iPhone.
 - A quiz tap is graded by Prism, which is not told which choice is right.
 - `npm audit` lists issues in Astro's SVG optimiser, which only runs at build time.

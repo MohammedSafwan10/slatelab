@@ -49,9 +49,8 @@ export const POST: APIRoute = async ({ request }) => {
     });
   }
 
-  if (!checkBudget("tts", getClientIp(request))) {
-    return Response.json({ error: "This demo is very busy. Try again later." }, { status: 429 });
-  }
+  const over = checkBudget("tts", getClientIp(request));
+  if (over) return Response.json({ error: over }, { status: 429 });
 
   try {
     const client = getSarvamClient();

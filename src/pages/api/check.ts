@@ -31,9 +31,8 @@ export const POST: APIRoute = async ({ request }) => {
 
   const { topic, question, expectedConcept, userAnswer } = parsed.data;
 
-  if (!checkBudget("check", getClientIp(request))) {
-    return Response.json({ error: "This demo is very busy. Try again later." }, { status: 429 });
-  }
+  const over = checkBudget("check", getClientIp(request));
+  if (over) return Response.json({ error: over }, { status: 429 });
 
   try {
     const client = getSarvamClient();

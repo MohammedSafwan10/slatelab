@@ -60,9 +60,8 @@ export const POST: APIRoute = async ({ request }) => {
   if (items.reduce((sum, it) => sum + it.text.length, 0) > 14_000) {
     return Response.json({ error: "That is too much to translate at once." }, { status: 400 });
   }
-  if (uncached.length > 0 && !checkBudget("translate", ip, uncached.length)) {
-    return Response.json({ error: "Translation is very busy. Try again later." }, { status: 429 });
-  }
+  const over = uncached.length > 0 ? checkBudget("translate", ip, uncached.length) : null;
+  if (over) return Response.json({ error: over }, { status: 429 });
 
   try {
     const client = getSarvamClient();

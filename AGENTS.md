@@ -73,7 +73,7 @@ Official Sarvam skills are in `.agents/skills/` (gitignored).
 ## 5. Security and quality
 
 - No `eval()` or `new Function()`. Math goes through `src/lib/math/safeEval.ts`.
-- Validate every API input with zod, with length limits, a per-IP rate limit and, for any route that spends credits, a total hourly cap (`checkGlobalBudget`).
+- Validate every API input with zod, with length limits, a per-IP rate limit and, for any route that spends credits, a daily cap per visitor and in total (`checkBudget`).
 - Read secrets with `getSecret` from `astro:env/server`. `import.meta.env` copies them into the build.
 - Call our API from the browser with `apiFetch` (`src/lib/api.ts`), which handles the Turnstile check. `src/middleware.ts` guards `/api/*` and sets the security headers, so a new outside script, font or image host must be added to its policy.
 - No raw model HTML. The one `dangerouslySetInnerHTML` is KaTeX with `trust: false` (`ChalkMath.tsx`).

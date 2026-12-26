@@ -42,9 +42,8 @@ export const POST: APIRoute = async ({ request }) => {
   }
   const parsed = RequestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Invalid lesson request." }, { status: 400 });
-  if (!checkBudget("board", getClientIp(request))) {
-    return Response.json({ error: "Hourly capacity reached." }, { status: 429 });
-  }
+  const over = checkBudget("board", getClientIp(request));
+  if (over) return Response.json({ error: over }, { status: 429 });
 
   const { topic, language, level } = parsed.data;
   const started = Date.now();

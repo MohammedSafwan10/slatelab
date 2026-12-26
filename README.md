@@ -57,7 +57,7 @@ flowchart LR
   S --> M["/api/translate-lesson (Mayura)"]
 ```
 
-Model output is validated with Zod and drawn as SVG/React. No model HTML, no `eval()`. `SARVAM_API_KEY` stays on the server, with per-visitor and total hourly limits on the API routes, and an optional Cloudflare Turnstile check.
+Model output is validated with Zod and drawn as SVG/React. No model HTML, no `eval()`. `SARVAM_API_KEY` stays on the server, with daily limits on the API routes (15 lessons per visitor), and an optional Cloudflare Turnstile check.
 
 ---
 

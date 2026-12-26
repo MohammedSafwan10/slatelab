@@ -22,7 +22,8 @@ export const POST: APIRoute = async ({ request }) => {
   if (!limit.allowed) return Response.json({ error: "Too many requests. Please wait a moment." }, { status: 429 });
   const parsed = SceneRequestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Invalid scene request." }, { status: 400 });
-  if (!checkBudget("scene", getClientIp(request))) return Response.json({ error: "Hourly capacity reached." }, { status: 429 });
+  const over = checkBudget("scene", getClientIp(request));
+  if (over) return Response.json({ error: over }, { status: 429 });
 
   const { topic, language, level, type, taught } = parsed.data;
   try {
