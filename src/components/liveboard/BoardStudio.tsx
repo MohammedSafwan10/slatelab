@@ -133,6 +133,8 @@ function Studio() {
   const [saved] = useState(settings);
   const [language, setLanguage] = useState<LanguageCode>(saved.language);
   const [level, setLevel] = useState<LessonLevel>(saved.level);
+  // "Re-teach" is offered only for a depth picked while this lesson is up, not for a remembered one.
+  const [repicked, setRepicked] = useState(false);
   const [muted, setMuted] = useState(saved.muted);
   useEffect(() => writeSetting(SETTINGS, JSON.stringify({ language, level, muted })), [language, level, muted]);
   const [rate, setRate] = useState(1);
@@ -303,6 +305,7 @@ function Studio() {
   }, [lesson, loading]);
 
   const reset = () => {
+    setRepicked(false);
     abort.current?.abort();
     stop();
     forget();
@@ -522,14 +525,17 @@ function Studio() {
         home={prompting}
         language={language}
         level={level}
-        lessonLevel={lesson.steps.length ? lesson.level : level}
+        lessonLevel={repicked && lesson.steps.length ? lesson.level : level}
         muted={muted}
         translating={translating}
         busy={loading}
         me={me}
         onSignIn={() => setSigningIn({})}
         onChangeLanguage={(l) => void changeLanguage(l)}
-        onChangeLevel={setLevel}
+        onChangeLevel={(next) => {
+          setLevel(next);
+          setRepicked(true);
+        }}
         onReteachAtLevel={() => void teach(lesson.topic, level)}
         onToggleMute={() => {
           stop();
