@@ -191,9 +191,10 @@ export default function TopBar({
       <div className="flex items-center gap-4 min-w-0">
         <a
           href="/"
-          className="text-lg sm:text-xl font-semibold tracking-tight text-[#f2efe6] shrink-0"
+          className="flex items-center gap-2 text-lg sm:text-xl font-semibold tracking-tight text-[#f2efe6] shrink-0"
         >
-          Slate<span className="text-[#d99b3e]">Lab</span>
+          <img src="/favicon.svg" alt="" width="26" height="26" className="max-[419px]:hidden" />
+          <span>Slate<span className="text-[#d99b3e]">Lab</span></span>
         </a>
         {topic && <span className="hidden md:inline text-[#3c4349]">/</span>}
         <span className="hidden md:inline text-sm text-[#9ea6ac] truncate">
@@ -232,7 +233,7 @@ export default function TopBar({
           label="Lesson depth"
           value={level}
           options={levelOptions}
-          className="hidden sm:block"
+          className={home ? "" : "hidden sm:block"}
           onChange={onChangeLevel}
         />
 

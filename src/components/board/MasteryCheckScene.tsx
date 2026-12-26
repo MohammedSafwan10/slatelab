@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { apiFetch } from "@/lib/api";
 import { ArrowRight, Check, HelpCircle, Loader2, RotateCcw } from "lucide-react";
 import type { Scene } from "@/lib/schemas/lesson";
 
@@ -31,11 +32,12 @@ export default function MasteryCheckScene({
   if (!check) return null;
 
   async function evaluateAnswer(submittedText: string) {
-    if (!submittedText.trim() || !check) return;
+    if (!submittedText.trim() || !check || loading) return;
     setLoading(true);
     setError(null);
+    setResult(null);
     try {
-      const res = await fetch("/api/check", {
+      const res = await apiFetch("/api/check", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -45,11 +47,11 @@ export default function MasteryCheckScene({
           userAnswer: submittedText.trim(),
         }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Evaluation failed");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Could not check your answer. Try again.");
       setResult(data);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not check answer");
+      setError(e instanceof TypeError ? "No connection. Check your internet and try again." : e instanceof Error ? e.message : "Could not check your answer.");
     } finally {
       setLoading(false);
     }
@@ -119,6 +121,8 @@ export default function MasteryCheckScene({
           <input
             type="text"
             value={answer}
+            maxLength={600}
+            aria-label="Your answer"
             onChange={(e) => setAnswer(e.target.value)}
             placeholder="Or write your own 1-line explanation..."
             className="flex-1 bg-transparent text-sm text-[#f2efe6] placeholder:text-[#666e75] focus:outline-none"
@@ -159,7 +163,7 @@ export default function MasteryCheckScene({
                 }`}
               >
                 {result.understood
-                  ? "Spot on — Concept Mastered"
+                  ? "Spot on!"
                   : result.masteryScore >= 1.5
                     ? "Almost there"
                     : "Not quite"}

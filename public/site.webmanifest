@@ -1,0 +1,14 @@
+{
+  "name": "SlateLab",
+  "short_name": "SlateLab",
+  "description": "Ask about a topic and watch it taught on a live chalkboard.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#121517",
+  "theme_color": "#141719",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

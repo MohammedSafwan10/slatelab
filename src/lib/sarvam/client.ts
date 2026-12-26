@@ -1,3 +1,4 @@
+import { getSecret } from "astro:env/server";
 import { SarvamAIClient } from "sarvamai";
 
 let cachedClient: SarvamAIClient | null = null;
@@ -5,9 +6,8 @@ let cachedClient: SarvamAIClient | null = null;
 export function getSarvamClient(): SarvamAIClient {
   if (cachedClient) return cachedClient;
 
-  const apiKey =
-    process.env.SARVAM_API_KEY ||
-    (import.meta.env?.SARVAM_API_KEY as string | undefined);
+  // Read when the server runs, so the key is never copied into the build.
+  const apiKey = getSecret("SARVAM_API_KEY");
 
   if (!apiKey || apiKey.trim().length < 8) {
     throw new Error(

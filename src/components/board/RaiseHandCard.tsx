@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { apiFetch } from "@/lib/api";
 import { ArrowUp, Loader2, Play, Square, Volume2, X } from "lucide-react";
 import type { LanguageCode, LessonLevel } from "@/lib/schemas/lesson";
 
@@ -67,7 +68,7 @@ export default function RaiseHandCard({
     setLoading(true);
 
     try {
-      const res = await fetch("/api/raise-hand", {
+      const res = await apiFetch("/api/raise-hand", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: controller.signal,

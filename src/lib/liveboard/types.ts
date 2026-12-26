@@ -21,7 +21,7 @@ export const SPOTS = ["left", "middle", "right", "top", "bottom"] as const;
 export const EFFECTS = ["shake", "grow", "cross", "tick", "fade"] as const;
 export type Kind = (typeof KINDS)[number];
 
-const num = z.coerce.number().finite();
+const num = z.coerce.number();
 const clip = (max: number) => z.coerce.string().transform((s) => s.slice(0, max));
 const short = clip(120);
 
@@ -59,7 +59,7 @@ const props = {
   sub: short.optional(),
   icon: z.enum(ICONS).optional().catch(undefined),
   latex: z.string().max(200).optional(),
-  values: z.array(z.union([z.number().finite(), clip(12)])).max(12).optional(),
+  values: z.array(z.union([z.number(), clip(12)])).max(12).optional(),
   labels: z.array(clip(28)).max(12).optional(),
   /** A noun to draw with each label of a tree, timeline or flow. */
   pics: z.array(clip(30).transform((s) => s.trim().toLowerCase())).max(12).optional(),
@@ -69,7 +69,7 @@ const props = {
   wiki: z.array(clip(80).transform((s) => s.trim())).max(12).optional(),
   highlight: z.array(num).max(12).optional(),
   dim: z.array(num).max(12).optional(),
-  pointers: z.record(num).optional(),
+  pointers: z.record(z.string(), num).optional(),
   fn: z.string().max(80).optional(),
   xMin: num.optional(),
   xMax: num.optional(),
@@ -152,6 +152,9 @@ export function parseStep(raw: unknown): { step: Step; dropped: number } | null 
     const parsed = OpSchema.safeParse(clean);
     if (parsed.success) ops.push(parsed.data);
   }
+  // A diagram we do not have would draw nothing. Leave it out, and keep what it was meant to replace.
+  const usable = ops.filter((o) => !(o.op === "add" && o.kind === "diagram" && !o.name));
+  if (usable.length < ops.length) ops.splice(0, ops.length, ...usable.filter((o) => o.op !== "remove"));
   const chapter = (raw as { chapter?: unknown }).chapter;
   return {
     step: {

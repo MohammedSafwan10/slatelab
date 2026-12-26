@@ -55,7 +55,7 @@ flowchart LR
   S --> M["/api/translate-lesson (Mayura)"]
 ```
 
-Model output is validated with Zod and drawn as SVG/React. No model HTML, no `eval()`. `SARVAM_API_KEY` stays on the server, with rate limits on the API routes.
+Model output is validated with Zod and drawn as SVG/React. No model HTML, no `eval()`. `SARVAM_API_KEY` stays on the server, with per-visitor and total hourly limits on the API routes, and an optional Cloudflare Turnstile check.
 
 ---
 
@@ -80,11 +80,20 @@ npm run dev
 # Open http://localhost:4321
 ```
 
-### 4. Production Build (Coolify / Node Standalone)
+### 4. Production
+The `Dockerfile` builds for x86 and ARM64. It listens on port 4321 and reports health at `/api/health`.
+
 ```bash
-npm run build
-HOST=0.0.0.0 PORT=4321 node ./dist/server/entry.mjs
+docker build -t slatelab .
+docker run -p 4321:4321 -e SARVAM_API_KEY=... slatelab
 ```
+
+| Variable | Needed | Use |
+| :--- | :--- | :--- |
+| `SARVAM_API_KEY` | yes | Read when the server runs, never at build time |
+| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | for a public site | Checks that a visitor is a person before any API call |
+
+Run it behind a proxy that sets `x-real-ip` (Coolify's Traefik does), so limits apply per visitor.
 
 ---
 

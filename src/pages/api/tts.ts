@@ -2,7 +2,7 @@ import type { APIRoute } from "astro";
 import { getSarvamClient } from "@/lib/sarvam/client";
 import { VOICE_PROFILES } from "@/lib/sarvam/voices";
 import { normalizeSarvamError } from "@/lib/sarvam/errors";
-import { checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
+import { checkGlobalBudget, checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
 import { TtsRequestSchema } from "@/lib/schemas/lesson";
 
 // Lightweight in-memory audio cache so replaying beats costs ₹0 extra
@@ -29,7 +29,7 @@ export const POST: APIRoute = async ({ request }) => {
   const parsed = TtsRequestSchema.safeParse(body);
   if (!parsed.success) {
     return Response.json(
-      { error: "Invalid TTS parameters.", details: parsed.error.flatten() },
+      { error: "Invalid TTS parameters."},
       { status: 400 }
     );
   }
@@ -47,6 +47,10 @@ export const POST: APIRoute = async ({ request }) => {
       model: "bulbul:v4-flash",
       cached: true,
     });
+  }
+
+  if (!checkGlobalBudget("tts", 1500).allowed) {
+    return Response.json({ error: "This demo is very busy. Try again later." }, { status: 429 });
   }
 
   try {

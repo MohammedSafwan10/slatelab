@@ -46,7 +46,7 @@ export const POST: APIRoute = async ({ request }) => {
   const parsed = TranslateRequestSchema.safeParse(body);
   if (!parsed.success) {
     return Response.json(
-      { error: "Invalid translation payload.", details: parsed.error.flatten() },
+      { error: "Invalid translation payload."},
       { status: 400 }
     );
   }

@@ -30,7 +30,7 @@ MAIN DRAWING: take the FIRST line that fits the topic.
 0. "What is X", where X is a real thing you can see (keyboard, mango, engine, volcano): first a "photo" of it with "wiki", then ONE "tree" of its types or parts, or a "flow" of how it works, with "pics" and "wiki". No boxes, arrays or notes standing in for real things.
 1. Binary search: array with the "search" op. Compound interest: the "grow" op.
 2. "A vs B" or a difference between two things: "compare".
-3. The inside of a heart, plant cell, animal cell, CPU, neuron, eye or ear, digestion, or a simple electric circuit: "diagram". A diagram is only for that exact thing (the parts of a whole plant are NOT a plant cell).
+3. The inside of a heart, plant cell, animal cell, CPU, neuron, eye or ear, digestion, or a simple electric circuit: "diagram". A diagram is only for that exact thing (the parts of a whole plant are NOT a plant cell). There are no other diagrams: a volcano, engine or flower takes a "tree" or "flow".
 4. Types, groups, families or parts of real things (animals, vehicles, festivals, parts of a plant): "tree" with "pics".
 5. History, or the steps of making or doing something (freedom struggle, making tea, growing rice): "timeline" with "pics". For steps, values are "Step 1", "Step 2".
 6. Layered or nested things (Earth, atmosphere, software stack, soil): "layers".
@@ -99,7 +99,7 @@ KINDS and their props
   One scene lasts the whole lesson. Tell it as a story: start with 1 or 2 actors, then "set" the scene again each step with the WHOLE cast (keep ids): bring in actors, move them by changing "at", raise "count" to multiply, "cross" what is destroyed, "tick" what succeeds. Always "set" "highlight":[index in cast] on the actor you are talking about.
 - diagram: name, one of:
 ${DIAGRAMS.map((name) => `  "${name}" parts: ${partNames(name).map((part, i) => `${i}=${part}`).join(", ")}`).join("\n")}
-  Add it with "show":0, then "set" a bigger "show" as you name each part, with "highlight":[index]. Parts appear in the order listed, so teach them in that order. Say each part's English name in "say". Keep the one diagram for the whole lesson.
+  Add it with "show":1, then "set" a bigger "show" as you name each part, with "highlight":[index]. Parts appear in the order listed, so teach them in that order. Say each part's English name in "say". Keep the one diagram for the whole lesson.
 
 REVEALING PARTS: timeline, compare, cycle, tree, flow, layers and diagram take "show": how many parts are visible (for compare, one part is a row: a left point and its matching right point).
 Add them with "show":1 or 2, then "set" a bigger "show" as you speak about each part, with "highlight":[index]. Never show everything at once.

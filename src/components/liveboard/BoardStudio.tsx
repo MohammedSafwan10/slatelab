@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { apiFetch } from "@/lib/api";
 import { Loader2, Play as PlayIcon } from "lucide-react";
 import TopBar from "@/components/studio/TopBar";
 import BottomDock, { type DockSceneItem } from "@/components/studio/BottomDock";
@@ -42,25 +43,35 @@ async function followUps(lesson: Lesson): Promise<Pick<Lesson, "check">> {
 /** The activity's spoken invitation, in the lesson's language. */
 async function localInvite(type: Play["type"], language: LanguageCode): Promise<string> {
   if (language === "en-IN") return INVITE[type];
-  const res = await fetch("/api/translate-lesson", {
+  const res = await apiFetch("/api/translate-lesson", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ targetLanguage: language, items: [{ id: "p", text: INVITE[type] }] }),
   }).catch(() => null);
-  return res?.ok ? (((await res.json()) as { translations: Record<string, string> }).translations.p ?? INVITE[type]) : INVITE[type];
+  const data = res?.ok ? ((await res.json().catch(() => null)) as { translations: Record<string, string> } | null) : null;
+  return data?.translations.p ?? INVITE[type];
+}
+
+function readSetting(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
 }
 
 function history(): Lesson[] {
   try {
     const list = JSON.parse(localStorage.getItem(HISTORY) ?? "[]");
-    return Array.isArray(list) ? list : [];
+    // A half-written or old entry must not take the whole page down.
+    return Array.isArray(list) ? list.filter((l) => l && typeof l.topic === "string" && Array.isArray(l.steps) && l.language in VOICE_PROFILES) : [];
   } catch {
     return [];
   }
 }
 
 async function fetchScene(lesson: Lesson): Promise<Scene | undefined> {
-  const res = await fetch("/api/scene", {
+  const res = await apiFetch("/api/scene", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -72,7 +83,7 @@ async function fetchScene(lesson: Lesson): Promise<Scene | undefined> {
     }),
   }).catch(() => null);
   if (!res?.ok) return undefined;
-  return ((await res.json()) as { scene?: Scene }).scene;
+  return ((await res.json().catch(() => ({}))) as { scene?: Scene }).scene;
 }
 
 export default function BoardStudio() {
@@ -81,8 +92,14 @@ export default function BoardStudio() {
   const [level, setLevel] = useState<LessonLevel>("college");
   const [muted, setMuted] = useState(false);
   const [rate, setRate] = useState(1);
-  const [captions, setCaptions] = useState(() => localStorage.getItem(CAPTIONS) !== "off");
-  useEffect(() => localStorage.setItem(CAPTIONS, captions ? "on" : "off"), [captions]);
+  const [captions, setCaptions] = useState(() => readSetting(CAPTIONS) !== "off");
+  useEffect(() => {
+    try {
+      localStorage.setItem(CAPTIONS, captions ? "on" : "off");
+    } catch {
+      // Storage is blocked: the choice lasts until the page is closed.
+    }
+  }, [captions]);
   const [prompting, setPrompting] = useState(true);
   const [index, setIndex] = useState(0);
   const [t, setT] = useState(0);
@@ -104,6 +121,9 @@ export default function BoardStudio() {
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
   }, []);
+
+  const lessonId = useRef("");
+  lessonId.current = lesson.id;
 
   const { steps } = lesson;
   const states = useMemo(() => {
@@ -232,13 +252,14 @@ export default function BoardStudio() {
       setLoading(true);
       setPlaying(true);
       try {
-        const res = await fetch("/api/board", {
+        const res = await apiFetch("/api/board", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ topic, language, level: atLevel }),
           signal: controller.signal,
         });
-        if (!res.ok || !res.body) throw new Error((await res.json()).error ?? "Could not start the lesson.");
+        // A proxy error page is not JSON.
+        if (!res.ok || !res.body) throw new Error((await res.json().catch(() => ({}))).error ?? "Could not start the lesson.");
         const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
         let buffer = "";
         for (;;) {
@@ -262,13 +283,20 @@ export default function BoardStudio() {
           }
         }
       } catch (err) {
-        if (!controller.signal.aborted) setError(err instanceof Error ? err.message : "Could not start the lesson.");
+        // TypeError and SyntaxError carry browser wording that means nothing to a learner.
+        if (!controller.signal.aborted)
+          setError(err instanceof TypeError || err instanceof SyntaxError ? "The connection dropped. Check your internet and try again." : err instanceof Error ? err.message : "Could not start the lesson.");
       }
-      if (abort.current !== controller) return;
+      // Stopped or replaced: another lesson may be on screen now.
+      if (controller.signal.aborted) return;
       setLoading(false);
-      if (!draft.steps.length) return;
+      if (!draft.steps.length) {
+        setPlaying(false);
+        setError((e) => e || "Your teacher drew nothing. Try again.");
+        return;
+      }
       const after = await followUps(draft);
-      if (abort.current === controller) setLesson((l) => ({ ...l, ...after }));
+      setLesson((l) => (l.id === draft.id && l.language === draft.language ? { ...l, ...after } : l));
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [language, level, stop],
@@ -278,21 +306,27 @@ export default function BoardStudio() {
     setLanguage(lang);
     if (!lesson.steps.length || lang === lesson.language || loading) return;
     stop();
+    setError("");
     setTranslating(true);
-    const res = await fetch("/api/translate-lesson", {
+    const res = await apiFetch("/api/translate-lesson", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ targetLanguage: lang, items: lesson.steps.map((s, i) => ({ id: `${i}`, text: s.say })) }),
     }).catch(() => null);
-    if (res?.ok) {
-      const { translations } = (await res.json()) as { translations: Record<string, string> };
-      const moved = { ...lesson, language: lang, steps: lesson.steps.map((s, i) => ({ ...s, say: translations[`${i}`] ?? s.say })) };
-      // The lab and quiz are written for one language, so build them again.
-      setLesson({ ...moved, check: undefined });
-      const after = await followUps(moved);
-      setLesson((l) => (l.id === moved.id && l.language === lang ? { ...l, ...after } : l));
-    }
+    const data = res?.ok ? ((await res.json().catch(() => null)) as { translations: Record<string, string> } | null) : null;
     setTranslating(false);
+    // Another lesson may have been opened while this one was translating.
+    if (lessonId.current !== lesson.id) return;
+    if (!data) {
+      setLanguage(lesson.language);
+      setError("Could not switch language. Try again.");
+      return;
+    }
+    const moved = { ...lesson, language: lang, check: undefined, steps: lesson.steps.map((s, i) => ({ ...s, say: data.translations[`${i}`] ?? s.say })) };
+    // The quiz is written for one language, so build it again.
+    setLesson(moved);
+    const after = await followUps(moved);
+    setLesson((l) => (l.id === moved.id && l.language === lang ? { ...l, ...after } : l));
   };
 
   const goTo = (i: number, play = playing) => {
@@ -396,10 +430,16 @@ export default function BoardStudio() {
           </div>
         ) : !slide ? (
           <div className="relative z-10 grid flex-1 place-items-center px-5 text-center">
-            <p className="font-chalk text-3xl text-[#98a0a6]">
-              {error || "Picking up the chalk..."}
-              {!error && <Loader2 className="mx-auto mt-3 h-6 w-6 animate-spin text-[#d99b3e]" />}
-            </p>
+            <div className="font-chalk text-3xl text-[#98a0a6]">
+              <p role="status">{error || "Picking up the chalk..."}</p>
+              {error ? (
+                <button type="button" onClick={() => void teach(lesson.topic)} className="mt-4 cursor-pointer border border-[#e5ad54]/60 px-6 py-1.5 text-2xl text-[#e5ad54] hover:bg-[#e5ad54]/10">
+                  Try again
+                </button>
+              ) : (
+                <Loader2 className="mx-auto mt-3 h-6 w-6 animate-spin text-[#d99b3e]" />
+              )}
+            </div>
           </div>
         ) : onBoard ? (
           // Tapping the board pauses and resumes, as on a video.
@@ -457,6 +497,10 @@ export default function BoardStudio() {
               <MasteryCheckScene key={lesson.check.check?.prompt} topic={lesson.topic} scene={lesson.check} onReplayLesson={() => goTo(0, true)} />
             )}
           </div>
+        )}
+        {/* A lesson that stops part-way, or a language that would not switch, says so. */}
+        {error && slide && !prompting && (
+          <p role="alert" className="absolute left-1/2 top-2 z-30 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 border border-[#d96b52]/60 bg-[#1c2023] px-3 py-1 text-sm text-[#f28b82]">{error}</p>
         )}
         {/* The note belongs to the step it was asked on. */}
         {note?.index === index && !prompting && !asking && onBoard && (

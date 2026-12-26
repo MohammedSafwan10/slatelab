@@ -8,6 +8,8 @@ export default defineConfig({
   devToolbar: { enabled: false },
   adapter: node({
     mode: "standalone",
+    // The largest honest request is a translation of one lesson.
+    bodySizeLimit: 256 * 1024,
   }),
   integrations: [react()],
   vite: {

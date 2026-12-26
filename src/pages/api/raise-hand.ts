@@ -2,7 +2,7 @@ import type { APIRoute } from "astro";
 import { z } from "zod";
 import { getSarvamClient } from "@/lib/sarvam/client";
 import { normalizeSarvamError } from "@/lib/sarvam/errors";
-import { checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
+import { checkGlobalBudget, checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
 import { RaiseHandRequestSchema } from "@/lib/schemas/lesson";
 import {
   buildRaiseHandSystemPrompt,
@@ -36,13 +36,17 @@ export const POST: APIRoute = async ({ request }) => {
   const parsed = RaiseHandRequestSchema.safeParse(body);
   if (!parsed.success) {
     return Response.json(
-      { error: "Invalid question payload.", details: parsed.error.flatten() },
+      { error: "Invalid question payload."},
       { status: 400 }
     );
   }
 
   const { topic, language, level, sceneTitle, clickedElement, recentNarration, question, previous } =
     parsed.data;
+
+  if (!checkGlobalBudget("raise-hand", 200).allowed) {
+    return Response.json({ error: "This demo is very busy. Try again later." }, { status: 429 });
+  }
 
   try {
     const client = getSarvamClient();

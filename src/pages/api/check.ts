@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 import { getSarvamClient } from "@/lib/sarvam/client";
 import { normalizeSarvamError } from "@/lib/sarvam/errors";
-import { checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
+import { checkGlobalBudget, checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
 import { CheckAnswerRequestSchema } from "@/lib/schemas/lesson";
 
 export const POST: APIRoute = async ({ request }) => {
@@ -24,12 +24,16 @@ export const POST: APIRoute = async ({ request }) => {
   const parsed = CheckAnswerRequestSchema.safeParse(body);
   if (!parsed.success) {
     return Response.json(
-      { error: "Invalid answer payload.", details: parsed.error.flatten() },
+      { error: "Invalid answer payload."},
       { status: 400 }
     );
   }
 
   const { topic, question, expectedConcept, userAnswer } = parsed.data;
+
+  if (!checkGlobalBudget("check", 300).allowed) {
+    return Response.json({ error: "This demo is very busy. Try again later." }, { status: 429 });
+  }
 
   try {
     const client = getSarvamClient();

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { apiFetch } from "@/lib/api";
 import type { LanguageCode } from "@/lib/schemas/lesson";
 
 /** Plays one sentence at a time. `t` (0..1) is how far the voice has got; the drawing follows it. */
@@ -21,7 +22,7 @@ export function useNarration(language: LanguageCode, muted: boolean, rate = 1) {
       const key = `${language}:${text}`;
       let hit = cache.current.get(key);
       if (!hit) {
-        hit = fetch("/api/tts", {
+        hit = apiFetch("/api/tts", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text, language, pace: 1.0 }),

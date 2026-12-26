@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#1c2124"/>
+  <path d="M0 48h64v2a14 14 0 0 1-14 14H14A14 14 0 0 1 0 50z" fill="#4e311d"/>
+  <path d="M0 48h64" stroke="#8a5c3a" stroke-width="2"/>
+  <!-- One stroke of chalk, drawn a little past where it began. -->
+  <path d="M22.5 13.5C22 21 22.6 29 22 37.500C29.5 33.500 39 28 46.500 23.800C39 20 30 15 20 9.800" fill="none" stroke="#f2efe6" stroke-width="4.600" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- The chalk, resting on the rail. -->
+  <path d="M35 43.500l15-1.200" stroke="#e5ad54" stroke-width="6" stroke-linecap="round"/>
+</svg>

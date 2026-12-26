@@ -39,7 +39,7 @@ const STARTERS = [
   },
   {
     topic: "TCP vs UDP",
-    shows: "Two sides to sort",
+    shows: "Two sides compared",
     sketch: (
       <>
         <Stroke shape={["line", 60, 8, 60, 56]} seed={31} p={1} color={MUTED} width={1.5} />
