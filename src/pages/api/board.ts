@@ -2,7 +2,8 @@ import type { APIRoute } from "astro";
 import { z } from "zod";
 import { getSarvamClient } from "@/lib/sarvam/client";
 import { normalizeSarvamError } from "@/lib/sarvam/errors";
-import { checkBudget, checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
+import { checkRateLimit } from "@/lib/security/rateLimit";
+import { refund, spend } from "@/lib/usage";
 import { LanguageCodeSchema, LevelSchema, type LanguageCode } from "@/lib/schemas/lesson";
 import { buildBoardPrompt } from "@/lib/liveboard/prompt";
 import { createStepExtractor } from "@/lib/liveboard/stepStream";
@@ -35,14 +36,15 @@ const RequestSchema = z.object({
   level: LevelSchema,
 });
 
-export const POST: APIRoute = async ({ request }) => {
-  const limit = checkRateLimit(`board:${getClientIp(request)}`, 12, 60_000);
+export const POST: APIRoute = async ({ request, locals }) => {
+  const limit = checkRateLimit(`board:${locals.user!.id}`, 12, 60_000);
   if (!limit.allowed) {
     return Response.json({ error: "Too many lessons. Please wait a moment." }, { status: 429 });
   }
   const parsed = RequestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Invalid lesson request." }, { status: 400 });
-  const over = checkBudget("board", getClientIp(request));
+
+  const over = spend(locals.user!.id, "board", { text: parsed.data.topic, language: parsed.data.language });
   if (over) return Response.json({ error: over }, { status: 429 });
 
   const { topic, language, level } = parsed.data;
@@ -55,6 +57,7 @@ export const POST: APIRoute = async ({ request }) => {
       const send = (msg: object) => {
         if (!cancelled) controller.enqueue(encoder.encode(`${JSON.stringify(msg)}\n`));
       };
+      let count = 0;
       try {
         const stream = (await getSarvamClient().chat.completionsV2({
           model: "deepseekv4.1-flash-1017-interactive" as never,
@@ -74,7 +77,6 @@ export const POST: APIRoute = async ({ request }) => {
 
         const extract = createStepExtractor();
         const expand = createFacts();
-        let count = 0;
         const pictures = createPictures();
         // Photos arrive on their own, so a slow one never holds up the lesson.
         const photos = new Map<string, Promise<void>>();
@@ -110,9 +112,12 @@ export const POST: APIRoute = async ({ request }) => {
             }
           }
         }
+        // A lesson that drew nothing does not count against the day.
+        if (!count) refund(locals.user!.id, "board");
         await Promise.race([Promise.all(photos.values()), new Promise((done) => setTimeout(done, 12_000))]);
         send(count ? { type: "done", ms: Date.now() - started } : { type: "error", error: "The model drew nothing." });
       } catch (err) {
+        if (!count) refund(locals.user!.id, "board");
         send({ type: "error", error: normalizeSarvamError(err).message });
       }
       if (!cancelled) controller.close();

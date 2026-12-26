@@ -1,7 +1,8 @@
 import type { APIRoute } from "astro";
 import { getSarvamClient } from "@/lib/sarvam/client";
 import { normalizeSarvamError } from "@/lib/sarvam/errors";
-import { checkBudget, checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
+import { checkRateLimit } from "@/lib/security/rateLimit";
+import { spend } from "@/lib/usage";
 import { SceneRequestSchema, SceneSchema, type SceneType } from "@/lib/schemas/lesson";
 import { buildScenePrompt } from "@/lib/prompts/quiz";
 
@@ -17,12 +18,13 @@ const stripNulls = (value: unknown): unknown =>
       : value;
 
 /** The quiz that follows a board lesson. */
-export const POST: APIRoute = async ({ request }) => {
-  const limit = checkRateLimit(`scene:${getClientIp(request)}`, 30, 60_000);
+export const POST: APIRoute = async ({ request, locals }) => {
+  const limit = checkRateLimit(`scene:${locals.user!.id}`, 30, 60_000);
   if (!limit.allowed) return Response.json({ error: "Too many requests. Please wait a moment." }, { status: 429 });
   const parsed = SceneRequestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Invalid scene request." }, { status: 400 });
-  const over = checkBudget("scene", getClientIp(request));
+
+  const over = spend(locals.user!.id, "scene", { text: parsed.data.topic, language: parsed.data.language });
   if (over) return Response.json({ error: over }, { status: 429 });
 
   const { topic, language, level, type, taught } = parsed.data;
@@ -49,6 +51,8 @@ export const POST: APIRoute = async ({ request }) => {
       if (scene.success && scene.data.check) {
         // The model tends to put the right answer second, so the order is shuffled here.
         const choices = scene.data.check?.quickChoices;
+        // A "correct" that matches no choice is useless; Prism grades those taps instead.
+        if (scene.data.check && !choices?.includes(scene.data.check.correct ?? "")) delete scene.data.check.correct;
         for (let i = (choices?.length ?? 0) - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [choices![i], choices![j]] = [choices![j], choices![i]];

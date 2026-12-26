@@ -9,11 +9,14 @@ interface OnSlatePromptProps {
   /** Present only when there is a lesson to go back to. */
   onCancel?: () => void;
   onTopic: (topic: string) => void;
+  /** A starter card: a lesson already recorded. */
+  onStarter: (slug: string, topic: string) => void;
 }
 
 /** Each starter shows the kind of drawing the lesson will make. */
 const STARTERS = [
   {
+    slug: "binary-search",
     topic: "How binary search works",
     shows: "You run the search",
     sketch: (
@@ -26,6 +29,7 @@ const STARTERS = [
     ),
   },
   {
+    slug: "internet-history",
     topic: "How the internet started",
     shows: "A timeline to rebuild",
     sketch: (
@@ -38,6 +42,7 @@ const STARTERS = [
     ),
   },
   {
+    slug: "tcp-vs-udp",
     topic: "TCP vs UDP",
     shows: "Two sides compared",
     sketch: (
@@ -53,11 +58,13 @@ const STARTERS = [
     ),
   },
   {
+    slug: "sound-pitch",
     topic: "How sound makes high and low notes",
     shows: "Match a note by ear",
     sketch: <path d="M8 32 Q19 4 30 32 T52 32 T74 32 T96 32 T112 26" fill="none" stroke={CHALK} strokeWidth={1.8} />,
   },
   {
+    slug: "pythagoras",
     topic: "Pythagorean theorem",
     shows: "Stretch the triangle",
     sketch: (
@@ -68,6 +75,7 @@ const STARTERS = [
     ),
   },
   {
+    slug: "water-cycle",
     topic: "The water cycle",
     shows: "Close the loop",
     sketch: (
@@ -81,7 +89,7 @@ const STARTERS = [
   },
 ];
 
-export default function OnSlatePrompt({ recentTopics = [], onSelectRecent, onCancel, onTopic }: OnSlatePromptProps) {
+export default function OnSlatePrompt({ recentTopics = [], onSelectRecent, onCancel, onTopic, onStarter }: OnSlatePromptProps) {
   const [topic, setTopic] = useState("");
 
   return (
@@ -128,15 +136,15 @@ export default function OnSlatePrompt({ recentTopics = [], onSelectRecent, onCan
         </div>
       </form>
       <p className="text-xs text-[#666e75]">
-        Some pictures are from <a className="underline" href="https://openmoji.org" target="_blank" rel="noreferrer">OpenMoji</a>, CC BY-SA 4.0, redrawn in chalk.
+        Some pictures are from <a className="underline" href="https://openmoji.org" target="_blank" rel="noreferrer">OpenMoji</a>, CC BY-SA 4.0, redrawn in chalk. <a className="underline" href="/privacy">Privacy</a> · <a className="underline" href="/terms">Terms</a>
       </p>
 
       <section aria-labelledby="starters" className="space-y-3">
-        <h2 id="starters" className="text-sm text-[#98a0a6]">Start with one of these</h2>
+        <h2 id="starters" className="text-sm text-[#98a0a6]">Start with one of these, no sign-in needed</h2>
         <ul className="grid grid-cols-2 gap-3 md:grid-cols-3">
           {STARTERS.map((s) => (
             <li key={s.topic}>
-              <button type="button" onClick={() => onTopic(s.topic)} aria-label={s.topic} className="group flex h-full w-full cursor-pointer flex-col items-start gap-2 rounded-xl border border-[#2b3136] bg-[#1d2124] p-4 text-left transition-colors hover:border-[#d99b3e]">
+              <button type="button" onClick={() => onStarter(s.slug, s.topic)} aria-label={s.topic} className="group flex h-full w-full cursor-pointer flex-col items-start gap-2 rounded-xl border border-[#2b3136] bg-[#1d2124] p-4 text-left transition-colors hover:border-[#d99b3e]">
                 <svg viewBox="0 0 120 64" className="h-14 w-full" aria-hidden="true">{s.sketch}</svg>
                 <span className="font-chalk text-2xl leading-tight text-[#f2efe6] group-hover:text-[#e5ad54]">{s.topic}</span>
                 <span className="mt-auto text-xs text-[#8e959b]">{s.shows}</span>

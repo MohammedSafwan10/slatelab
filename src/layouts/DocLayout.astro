@@ -1,0 +1,28 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+
+interface Props {
+  title: string;
+  updated: string;
+}
+
+const { title, updated } = Astro.props;
+---
+
+<BaseLayout title={`${title}: SlateLab`}>
+  <main class="doc mx-auto max-w-2xl px-5 py-10">
+    <a href="/" class="flex w-fit items-center gap-2 text-lg font-semibold"><img src="/favicon.svg" alt="" width="28" height="28" /> <span>Slate<span class="text-[#d99b3e]">Lab</span></span></a>
+    <h1 class="font-chalk mt-8 text-5xl">{title}</h1>
+    <p class="mt-2 text-sm text-[#8e959b]">Last updated {updated}</p>
+    <slot />
+    <p class="mt-10 border-t border-[#262c31] pt-4 text-sm text-[#8e959b]"><a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/">Back to the board</a></p>
+  </main>
+</BaseLayout>
+
+<style is:global>
+  .doc h2 { margin-top: 2rem; font-size: 1.125rem; font-weight: 600; }
+  .doc p, .doc li { margin-top: 0.75rem; line-height: 1.7; color: #cfd5da; }
+  .doc ul { list-style: disc; padding-left: 1.25rem; }
+  .doc a { text-decoration: underline; text-underline-offset: 3px; }
+  .doc a:hover { color: #e5ad54; }
+</style>

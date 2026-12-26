@@ -2,16 +2,16 @@ import type { APIRoute } from "astro";
 import { getSarvamClient } from "@/lib/sarvam/client";
 import { VOICE_PROFILES } from "@/lib/sarvam/voices";
 import { normalizeSarvamError } from "@/lib/sarvam/errors";
-import { checkBudget, checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
+import { checkRateLimit } from "@/lib/security/rateLimit";
+import { spend } from "@/lib/usage";
 import { TtsRequestSchema } from "@/lib/schemas/lesson";
 
 // Lightweight in-memory audio cache so replaying beats costs ₹0 extra
 const audioCache = new Map<string, string>();
 const MAX_CACHE_ENTRIES = 120;
 
-export const POST: APIRoute = async ({ request }) => {
-  const ip = getClientIp(request);
-  const limit = checkRateLimit(`tts:${ip}`, 45, 60_000);
+export const POST: APIRoute = async ({ request, locals }) => {
+  const limit = checkRateLimit(`tts:${locals.user!.id}`, 45, 60_000);
   if (!limit.allowed) {
     return Response.json(
       { error: "Rate limit reached for voice synthesis." },
@@ -49,7 +49,8 @@ export const POST: APIRoute = async ({ request }) => {
     });
   }
 
-  const over = checkBudget("tts", getClientIp(request));
+
+  const over = spend(locals.user!.id, "tts", { language });
   if (over) return Response.json({ error: over }, { status: 429 });
 
   try {

@@ -6,6 +6,8 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   site: "https://slatelab.nexdark.com",
   output: "server",
+  // Behind Traefik the server is called by its public name; without this Astro rejects its own forms.
+  security: { allowedDomains: [{ hostname: "slatelab.nexdark.com", protocol: "https" }] },
   devToolbar: { enabled: false },
   adapter: node({
     mode: "standalone",

@@ -11,7 +11,9 @@
 - Scenes, trees, timelines and flows draw any noun that OpenMoji has. An item with no drawing of its own gets one for its kind (game, movie, person and so on).
 - Trees, timelines, flows and a large single "photo" figure show free Wikipedia photos, checked by Clef (not for people) and credited on the board.
 - Chapter timeline, subtitles, voice speed, full screen, chalk and duster sounds.
-- Ready to host: Dockerfile, health route, security headers, daily caps, optional Turnstile check, icons, share card and a 404 page.
+- Hosted from the `Dockerfile`: health route, security headers, icons, share card, 404 page.
+- Google sign-in (Better Auth, SQLite in `DATA_DIR`), daily limits per account, `/admin`, `/privacy`, `/terms`.
+- Six recorded starter lessons (English and Hinglish) that need no account or API call to play.
 - Raise Hand (quick questions, one follow-up of memory), "Your turn" activities, quiz graded by Sarvam Prism.
 - English, Hinglish and 9 Indian languages, switchable mid-lesson.
 
@@ -23,13 +25,13 @@
 - Voices pass a speech-to-text round trip on one sentence per language. Nobody has judged them by ear.
 - Upright phones are screenshot-tested, not tried on a real device.
 - The quiz, hint and Raise Hand reply are in the lesson language; board text and activity labels are English.
-- Rate limits (`src/lib/security/rateLimit.ts`: per visitor and in total, each day; 15 lessons per visitor) and caches live in memory, so a restart clears them. Run one instance.
+- Daily limits are stored in SQLite (`src/lib/usage.ts`: per account and in total; 15 lessons per account). A deleted account's counts stay for 24 hours under a fingerprint of its email, so deleting does not reset them. The burst limiter (`src/lib/security/rateLimit.ts`) and caches live in memory. Run one instance.
 - The iPhone voice fix (one shared audio element, unlocked by a tap) has not been tried on a real iPhone.
 - A quiz tap is graded by Prism, which is not told which choice is right.
 - `npm audit` lists issues in Astro's SVG optimiser, which only runs at build time.
 
 ## Next
 
-1. Live at https://slatelab.nexdark.com (Coolify, `Dockerfile`, keys set as runtime variables). Deploys are manual: press Redeploy after a push.
+1. On Coolify: add a volume at `/data`, set the Google, Better Auth and admin variables, remove the two Turnstile variables, redeploy. Sign-in has never run with real Google keys.
 2. Listen to the voices and try a real phone.
 3. Record the demo video.

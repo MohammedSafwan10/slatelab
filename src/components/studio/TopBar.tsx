@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import type { LanguageCode, LessonLevel } from "@/lib/schemas/lesson";
 import { VOICE_PROFILES } from "@/lib/sarvam/voices";
+import AccountMenu from "@/components/account/AccountMenu";
+import type { Me } from "@/lib/account";
 
 interface TopBarProps {
   topic: string;
@@ -27,6 +29,8 @@ interface TopBarProps {
   onOpenNewTopic: () => void;
   /** On the home board there is no topic to leave or replace. */
   home?: boolean;
+  me: Me;
+  onSignIn: () => void;
 }
 
 const LEVELS: Array<{ id: LessonLevel; label: string; hint: string }> = [
@@ -170,6 +174,8 @@ export default function TopBar({
   onToggleMute,
   onOpenNewTopic,
   home = false,
+  me,
+  onSignIn,
 }: TopBarProps) {
   const levelLabel = LEVELS.find((l) => l.id === level)?.label ?? level;
   const levelDiffers = !home && level !== lessonLevel;
@@ -269,6 +275,7 @@ export default function TopBar({
             <Volume2 className="w-3.5 h-3.5" />
           )}
         </button>
+        <AccountMenu me={me} onSignIn={onSignIn} />
       </div>
     </header>
   );

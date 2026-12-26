@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 
+# Local accounts database
+data/
+
 # Dependencies & build output
 node_modules/
 dist/

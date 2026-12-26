@@ -2,7 +2,8 @@ import type { APIRoute } from "astro";
 import { z } from "zod";
 import { getSarvamClient } from "@/lib/sarvam/client";
 import { normalizeSarvamError } from "@/lib/sarvam/errors";
-import { checkBudget, checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
+import { checkRateLimit } from "@/lib/security/rateLimit";
+import { spend } from "@/lib/usage";
 import { RaiseHandRequestSchema } from "@/lib/schemas/lesson";
 import {
   buildRaiseHandSystemPrompt,
@@ -16,9 +17,8 @@ const TutorReplySchema = z.object({
   marginNote: clip(60).optional().catch(undefined),
 });
 
-export const POST: APIRoute = async ({ request }) => {
-  const ip = getClientIp(request);
-  const limit = checkRateLimit(`raise:${ip}`, 25, 60_000);
+export const POST: APIRoute = async ({ request, locals }) => {
+  const limit = checkRateLimit(`raise:${locals.user!.id}`, 25, 60_000);
   if (!limit.allowed) {
     return Response.json(
       { error: "Too many questions in a short window. Please wait a few seconds." },
@@ -44,7 +44,8 @@ export const POST: APIRoute = async ({ request }) => {
   const { topic, language, level, sceneTitle, clickedElement, recentNarration, question, previous } =
     parsed.data;
 
-  const over = checkBudget("raise-hand", getClientIp(request));
+
+  const over = spend(locals.user!.id, "raise-hand", { text: question, language });
   if (over) return Response.json({ error: over }, { status: 429 });
 
   try {

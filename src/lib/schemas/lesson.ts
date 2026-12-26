@@ -35,6 +35,8 @@ export const MasteryQuestionSchema = z.object({
   expectedConcept: z.string().min(1).max(600),
   quickChoices: z.array(z.string().min(1).max(260)).min(2).max(4).optional(),
   hint: z.string().max(300).optional(),
+  /** The right choice, word for word, so a tap is graded without asking a model. */
+  correct: z.string().max(260).optional(),
 });
 
 export const SceneTypeSchema = z.enum(["mastery_check"]);
@@ -88,4 +90,5 @@ export const CheckAnswerRequestSchema = z.object({
   question: z.string().trim().min(1).max(400),
   expectedConcept: z.string().trim().min(1).max(600),
   userAnswer: z.string().trim().min(1).max(600),
+  correct: z.string().max(260).optional(),
 });

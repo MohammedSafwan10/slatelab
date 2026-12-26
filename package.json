@@ -16,6 +16,7 @@
     "@iconify-json/openmoji": "^1.2.36",
     "@tailwindcss/vite": "^4.1.0",
     "astro": "^7.5.3",
+    "better-auth": "^1.7.32",
     "katex": "^0.19.1",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
@@ -30,6 +31,7 @@
     "@types/node": "^22.15.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "vite-node": "^6.0.0"
   }
 }

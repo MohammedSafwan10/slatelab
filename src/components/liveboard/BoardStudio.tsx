@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { Loader2, Play as PlayIcon } from "lucide-react";
+import SignInDialog from "@/components/account/SignInDialog";
+import { fetchMe, GUEST, takePendingTopic, type Me } from "@/lib/account";
+import { SIGN_IN_EVENT } from "@/lib/api";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import TopBar from "@/components/studio/TopBar";
 import BottomDock, { type DockSceneItem } from "@/components/studio/BottomDock";
@@ -27,12 +30,22 @@ interface Lesson {
   art?: Record<string, Art>;
   photos?: Record<string, Photo>;
   check?: Scene;
+  /** A starter lesson comes with its voice (words to file) and its activity's invitation. */
+  voice?: Record<string, string>;
+  invite?: string;
 }
 
 const HISTORY = "slatelab:board_v1";
 const SETTINGS = "slatelab:settings";
 /** A lesson stream that sends nothing for this long is given up on. */
 const STALL_MS = 35_000;
+/** Starter lessons are recorded in these. Any other language is taught live. */
+const RECORDED: LanguageCode[] = ["en-IN", "enhi"];
+
+async function loadStarter(slug: string, language: LanguageCode): Promise<Lesson | null> {
+  const res = await fetch(`/starters/${slug}.${language}.json`).catch(() => null);
+  return res?.ok ? ((await res.json().catch(() => null)) as Lesson | null) : null;
+}
 const CAPTIONS = "slatelab:captions";
 const RATES = [1, 1.25, 1.5, 0.75];
 const PHONE = "(orientation: portrait) and (max-width: 700px)";
@@ -142,13 +155,25 @@ function Studio() {
   /** Whether the lesson was playing when the timeline was grabbed. */
   const scrubbing = useRef<boolean | null>(null);
   const handled = useRef(0);
-  const { speak, stop, forget, load, speaking } = useNarration(lesson.language, muted, rate);
+  const { speak, stop, forget, load, speaking } = useNarration(lesson.language, muted, rate, lesson.voice);
   const [tall, setTall] = useState(() => window.matchMedia(PHONE).matches);
   useEffect(() => {
     const query = window.matchMedia(PHONE);
     const update = () => setTall(query.matches);
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
+  }, []);
+
+  const [me, setMe] = useState<Me>(GUEST);
+  const [knowsMe, setKnowsMe] = useState(false);
+  /** The sign-in box, with the topic waiting behind it. */
+  const [signingIn, setSigningIn] = useState<{ topic?: string } | null>(null);
+  const refreshMe = useCallback(() => void fetchMe().then((found) => (setMe(found), setKnowsMe(true))), []);
+  useEffect(refreshMe, [refreshMe]);
+  useEffect(() => {
+    const ask = () => setSigningIn((open) => open ?? {});
+    window.addEventListener(SIGN_IN_EVENT, ask);
+    return () => window.removeEventListener(SIGN_IN_EVENT, ask);
   }, []);
 
   const lessonId = useRef("");
@@ -188,11 +213,12 @@ function Studio() {
   useEffect(() => {
     setInvite("");
     let live = true;
-    if (firstPlay) void localInvite(firstPlay, lesson.language).then((text) => live && setInvite(text));
+    if (lesson.invite) setInvite(lesson.invite);
+    else if (firstPlay) void localInvite(firstPlay, lesson.language).then((text) => live && setInvite(text));
     return () => {
       live = false;
     };
-  }, [firstPlay, lesson.language]);
+  }, [firstPlay, lesson.language, lesson.invite]);
 
   // The timeline is the lesson's sentences, then the lab, then the quiz.
   const slides = useMemo(
@@ -259,7 +285,8 @@ function Studio() {
 
   useEffect(() => setRecent(history()), []);
   useEffect(() => {
-    if (!lesson.id || loading) return;
+    // Starters are always on the home board, so they are not copied into the history.
+    if (!lesson.id || loading || lesson.id.startsWith("starter-")) return;
     const next = [lesson, ...history().filter((l) => l.id !== lesson.id)].slice(0, 6);
     try {
       localStorage.setItem(HISTORY, JSON.stringify(next));
@@ -289,6 +316,10 @@ function Studio() {
 
   const teach = useCallback(
     async (topic: string, atLevel: LessonLevel = level) => {
+      if (knowsMe && !me.user) {
+        setSigningIn({ topic });
+        return;
+      }
       unlockSound();
       reset();
       const controller = new AbortController();
@@ -349,6 +380,7 @@ function Studio() {
       }
       // Stopped or replaced: another lesson may be on screen now.
       if (controller.signal.aborted) return;
+      refreshMe();
       if (draft.steps.length) setQuizFor(draft.id);
       setLoading(false);
       if (!draft.steps.length) {
@@ -361,12 +393,41 @@ function Studio() {
       setQuizFor((id) => (id === draft.id ? "" : id));
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [language, level, stop],
+    [language, level, stop, knowsMe, me.user],
   );
+
+  /** Puts a ready lesson (a saved one, or a starter) on the board and plays it. */
+  const open = (found: Lesson) => {
+    reset();
+    setLoading(false);
+    setLesson(found);
+    setLanguage(found.language);
+    setPlaying(true);
+  };
+
+  const openStarter = async (slug: string, topic: string) => {
+    unlockSound();
+    const found = RECORDED.includes(language) ? await loadStarter(slug, language) : null;
+    if (found) open(found);
+    else void teach(topic);
+  };
+
+  // Back from Google: start what was typed before signing in.
+  useEffect(() => {
+    if (!me.user) return;
+    const topic = takePendingTopic();
+    if (topic) void teach(topic);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me.user?.email]);
 
   const changeLanguage = async (lang: LanguageCode) => {
     setLanguage(lang);
     if (!lesson.steps.length || lang === lesson.language || loading) return;
+    // A starter has its own recording in the other language.
+    if (lesson.id.startsWith("starter-") && RECORDED.includes(lang)) {
+      const found = await loadStarter(lesson.id.slice("starter-".length), lang);
+      if (found) return open(found);
+    }
     stop();
     setError("");
     setTranslating(true);
@@ -385,7 +446,7 @@ function Studio() {
       setError("Could not switch language. Try again.");
       return;
     }
-    const moved = { ...lesson, language: lang, check: undefined, steps: lesson.steps.map((s, i) => ({ ...s, say: data.translations[`${i}`] ?? s.say })) };
+    const moved = { ...lesson, id: lesson.id.replace("starter-", "from-"), language: lang, voice: undefined, invite: undefined, check: undefined, steps: lesson.steps.map((s, i) => ({ ...s, say: data.translations[`${i}`] ?? s.say })) };
     // The quiz is written for one language, so build it again.
     setLesson(moved);
     // The quiz slide is gone for now, so step back to the last board if the player was on it.
@@ -465,6 +526,8 @@ function Studio() {
         muted={muted}
         translating={translating}
         busy={loading}
+        me={me}
+        onSignIn={() => setSigningIn({})}
         onChangeLanguage={(l) => void changeLanguage(l)}
         onChangeLevel={setLevel}
         onReteachAtLevel={() => void teach(lesson.topic, level)}
@@ -489,15 +552,12 @@ function Studio() {
                 const found = recent.find((l) => l.id === id);
                 if (!found) return;
                 unlockSound();
-                reset();
-                setLoading(false);
-                setLesson(found);
-                setLanguage(found.language);
+                open(found);
                 setLevel(found.level);
-                setPlaying(true);
               }}
               onCancel={lesson.id ? () => setPrompting(false) : undefined}
               onTopic={(topic) => void teach(topic)}
+              onStarter={(slug, topic) => void openStarter(slug, topic)}
             />
           </div>
         ) : !slide ? (
@@ -608,6 +668,8 @@ function Studio() {
         />
       )}
 
+      {signingIn && <SignInDialog topic={signingIn.topic} onClose={() => setSigningIn(null)} />}
+
       {!prompting && !asking && <BottomDock
         scenes={chapters}
         activeSceneIndex={activeChapter}
@@ -636,6 +698,12 @@ function Studio() {
         }}
         onRaiseHand={() => {
           if (!lesson.steps.length) return;
+          if (knowsMe && !me.user) {
+            stop();
+            setPlaying(false);
+            setSigningIn({});
+            return;
+          }
           unlockSound();
           stop();
           setPlaying(false);

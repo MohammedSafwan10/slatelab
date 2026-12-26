@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { apiFetch } from "@/lib/api";
 import type { LanguageCode } from "@/lib/schemas/lesson";
 
 /**
@@ -20,7 +19,10 @@ export function unlockSound() {
 }
 
 /** Plays one sentence at a time. `t` (0..1) is how far the voice has got; the drawing follows it. */
-export function useNarration(language: LanguageCode, muted: boolean, rate = 1) {
+export function useNarration(language: LanguageCode, muted: boolean, rate = 1, clips?: Record<string, string>) {
+  // Sentences already recorded, by their words.
+  const recorded = useRef(clips);
+  recorded.current = clips;
   const speed = useRef(rate);
   const playing = useRef<HTMLAudioElement | null>(null);
   useEffect(() => {
@@ -36,10 +38,12 @@ export function useNarration(language: LanguageCode, muted: boolean, rate = 1) {
 
   const load = useCallback(
     (text: string) => {
+      const ready = recorded.current?.[text];
+      if (ready) return Promise.resolve(ready);
       const key = `${language}:${text}`;
       let hit = cache.current.get(key);
       if (!hit) {
-        hit = apiFetch("/api/tts", {
+        hit = fetch("/api/tts", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ text, language, pace: 1.0 }),

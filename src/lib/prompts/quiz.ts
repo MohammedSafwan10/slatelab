@@ -20,9 +20,10 @@ ${language === "enhi" ? "- Hinglish is a mix, never pure Hindi: the question and
 Write 1 sharp conceptual question (not trivia) with 3 plausible quickChoices (1 right, 2 real misconceptions). The narration introduces the question.
 - The question applies the lesson's idea to a new case, and can be answered from what the lesson taught.
 - Exactly one choice is right. The three are similar in length, with no "all of the above".
+- "correct" is the right choice copied character for character.
 - The hint points to the idea without giving the answer away.
 
 RETURN:
 {"beats": [{"id": "b1", "narration": "...", "caption": "...", "estimatedSec": 7}],
- "check": {"id": "q1", "prompt": "...", "expectedConcept": "...", "quickChoices": ["...", "...", "..."], "hint": "..."}}`;
+ "check": {"id": "q1", "prompt": "...", "expectedConcept": "...", "quickChoices": ["...", "...", "..."], "correct": "...", "hint": "..."}}`;
 }

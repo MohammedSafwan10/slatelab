@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { apiFetch } from "@/lib/api";
-import { ArrowRight, Check, HelpCircle, Loader2, RotateCcw } from "lucide-react";
+import { ArrowRight, Check, HelpCircle, Loader2, RotateCcw, X } from "lucide-react";
 import type { Scene } from "@/lib/schemas/lesson";
 
 interface MasteryCheckSceneProps {
@@ -9,12 +9,11 @@ interface MasteryCheckSceneProps {
   onReplayLesson: () => void;
 }
 
-interface PrismResult {
+interface Grade {
   understood: boolean;
-  understoodProbability: number;
-  masteryScore: number;
-  masteryLabel: string;
-  nextAction: string;
+  close: boolean;
+  /** Graded by Sarvam Prism, not by matching the right choice. */
+  prism?: boolean;
 }
 
 export default function MasteryCheckScene({
@@ -25,7 +24,7 @@ export default function MasteryCheckScene({
   const check = scene.check;
   const [answer, setAnswer] = useState("");
   const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<PrismResult | null>(null);
+  const [result, setResult] = useState<Grade | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showHint, setShowHint] = useState(false);
 
@@ -33,6 +32,12 @@ export default function MasteryCheckScene({
 
   async function evaluateAnswer(submittedText: string) {
     if (!submittedText.trim() || !check || loading) return;
+    // A tapped choice is either the right one or not. Only the learner's own words need a model.
+    if (check.correct && check.quickChoices?.includes(submittedText)) {
+      setError(null);
+      setResult({ understood: submittedText === check.correct, close: false });
+      return;
+    }
     setLoading(true);
     setError(null);
     setResult(null);
@@ -45,11 +50,12 @@ export default function MasteryCheckScene({
           question: check.prompt,
           expectedConcept: check.expectedConcept,
           userAnswer: submittedText.trim(),
+          correct: check.correct,
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Could not check your answer. Try again.");
-      setResult(data);
+      setResult({ ...(data as Grade), prism: true });
     } catch (e) {
       setError(e instanceof TypeError ? "No connection. Check your internet and try again." : e instanceof Error ? e.message : "Could not check your answer.");
     } finally {
@@ -75,6 +81,9 @@ export default function MasteryCheckScene({
           <div className="divide-y divide-[#242a2f] border-y border-[#242a2f]">
             {check.quickChoices.map((choice, idx) => {
               const selected = answer === choice;
+              // Once graded, the tick belongs to the right answer and a wrong pick gets a cross.
+              const right = result !== null && (check.correct ? choice === check.correct : selected && result.understood);
+              const wrong = result !== null && selected && !result.understood && !right;
               return (
                 <button
                   key={idx}
@@ -85,16 +94,20 @@ export default function MasteryCheckScene({
                     void evaluateAnswer(choice);
                   }}
                   className={`w-full text-left py-3.5 px-1 flex items-baseline gap-3.5 transition-colors cursor-pointer group ${
-                    selected
-                      ? "text-[#e5ad54]"
-                      : "text-[#d4dade] hover:text-[#f2efe6]"
+                    wrong
+                      ? "text-[#f28b82]"
+                      : selected || right
+                        ? "text-[#e5ad54]"
+                        : "text-[#d4dade] hover:text-[#f2efe6]"
                   }`}
                 >
                   <span
                     className={`font-mono-tech text-xs shrink-0 ${
-                      selected
-                        ? "text-[#e5ad54] font-semibold"
-                        : "text-[#6e767d] group-hover:text-[#d99b3e]"
+                      wrong
+                        ? "text-[#f28b82] font-semibold"
+                        : selected || right
+                          ? "text-[#e5ad54] font-semibold"
+                          : "text-[#6e767d] group-hover:text-[#d99b3e]"
                     }`}
                   >
                     {String.fromCharCode(65 + idx)}.
@@ -102,9 +115,8 @@ export default function MasteryCheckScene({
                   <span className="text-sm sm:text-[15px] leading-relaxed flex-1">
                     {choice}
                   </span>
-                  {selected && (
-                    <Check className="w-4 h-4 text-[#e5ad54] shrink-0 self-center" />
-                  )}
+                  {right && <Check aria-label="Right answer" className="w-4 h-4 text-[#e5ad54] shrink-0 self-center" />}
+                  {wrong && <X aria-label="Not the answer" className="w-4 h-4 text-[#f28b82] shrink-0 self-center" />}
                 </button>
               );
             })}
@@ -164,14 +176,13 @@ export default function MasteryCheckScene({
               >
                 {result.understood
                   ? "Spot on!"
-                  : result.masteryScore >= 1.5
+                  : result.close
                     ? "Almost there"
                     : "Not quite"}
               </span>
-              <span className="font-mono-tech text-[10px] uppercase tracking-wider text-[#7c848b]">
-                Sarvam Prism
-              </span>
+              {result.prism && <span className="font-mono-tech text-[10px] uppercase tracking-wider text-[#7c848b]">Checked by Sarvam Prism</span>}
             </div>
+            {!result.understood && check.correct && <p className="text-sm text-[#e5ad54]">Right answer: {check.correct}</p>}
             <p className="text-sm text-[#cfd5da] leading-relaxed">
               {check.expectedConcept}
             </p>

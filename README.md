@@ -20,6 +20,7 @@ Built solo for the **Sarvam Year-End Hackathon (Dec 25–30, 2026)** · **Track 
 - **Languages.** English, Hinglish, Hindi, Malayalam, Tamil, Telugu, Kannada, Bengali, Marathi, Gujarati and Punjabi.
 - **Then you try it.** Put a timeline in order, run a binary search or match a note by ear, using what the board just drew. Then a quiz graded by Sarvam Prism.
 - **Raise Hand** at any moment to ask a question.
+- **Six recorded starter lessons** in English and Hinglish that play at once, without an account.
 
 ---
 
@@ -57,7 +58,7 @@ flowchart LR
   S --> M["/api/translate-lesson (Mayura)"]
 ```
 
-Model output is validated with Zod and drawn as SVG/React. No model HTML, no `eval()`. `SARVAM_API_KEY` stays on the server, with daily limits on the API routes (15 lessons per visitor), and an optional Cloudflare Turnstile check.
+Model output is validated with Zod and drawn as SVG/React. No model HTML, no `eval()`. `SARVAM_API_KEY` stays on the server, with Google sign-in (Better Auth) and daily limits (15 lessons per account). The six starter lessons are recorded, so they play without an account.
 
 ---
 
@@ -93,7 +94,12 @@ docker run -p 4321:4321 -e SARVAM_API_KEY=... slatelab
 | Variable | Needed | Use |
 | :--- | :--- | :--- |
 | `SARVAM_API_KEY` | yes | Read when the server runs, never at build time |
-| `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | for a public site | Checks that a visitor is a person before any API call |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | yes | Google sign-in. Redirect URI: `<site>/api/auth/callback/google` |
+| `BETTER_AUTH_SECRET` | yes | `openssl rand -base64 32` |
+| `BETTER_AUTH_URL` | if not slatelab.nexdark.com | The public address |
+| `ADMIN_EMAILS` | for `/admin` | Comma-separated Google addresses |
+
+Accounts and usage are kept in SQLite under `/data`: mount a volume there.
 
 Run it behind a proxy that sets `x-real-ip` (Coolify's Traefik does), so limits apply per visitor.
 
