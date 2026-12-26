@@ -37,14 +37,14 @@ const RequestSchema = z.object({
 });
 
 export const POST: APIRoute = async ({ request, locals }) => {
-  const limit = checkRateLimit(`board:${locals.user!.id}`, 12, 60_000);
+  const limit = checkRateLimit(`board:${locals.user!.id}`, 12, 60_000, locals.user!.admin);
   if (!limit.allowed) {
     return Response.json({ error: "Too many lessons. Please wait a moment." }, { status: 429 });
   }
   const parsed = RequestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Invalid lesson request." }, { status: 400 });
 
-  const over = spend(locals.user!.id, "board", { text: parsed.data.topic, language: parsed.data.language });
+  const over = spend(locals.user!, "board", { text: parsed.data.topic, language: parsed.data.language });
   if (over) return Response.json({ error: over }, { status: 429 });
 
   const { topic, language, level } = parsed.data;

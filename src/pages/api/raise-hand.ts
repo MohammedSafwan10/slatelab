@@ -18,7 +18,7 @@ const TutorReplySchema = z.object({
 });
 
 export const POST: APIRoute = async ({ request, locals }) => {
-  const limit = checkRateLimit(`raise:${locals.user!.id}`, 25, 60_000);
+  const limit = checkRateLimit(`raise:${locals.user!.id}`, 25, 60_000, locals.user!.admin);
   if (!limit.allowed) {
     return Response.json(
       { error: "Too many questions in a short window. Please wait a few seconds." },
@@ -45,7 +45,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     parsed.data;
 
 
-  const over = spend(locals.user!.id, "raise-hand", { text: question, language });
+  const over = spend(locals.user!, "raise-hand", { text: question, language });
   if (over) return Response.json({ error: over }, { status: 429 });
 
   try {

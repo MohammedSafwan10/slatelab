@@ -315,13 +315,18 @@ function Flow({ o, p, seed }: Props) {
 
 /** One large photo with its name. Until it arrives, or if there is none, the drawing stands in. */
 function PhotoFigure({ o, p, seed }: Props) {
-  const title = o.wiki?.[0] ?? "";
-  const shot = useContext(PhotoContext)[title];
+  const photos = useContext(PhotoContext);
+  // The first title with a picture, as a later one may be the only one that loaded.
+  const title = o.wiki?.find((t) => photos[t]) ?? o.wiki?.[0] ?? "";
+  const shot = photos[title];
   const name = o.label ?? title;
   return (
     <>
       {shot ? (
-        <Print photo={shot} x={0} y={-35} w={Math.min(o.w - 60, 520)} h={o.h_ - 130} p={p} tilt={-1} />
+        // Never quite still: a slow lean in and out while the teacher talks.
+        <g className="board-breathe">
+          <Print photo={shot} x={0} y={-35} w={Math.min(o.w - 60, 520)} h={o.h_ - 130} p={p} tilt={-1} />
+        </g>
       ) : (
         o.pics?.[0] && <Doodle name={o.pics[0]} x={0} y={-35} size={280} p={p} seed={seed} />
       )}

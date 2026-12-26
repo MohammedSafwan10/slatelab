@@ -251,3 +251,20 @@ input[type="range"].slate-slider:focus-visible {
   .lab button, .lab label { font-size: 1.1rem; line-height: 1.3; }
   .lab input[type="range"].slate-slider { block-size: 20px; }
 }
+
+/* A photo on the board leans in and out, so the picture is never frozen. */
+.board-breathe {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: board-breathe 5s ease-in-out infinite alternate;
+}
+@keyframes board-breathe {
+  to {
+    transform: scale(1.09) rotate(0.6deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .board-breathe {
+    animation: none;
+  }
+}

@@ -11,7 +11,7 @@ const audioCache = new Map<string, string>();
 const MAX_CACHE_ENTRIES = 120;
 
 export const POST: APIRoute = async ({ request, locals }) => {
-  const limit = checkRateLimit(`tts:${locals.user!.id}`, 45, 60_000);
+  const limit = checkRateLimit(`tts:${locals.user!.id}`, 45, 60_000, locals.user!.admin);
   if (!limit.allowed) {
     return Response.json(
       { error: "Rate limit reached for voice synthesis." },
@@ -50,7 +50,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   }
 
 
-  const over = spend(locals.user!.id, "tts", { language });
+  const over = spend(locals.user!, "tts", { language });
   if (over) return Response.json({ error: over }, { status: 429 });
 
   try {

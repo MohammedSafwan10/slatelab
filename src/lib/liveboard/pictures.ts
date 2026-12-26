@@ -94,7 +94,7 @@ export function picture(name: string, loose = true): Art | undefined {
  */
 export function createPictures() {
   const sent = new Set<string>();
-  const figures = new Map<string, { labels: string[]; pics: string[]; of?: string; wiki?: string[]; parents?: number[] }>();
+  const figures = new Map<string, { solo: boolean; labels: string[]; pics: string[]; of?: string; wiki?: string[]; parents?: number[] }>();
   return (step: Step): Record<string, Art> => {
     const out: Record<string, Art> = {};
     const fetch = (name: string, loose = true): boolean => {
@@ -112,19 +112,21 @@ export function createPictures() {
       const before = figures.get(op.id);
       // Only these figures draw a picture beside each label.
       if (!before && !(op.op === "add" && ["tree", "timeline", "flow", "photo"].includes(op.kind))) continue;
-      const figure = { labels: op.labels ?? (op.label && op.op === "add" && op.kind === "photo" ? [op.label] : before?.labels) ?? (op.op === "add" && op.kind === "photo" ? [""] : []), pics: op.pics ?? before?.pics ?? [], of: op.of?.toLowerCase().trim() || before?.of, wiki: op.wiki ?? before?.wiki, parents: (op.op === "add" ? op.kind === "tree" : before?.parents) ? (op.values?.map(Number) ?? before?.parents ?? []) : undefined };
+      const figure = { solo: op.op === "add" ? op.kind === "photo" : Boolean(before?.solo), labels: op.labels ?? (op.label && op.op === "add" && op.kind === "photo" ? [op.label] : before?.labels) ?? (op.op === "add" && op.kind === "photo" ? [""] : []), pics: op.pics ?? before?.pics ?? [], of: op.of?.toLowerCase().trim() || before?.of, wiki: op.wiki ?? before?.wiki, parents: (op.op === "add" ? op.kind === "tree" : before?.parents) ? (op.values?.map(Number) ?? before?.parents ?? []) : undefined };
       figures.set(op.id, figure);
       const kind = figure.of && !VAGUE.has(figure.of) && fetch(figure.of) ? figure.of : "";
       const drawn: string[] = [];
+      const solo = figure.solo;
       figure.labels.forEach((label, i) => {
         const name = figure.pics[i];
         // "Elden Ring" must not become a ring: a title is only drawn if the whole name matches.
         const word = label.toLowerCase();
         const own =
           name && !VAGUE.has(name) && fetch(name, name !== word) ? name
-          : !NAMED.has(figure.of ?? "") && !VAGUE.has(word) && fetch(word, false) ? word
+          : !NAMED.has(figure.of ?? "") && !VAGUE.has(word) && fetch(word, solo) ? word
           : "";
-        const shared = own || drawn[figure.parents?.[i] ?? -1] || kind;
+        // A lone big picture shows the thing or nothing: a calendar is not a rocket.
+        const shared = own || (solo ? "" : drawn[figure.parents?.[i] ?? -1] || kind);
         drawn.push(shared);
       });
       op.pics = drawn;

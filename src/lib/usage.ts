@@ -25,15 +25,20 @@ export function usedToday(userId: string, route: Route): number {
   return Number(row?.n ?? 0);
 }
 
-/** Records the spend and returns `null`, or returns the sentence to show and records nothing. */
-export function spend(userId: string, route: Route, detail: { text?: string; language?: string } = {}, cost = 1): string | null {
+/**
+ * Records the spend and returns `null`, or returns the sentence to show and records nothing.
+ * An admin has no limit, but the spend is still recorded.
+ */
+export function spend({ id: userId, admin }: { id: string; admin: boolean }, route: Route, detail: { text?: string; language?: string } = {}, cost = 1): string | null {
   const [each, all] = BUDGETS[route];
   dropOld();
-  if (usedToday(userId, route) + cost > each) {
-    return route === "board" ? `You have made ${each} lessons today. Come back tomorrow.` : "You have reached today's limit. Come back tomorrow.";
+  if (!admin) {
+    if (usedToday(userId, route) + cost > each) {
+      return route === "board" ? `You have made ${each} lessons today. Come back tomorrow.` : "You have reached today's limit. Come back tomorrow.";
+    }
+    const total = getDb().prepare("SELECT COALESCE(SUM(cost), 0) AS n FROM usage WHERE route = ? AND at > ?").get(route, since());
+    if (Number(total?.n ?? 0) + cost > all) return "This demo has reached its limit for today. Come back tomorrow.";
   }
-  const total = getDb().prepare("SELECT COALESCE(SUM(cost), 0) AS n FROM usage WHERE route = ? AND at > ?").get(route, since());
-  if (Number(total?.n ?? 0) + cost > all) return "This demo has reached its limit for today. Come back tomorrow.";
   getDb()
     .prepare("INSERT INTO usage (user_id, route, cost, detail, language, at) VALUES (?, ?, ?, ?, ?, ?)")
     .run(userId, route, cost, detail.text?.slice(0, 200) ?? null, detail.language ?? null, Date.now());

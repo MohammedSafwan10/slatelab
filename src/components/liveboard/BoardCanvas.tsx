@@ -382,8 +382,11 @@ export default function BoardCanvas({ prev, next, step, t, tall, fit, resting, s
     const map = new Map<string, number>();
     // Only ops that draw take a turn, so the first drawing starts with the first word.
     const drawing = step?.ops.filter((op) => op.op === "add" || op.op === "link" || op.op === "mark") ?? [];
+    const spoken = step?.say.toLowerCase() ?? "";
     drawing.forEach((op, i) => {
-      const at = (i / drawing.length) * 0.55;
+      // Drawn when the voice reaches its name; in turn when the name is not spoken.
+      const named = op.op === "add" && op.label ? spoken.indexOf(op.label.toLowerCase()) : -1;
+      const at = named >= 0 ? (named / spoken.length) * 0.7 : (i / drawing.length) * 0.55;
       if (op.op === "add") map.set(op.id, at);
       if (op.op === "link") map.set(`${op.from}>${op.to}`, at);
       if (op.op === "mark") map.set("mark", at);

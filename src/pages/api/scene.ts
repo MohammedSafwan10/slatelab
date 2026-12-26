@@ -19,12 +19,12 @@ const stripNulls = (value: unknown): unknown =>
 
 /** The quiz that follows a board lesson. */
 export const POST: APIRoute = async ({ request, locals }) => {
-  const limit = checkRateLimit(`scene:${locals.user!.id}`, 30, 60_000);
+  const limit = checkRateLimit(`scene:${locals.user!.id}`, 30, 60_000, locals.user!.admin);
   if (!limit.allowed) return Response.json({ error: "Too many requests. Please wait a moment." }, { status: 429 });
   const parsed = SceneRequestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Invalid scene request." }, { status: 400 });
 
-  const over = spend(locals.user!.id, "scene", { text: parsed.data.topic, language: parsed.data.language });
+  const over = spend(locals.user!, "scene", { text: parsed.data.topic, language: parsed.data.language });
   if (over) return Response.json({ error: over }, { status: 429 });
 
   const { topic, language, level, type, taught } = parsed.data;

@@ -10,7 +10,9 @@ export function checkRateLimit(
   key: string,
   maxRequests = 30,
   windowMs = 60_000,
+  unlimited = false,
 ): { allowed: boolean; retryAfterSec: number } {
+  if (unlimited) return { allowed: true, retryAfterSec: 0 };
   const now = Date.now();
   const cutoff = now - windowMs;
   const bucket = buckets.get(key) ?? { timestamps: [], windowMs };

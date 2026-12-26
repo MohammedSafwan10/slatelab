@@ -6,7 +6,7 @@ import { spend } from "@/lib/usage";
 import { CheckAnswerRequestSchema } from "@/lib/schemas/lesson";
 
 export const POST: APIRoute = async ({ request, locals }) => {
-  const limit = checkRateLimit(`check:${locals.user!.id}`, 30, 60_000);
+  const limit = checkRateLimit(`check:${locals.user!.id}`, 30, 60_000, locals.user!.admin);
   if (!limit.allowed) {
     return Response.json(
       { error: "Rate limit reached. Try again shortly." },
@@ -32,7 +32,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const { topic, question, expectedConcept, userAnswer, correct } = parsed.data;
 
 
-  const over = spend(locals.user!.id, "check", { text: userAnswer });
+  const over = spend(locals.user!, "check", { text: userAnswer });
   if (over) return Response.json({ error: over }, { status: 429 });
 
   try {

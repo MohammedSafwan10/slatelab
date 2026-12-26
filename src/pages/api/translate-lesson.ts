@@ -24,7 +24,7 @@ const translateCache = new Map<string, string>();
 const MAX_TRANSLATE_CACHE = 800;
 
 export const POST: APIRoute = async ({ request, locals }) => {
-  const limit = checkRateLimit(`translate:${locals.user!.id}`, 40, 60_000);
+  const limit = checkRateLimit(`translate:${locals.user!.id}`, 40, 60_000, locals.user!.admin);
   if (!limit.allowed) {
     return Response.json(
       { error: "Too many translation requests. Please wait a moment." },
@@ -60,7 +60,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (items.reduce((sum, it) => sum + it.text.length, 0) > 14_000) {
     return Response.json({ error: "That is too much to translate at once." }, { status: 400 });
   }
-  const over = uncached.length > 0 ? spend(locals.user!.id, "translate", { language: targetLanguage }, uncached.length) : null;
+  const over = uncached.length > 0 ? spend(locals.user!, "translate", { language: targetLanguage }, uncached.length) : null;
   if (over) return Response.json({ error: over }, { status: 429 });
 
   try {
