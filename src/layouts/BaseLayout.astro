@@ -8,8 +8,8 @@ interface Props {
 
 const { title = "SlateLab: a live chalkboard teacher" } = Astro.props;
 const description = "Ask about a topic and watch it taught on a live chalkboard, with voice, pictures and a quiz, in English, Hinglish or an Indian language.";
-// Behind a proxy the server sees plain HTTP, and share cards need the public HTTPS address.
-const image = `https://${Astro.url.host}/og.png`;
+// Share cards need the full public address, which the server cannot tell from behind a proxy.
+const image = new URL("/og.png", Astro.site);
 ---
 
 <!doctype html>

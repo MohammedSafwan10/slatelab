@@ -28,6 +28,6 @@
 
 ## Next
 
-1. Deploy the `Dockerfile` on Coolify with `SARVAM_API_KEY` and the two Turnstile variables.
+1. Live at https://slatelab.nexdark.com (Coolify, `Dockerfile`, keys set as runtime variables). Deploys are manual: press Redeploy after a push.
 2. Listen to the voices and try a real phone.
 3. Record the demo video.

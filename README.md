@@ -1,5 +1,7 @@
 # SlateLab
 
+**Live: [slatelab.nexdark.com](https://slatelab.nexdark.com)**
+
 **Ask about a topic and watch it taught on a live chalkboard: drawings build and change in time with the voice, in English, Hinglish or an Indian language.**
 
 Built solo for the **Sarvam Year-End Hackathon (Dec 25–30, 2026)** · **Track 4: Learn a New Skill**.

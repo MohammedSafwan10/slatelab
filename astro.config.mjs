@@ -4,6 +4,7 @@ import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
+  site: "https://slatelab.nexdark.com",
   output: "server",
   devToolbar: { enabled: false },
   adapter: node({

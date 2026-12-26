@@ -29,9 +29,9 @@ async function solve(): Promise<boolean> {
   const { siteKey } = (await (await fetch("/api/session")).json()) as { siteKey: string | null };
   if (!siteKey) return false;
   const turnstile = await loadTurnstile();
-  // A small corner box, which stays empty unless Cloudflare wants a click.
+  // Under the "picking up the chalk" line, and empty unless Cloudflare wants a click.
   const box = document.createElement("div");
-  box.style.cssText = "position:fixed;right:12px;bottom:12px;z-index:60";
+  box.style.cssText = "position:fixed;left:50%;top:62%;transform:translateX(-50%);z-index:60";
   document.body.append(box);
   let widget = "";
   try {
