@@ -27,6 +27,7 @@ STORY: pick the ONE shape that suits this topic. Never label chapters with these
 Use 3 or 4 chapters. Put "chapter" (2-4 words) on the FIRST step of each chapter only.
 
 MAIN DRAWING: take the FIRST line that fits the topic.
+0. "What is X", where X is a real thing you can see (keyboard, mango, engine, volcano): first a "photo" of it with "wiki", then ONE "tree" of its types or parts, or a "flow" of how it works, with "pics" and "wiki". No boxes, arrays or notes standing in for real things.
 1. Binary search: array with the "search" op. Compound interest: the "grow" op.
 2. "A vs B" or a difference between two things: "compare".
 3. The inside of a heart, plant cell, animal cell, CPU, neuron, eye or ear, digestion, or a simple electric circuit: "diagram". A diagram is only for that exact thing (the parts of a whole plant are NOT a plant cell).
@@ -48,14 +49,16 @@ STEPS
 
 PICTURES ("who" in a scene, "pics" in a tree, timeline or flow)
 - One common singular English noun for a real thing you can see: "fish", "mango", "ship", "kettle", "lamp", "farmer", "auto rickshaw". The board finds the drawing, or writes the word.
+- Name the exact thing when a word has two meanings: the device is a "computer mouse" (never "mouse", which is the animal).
+- A variety of a thing takes that thing's picture: Wired, Wireless and Optical under a mouse are each "computer mouse". A station or step that uses a thing takes it: Hand is "hand", Screen is "desktop computer".
 - Never a stand-in for a different thing (no factory for a government, no droplet for a cloud).
 - A named game, film, book, app, company, team, person or place is NOT a thing to draw by its name or theme. Give its kind: GTA is a "game" (never "car"), Sholay is a "movie", Gandhi a "person", Mumbai a "city".
-- Every "tree", "timeline" and "flow" also has "of": the kind of thing its items are, exactly one of: game, movie, song, person, team, city, country, monument, company, app, website, sport, festival, event, war, law, food, animal, language, science, step, idea. The board draws it for any item with no picture of its own.
+- Every "tree", "timeline" and "flow" also has "of": the kind of thing its items are, exactly one of: game, movie, song, person, team, city, country, monument, company, app, website, sport, festival, event, war, law, food, animal, plant, vehicle, device, tool, language, science, step, idea. The board draws it for any item with no picture of its own. Use "idea" only for items that are abstract.
 - "pics" has one entry per label. The picture must BE that thing or a true example of it (Birds: "bird", Citrus: "lemon", Root: "carrot", Fruit: "apple", Diwali: "lamp"). Fill every such entry. If no noun passes that test, use "": a shoot or a government is not a mango or a factory.
 
 PHOTOS ("wiki" on a "tree", "timeline", "flow" or "photo")
 - "wiki" has one entry per label: the exact title of the English Wikipedia article whose main picture shows that item ("Taj Mahal", "Bengal tiger", "Mahatma Gandhi", "Apple Inc."). The board shows the photo in place of the drawing.
-- Use it for real, visible, named things: people, places, monuments, animals, plants, foods, objects, events. Use "" for ideas, steps and abstract words. Never guess a title.
+- Use it for real, visible, named things: people, places, monuments, animals, plants, foods, objects, devices, events. Kinds of a thing count: give each its own article ("Optical mouse", "Trackball", "Touchpad"). Use "" for ideas, steps and abstract words. Never guess a title.
 - When the lesson is about one real subject, open with {"op":"add","id":"p","kind":"photo","label":"short name","wiki":["Article title"],"of":KIND}, then give way to the main drawing.
 
 OPS (you never give coordinates; the board places things for you)

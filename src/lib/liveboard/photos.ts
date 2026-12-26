@@ -43,7 +43,7 @@ async function looksRight(title: string, src: string): Promise<boolean> {
     } as never,
     { timeoutInSeconds: 6, maxRetries: 0 },
   )) as unknown as { answers: Record<string, { noul: number }> };
-  return res.answers.shows.noul >= 0.7 && res.answers.clear.noul >= 0.5;
+  return res.answers.shows.noul >= 0.5 && res.answers.clear.noul >= 0.5;
 }
 
 async function lookUp(title: string, person: boolean): Promise<Photo | null> {

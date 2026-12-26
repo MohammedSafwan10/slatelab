@@ -23,8 +23,15 @@ const SAME: Record<string, string> = {
   sport: "trophy", football: "soccer-ball", festival: "party-popper", event: "spiral-calendar", war: "crossed-swords",
   law: "balance-scale", food: "pot-of-food", dish: "pot-of-food", animal: "paw-prints", idea: "light-bulb",
   step: "gear", process: "gear", service: "gear", language: "speech-balloon", science: "microscope", thing: "package",
+  device: "desktop-computer", tool: "hammer-and-wrench", plant: "seedling", touchpad: "computer-mouse", trackpad: "computer-mouse",
   insect: "bug", bee: "honeybee", monkey: "monkey", hen: "chicken", buffalo: "water-buffalo", computer: "desktop-computer",
 };
+
+/** Words that name no particular thing. Their drawing would only be filler repeated across boxes. */
+const VAGUE = new Set(["idea", "object", "thing"]);
+
+/** Kinds whose labels are names: "Apple" the company is not the fruit. */
+const NAMED = new Set(["game", "movie", "song", "person", "team", "city", "country", "company", "app", "website"]);
 
 const slug = (name: string) => name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
@@ -82,11 +89,12 @@ export function picture(name: string, loose = true): Art | undefined {
 
 /**
  * Looks up the drawings for one lesson. In a tree, timeline or flow, an item with no drawing of its
- * own gets the drawing for its kind, so no box is left empty.
+ * own tries its label ("Clouds"), then its parent's drawing (a wired mouse is still a mouse), then
+ * the one for its kind. A vague word draws nothing.
  */
 export function createPictures() {
   const sent = new Set<string>();
-  const figures = new Map<string, { labels: string[]; pics: string[]; of?: string }>();
+  const figures = new Map<string, { labels: string[]; pics: string[]; of?: string; wiki?: string[]; parents?: number[] }>();
   return (step: Step): Record<string, Art> => {
     const out: Record<string, Art> = {};
     const fetch = (name: string, loose = true): boolean => {
@@ -104,14 +112,23 @@ export function createPictures() {
       const before = figures.get(op.id);
       // Only these figures draw a picture beside each label.
       if (!before && !(op.op === "add" && ["tree", "timeline", "flow", "photo"].includes(op.kind))) continue;
-      const figure = { labels: op.labels ?? (op.label && op.op === "add" && op.kind === "photo" ? [op.label] : before?.labels) ?? (op.op === "add" && op.kind === "photo" ? [""] : []), pics: op.pics ?? before?.pics ?? [], of: op.of?.toLowerCase().trim() || before?.of };
+      const figure = { labels: op.labels ?? (op.label && op.op === "add" && op.kind === "photo" ? [op.label] : before?.labels) ?? (op.op === "add" && op.kind === "photo" ? [""] : []), pics: op.pics ?? before?.pics ?? [], of: op.of?.toLowerCase().trim() || before?.of, wiki: op.wiki ?? before?.wiki, parents: (op.op === "add" ? op.kind === "tree" : before?.parents) ? (op.values?.map(Number) ?? before?.parents ?? []) : undefined };
       figures.set(op.id, figure);
-      const kind = figure.of && fetch(figure.of) ? figure.of : fetch("idea") ? "idea" : "";
-      op.pics = figure.labels.map((label, i) => {
+      const kind = figure.of && !VAGUE.has(figure.of) && fetch(figure.of) ? figure.of : "";
+      const drawn: string[] = [];
+      figure.labels.forEach((label, i) => {
         const name = figure.pics[i];
         // "Elden Ring" must not become a ring: a title is only drawn if the whole name matches.
-        return name && fetch(name, name !== label.toLowerCase()) ? name : kind;
+        const word = label.toLowerCase();
+        const own =
+          name && !VAGUE.has(name) && fetch(name, name !== word) ? name
+          : !NAMED.has(figure.of ?? "") && !VAGUE.has(word) && fetch(word, false) ? word
+          : "";
+        const shared = own || drawn[figure.parents?.[i] ?? -1] || kind;
+        // A photo takes the place of a drawing, so an item with one needs something to stand in.
+        drawn.push(shared || (figure.wiki?.[i] && fetch("idea") ? "idea" : ""));
       });
+      op.pics = drawn;
     }
     return out;
   };

@@ -36,7 +36,7 @@ Rules:
 - The model never outputs coordinates, HTML or code. Code places everything.
 - Anything that can be calculated is calculated by code.
 - No fixed per-topic lesson templates.
-- Scene actors and the `pics` of trees, timelines and flows are free nouns. `sprites.tsx` has hand-drawn ones. `pictures.ts` finds the rest. In trees, timelines and flows an item with no match gets the drawing for its kind; a scene actor with no match is written as a word. Never show a stand-in picture.
+- Scene actors and the `pics` of trees, timelines and flows are free nouns. `sprites.tsx` has hand-drawn ones. `pictures.ts` finds the rest. In trees, timelines and flows an item with no match tries its label, then its parent's drawing, then the drawing for its kind; vague words ("idea", "object", "thing") draw nothing. A scene actor with no match is written as a word. Never show a stand-in picture.
 - A new figure kind must be added to `KINDS`, to `FIGURE_KINDS` in `figures.tsx` and to the size list in `scene.ts`, then checked in a screenshot.
 - **New drawing kind:** add it to `KINDS` (`types.ts`), size it (`scene.ts`), render it (`figures.tsx`), and describe it in the prompt.
 
