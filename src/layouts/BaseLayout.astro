@@ -38,7 +38,7 @@ const analytics = Astro.url.pathname.startsWith("/admin") ? undefined : getSecre
       href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Kalam:wght@400;700&display=swap"
       rel="stylesheet"
     />
-    {analytics && <script is:inline defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: analytics })}></script>}
+    {analytics && <script is:inline type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: analytics })}></script>}
   </head>
   <body class="min-h-screen bg-[#121517] text-[#f2efe6] selection:bg-[#d99b3e] selection:text-[#17140f]">
     <slot />
