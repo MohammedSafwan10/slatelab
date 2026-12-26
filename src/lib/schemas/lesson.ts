@@ -57,7 +57,7 @@ export type Scene = z.infer<typeof SceneSchema>;
 /* API request schemas */
 
 export const SceneRequestSchema = z.object({
-  topic: z.string().trim().min(2).max(300),
+  topic: z.string().trim().min(1).max(300),
   language: LanguageCodeSchema.default("enhi"),
   level: LevelSchema.default("college"),
   type: SceneTypeSchema,

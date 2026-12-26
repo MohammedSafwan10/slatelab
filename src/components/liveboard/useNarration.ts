@@ -2,6 +2,23 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import type { LanguageCode } from "@/lib/schemas/lesson";
 
+/**
+ * One audio element for the whole page. An iPhone only lets an element play if it was first played
+ * inside a tap, so every sentence goes through this one.
+ */
+let voice: HTMLAudioElement | null = null;
+const element = () => (voice ??= new Audio());
+
+let unlocked = false;
+/** Call from a tap or key press, before any waiting. */
+export function unlockSound() {
+  if (unlocked) return;
+  const audio = element();
+  // A blink of silence.
+  audio.src = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==";
+  void audio.play().then(() => (unlocked = true)).catch(() => {});
+}
+
 /** Plays one sentence at a time. `t` (0..1) is how far the voice has got; the drawing follows it. */
 export function useNarration(language: LanguageCode, muted: boolean, rate = 1) {
   const speed = useRef(rate);
@@ -63,13 +80,16 @@ export function useNarration(language: LanguageCode, muted: boolean, rate = 1) {
         const uri = muted ? null : await load(text);
         if (stopped) return;
         if (uri) {
-          audio = new Audio(uri);
+          audio = element();
+          audio.src = uri;
           playing.current = audio;
           audio.defaultPlaybackRate = audio.playbackRate = speed.current;
           if (from) {
             const ready = audio;
+            // Some phones do not report the length until playback starts, so do not wait for ever.
             await new Promise((done) => {
               ready.onloadedmetadata = ready.onerror = done;
+              setTimeout(done, 1000);
             });
             if (stopped) return;
             if (Number.isFinite(ready.duration)) ready.currentTime = from * ready.duration;

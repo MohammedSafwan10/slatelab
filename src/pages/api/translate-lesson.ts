@@ -3,11 +3,7 @@ import { z } from "zod";
 import { getSarvamClient } from "@/lib/sarvam/client";
 import { VOICE_PROFILES } from "@/lib/sarvam/voices";
 import { normalizeSarvamError } from "@/lib/sarvam/errors";
-import {
-  checkGlobalBudget,
-  checkRateLimit,
-  getClientIp,
-} from "@/lib/security/rateLimit";
+import { checkBudget, checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
 import { LanguageCodeSchema } from "@/lib/schemas/lesson";
 
 const TranslateRequestSchema = z.object({
@@ -60,21 +56,18 @@ export const POST: APIRoute = async ({ request }) => {
     (it) => !translateCache.has(`${targetLanguage}:${it.text}`)
   );
 
-  if (uncached.length > 0) {
-    const globalLimit = checkGlobalBudget("translate", 600);
-    if (!globalLimit.allowed) {
-      return Response.json(
-        { error: "Hourly translation capacity reached." },
-        { status: 429, headers: { "Retry-After": String(globalLimit.retryAfterSec) } }
-      );
-    }
+  // Spend is counted per sentence, and one request cannot carry more than a long lesson.
+  if (items.reduce((sum, it) => sum + it.text.length, 0) > 14_000) {
+    return Response.json({ error: "That is too much to translate at once." }, { status: 400 });
+  }
+  if (uncached.length > 0 && !checkBudget("translate", ip, uncached.length)) {
+    return Response.json({ error: "Translation is very busy. Try again later." }, { status: 429 });
   }
 
   try {
     const client = getSarvamClient();
 
-    const translated = await Promise.all(
-      items.map(async (item) => {
+    const translate = async (item: (typeof items)[number]): Promise<{ id: string; text: string }> => {
         const cacheKey = `${targetLanguage}:${item.text}`;
         const hit = translateCache.get(cacheKey);
         if (hit) return { id: item.id, text: hit };
@@ -96,8 +89,13 @@ export const POST: APIRoute = async ({ request }) => {
         }
         translateCache.set(cacheKey, out);
         return { id: item.id, text: out };
-      })
-    );
+    };
+
+    // A few at a time, with one more try each: a whole lesson at once trips the rate limit.
+    const translated: { id: string; text: string }[] = [];
+    for (let i = 0; i < items.length; i += 4) {
+      translated.push(...(await Promise.all(items.slice(i, i + 4).map((item) => translate(item).catch(() => new Promise((done) => setTimeout(done, 800)).then(() => translate(item)))))));
+    }
 
     const map: Record<string, string> = {};
     for (const row of translated) map[row.id] = row.text;

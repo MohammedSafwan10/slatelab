@@ -2,7 +2,7 @@ import type { APIRoute } from "astro";
 import { z } from "zod";
 import { getSarvamClient } from "@/lib/sarvam/client";
 import { normalizeSarvamError } from "@/lib/sarvam/errors";
-import { checkGlobalBudget, checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
+import { checkBudget, checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
 import { RaiseHandRequestSchema } from "@/lib/schemas/lesson";
 import {
   buildRaiseHandSystemPrompt,
@@ -44,7 +44,7 @@ export const POST: APIRoute = async ({ request }) => {
   const { topic, language, level, sceneTitle, clickedElement, recentNarration, question, previous } =
     parsed.data;
 
-  if (!checkGlobalBudget("raise-hand", 200).allowed) {
+  if (!checkBudget("raise-hand", getClientIp(request))) {
     return Response.json({ error: "This demo is very busy. Try again later." }, { status: 429 });
   }
 

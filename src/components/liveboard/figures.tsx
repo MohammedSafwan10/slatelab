@@ -41,19 +41,22 @@ function Lines({ x, y, text, size, color, max = 14 }: { x: number; y: number; te
 /** An item's photo, unless an earlier item already shows it. */
 const photoOf = (o: Obj, i: number) => (o.wiki?.indexOf(o.wiki[i] ?? "") === i ? o.wiki[i] : undefined);
 
-/** The drawing for each item. An item with none keeps just its name, so the word is not written twice. */
+/** The drawing or photo for each item. An item with neither keeps just its name. */
 function usePics(o: Obj, count: number): Array<string | undefined> {
   const art = useContext(ArtContext);
+  const photos = useContext(PhotoContext);
   return Array.from({ length: count }, (_, i) => {
     const pic = o.pics?.[i];
-    return pic && (art[pic] || pic in SPRITES) ? pic : undefined;
+    if (pic && (art[pic] || pic in SPRITES)) return pic;
+    // No drawing: the photo, once it is here, still needs its place.
+    return photos[photoOf(o, i) ?? ""] ? "photo" : undefined;
   });
 }
 
 function Timeline({ o, p, seed }: Props) {
   const names = o.labels ?? [];
   const pics = usePics(o, names.length);
-  const pictured = Boolean(o.pics?.some(Boolean));
+  const pictured = pics.some(Boolean);
   if (o.h_ > o.w) {
     const top = -o.h_ / 2 + 95;
     const step = names.length > 1 ? (o.h_ - 190) / (names.length - 1) : 0;
@@ -190,7 +193,7 @@ function Tree({ o, p, seed }: Props) {
   const names = o.labels ?? [];
   const parents = (o.values ?? []).map(Number);
   const pics = usePics(o, names.length);
-  const pictured = Boolean(o.pics?.some(Boolean));
+  const pictured = pics.some(Boolean);
   // A pictured node is taller: the drawing sits above its name.
   const half = pictured ? 82 : 42;
   const depth = names.map((_, i) => {
@@ -320,7 +323,7 @@ function PhotoFigure({ o, p, seed }: Props) {
       {shot ? (
         <Print photo={shot} x={0} y={-35} w={Math.min(o.w - 60, 520)} h={o.h_ - 130} p={p} tilt={-1} />
       ) : (
-        <Doodle name={o.pics?.[0] || name} x={0} y={-35} size={280} p={p} seed={seed} />
+        o.pics?.[0] && <Doodle name={o.pics[0]} x={0} y={-35} size={280} p={p} seed={seed} />
       )}
       <g opacity={p}>
         <Lines x={0} y={o.h_ / 2 - 30} text={name} size={44} color={OCHRE} max={24} />

@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 import { getSarvamClient } from "@/lib/sarvam/client";
 import { normalizeSarvamError } from "@/lib/sarvam/errors";
-import { checkGlobalBudget, checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
+import { checkBudget, checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
 import { CheckAnswerRequestSchema } from "@/lib/schemas/lesson";
 
 export const POST: APIRoute = async ({ request }) => {
@@ -31,7 +31,7 @@ export const POST: APIRoute = async ({ request }) => {
 
   const { topic, question, expectedConcept, userAnswer } = parsed.data;
 
-  if (!checkGlobalBudget("check", 300).allowed) {
+  if (!checkBudget("check", getClientIp(request))) {
     return Response.json({ error: "This demo is very busy. Try again later." }, { status: 429 });
   }
 

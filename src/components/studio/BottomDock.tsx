@@ -103,8 +103,8 @@ export default function BottomDock({
     <footer className="shrink-0 bg-[#121517] select-none">
       {/* Captions sit straight under the chalk rail. The height is fixed so the board never jumps. */}
       {caption && (
-        <div className="flex h-[4.5rem] items-center justify-center overflow-y-auto px-4 sm:h-16">
-          <p className="max-w-3xl text-center text-[15px] leading-snug sm:text-lg">
+        <div className="flex h-[4.5rem] justify-center overflow-y-auto px-4 sm:h-16">
+          <p className="my-auto max-w-3xl text-center text-[15px] leading-snug sm:text-lg">
             {caption.split(" ").map((word, i, all) => (
               <span key={i} className={i <= progress * all.length ? "text-[#f2efe6]" : "text-[#6e767d]"}>
                 {word}{" "}

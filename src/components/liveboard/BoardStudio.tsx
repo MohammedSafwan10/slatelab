@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { Loader2, Play as PlayIcon } from "lucide-react";
+import ErrorBoundary from "@/components/ErrorBoundary";
 import TopBar from "@/components/studio/TopBar";
 import BottomDock, { type DockSceneItem } from "@/components/studio/BottomDock";
 import OnSlatePrompt from "@/components/board/OnSlatePrompt";
@@ -9,7 +10,7 @@ import MasteryCheckScene from "@/components/board/MasteryCheckScene";
 import Playground from "@/components/play/Playground";
 import { buildPlays, INVITE, type Play } from "@/lib/liveboard/play";
 import BoardCanvas from "./BoardCanvas";
-import { useNarration } from "./useNarration";
+import { useNarration, unlockSound } from "./useNarration";
 import { applyStep, EMPTY, type BoardState } from "@/lib/liveboard/scene";
 import type { Art, Photo, Step } from "@/lib/liveboard/types";
 import { ArtContext, PhotoContext } from "./art";
@@ -29,6 +30,9 @@ interface Lesson {
 }
 
 const HISTORY = "slatelab:board_v1";
+const SETTINGS = "slatelab:settings";
+/** A lesson stream that sends nothing for this long is given up on. */
+const STALL_MS = 35_000;
 const CAPTIONS = "slatelab:captions";
 const RATES = [1, 1.25, 1.5, 0.75];
 const PHONE = "(orientation: portrait) and (max-width: 700px)";
@@ -60,6 +64,29 @@ function readSetting(key: string): string | null {
   }
 }
 
+function writeSetting(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Storage is blocked: the choice lasts until the page is closed.
+  }
+}
+
+/** The learner's last language, level and mute. */
+function settings(): { language: LanguageCode; level: LessonLevel; muted: boolean } {
+  let found: { language?: string; level?: string; muted?: boolean } = {};
+  try {
+    found = JSON.parse(readSetting(SETTINGS) ?? "{}") ?? {};
+  } catch {
+    // A broken entry means the defaults.
+  }
+  return {
+    language: found.language && found.language in VOICE_PROFILES ? (found.language as LanguageCode) : "enhi",
+    level: found.level === "eli5" || found.level === "deep" ? found.level : "college",
+    muted: found.muted === true,
+  };
+}
+
 function history(): Lesson[] {
   try {
     const list = JSON.parse(localStorage.getItem(HISTORY) ?? "[]");
@@ -70,7 +97,7 @@ function history(): Lesson[] {
   }
 }
 
-async function fetchScene(lesson: Lesson): Promise<Scene | undefined> {
+async function fetchScene(lesson: Lesson, again = true): Promise<Scene | undefined> {
   const res = await apiFetch("/api/scene", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -82,24 +109,22 @@ async function fetchScene(lesson: Lesson): Promise<Scene | undefined> {
       taught: lesson.steps.map((step) => step.say).join(" ").slice(0, 2000),
     }),
   }).catch(() => null);
-  if (!res?.ok) return undefined;
+  // One more try for a passing failure. A refusal (rate limit) is not retried.
+  if (!res || res.status >= 500) return again ? fetchScene(lesson, false) : undefined;
+  if (!res.ok) return undefined;
   return ((await res.json().catch(() => ({}))) as { scene?: Scene }).scene;
 }
 
-export default function BoardStudio() {
+function Studio() {
   const [lesson, setLesson] = useState<Lesson>(blank);
-  const [language, setLanguage] = useState<LanguageCode>("enhi");
-  const [level, setLevel] = useState<LessonLevel>("college");
-  const [muted, setMuted] = useState(false);
+  const [saved] = useState(settings);
+  const [language, setLanguage] = useState<LanguageCode>(saved.language);
+  const [level, setLevel] = useState<LessonLevel>(saved.level);
+  const [muted, setMuted] = useState(saved.muted);
+  useEffect(() => writeSetting(SETTINGS, JSON.stringify({ language, level, muted })), [language, level, muted]);
   const [rate, setRate] = useState(1);
   const [captions, setCaptions] = useState(() => readSetting(CAPTIONS) !== "off");
-  useEffect(() => {
-    try {
-      localStorage.setItem(CAPTIONS, captions ? "on" : "off");
-    } catch {
-      // Storage is blocked: the choice lasts until the page is closed.
-    }
-  }, [captions]);
+  useEffect(() => writeSetting(CAPTIONS, captions ? "on" : "off"), [captions]);
   const [prompting, setPrompting] = useState(true);
   const [index, setIndex] = useState(0);
   const [t, setT] = useState(0);
@@ -111,7 +136,11 @@ export default function BoardStudio() {
   const [note, setNote] = useState<{ text: string; index: number } | null>(null);
   const [ended, setEnded] = useState(0);
   const [recent, setRecent] = useState<Lesson[]>([]);
+  /** The lesson whose quiz is being written. */
+  const [quizFor, setQuizFor] = useState("");
   const abort = useRef<AbortController | null>(null);
+  /** Whether the lesson was playing when the timeline was grabbed. */
+  const scrubbing = useRef<boolean | null>(null);
   const handled = useRef(0);
   const { speak, stop, forget, load, speaking } = useNarration(lesson.language, muted, rate);
   const [tall, setTall] = useState(() => window.matchMedia(PHONE).matches);
@@ -135,6 +164,18 @@ export default function BoardStudio() {
     }, EMPTY);
     return out;
   }, [steps, tall]);
+
+  // A phone must not sleep in the middle of a lesson.
+  useEffect(() => {
+    if (!playing) return;
+    let lock: WakeLockSentinel | undefined;
+    let done = false;
+    void navigator.wakeLock?.request("screen").then((l) => (done ? void l.release() : (lock = l))).catch(() => {});
+    return () => {
+      done = true;
+      void lock?.release();
+    };
+  }, [playing]);
 
   // Activities appear once the lesson has finished drawing.
   const plays = useMemo(() => {
@@ -164,6 +205,9 @@ export default function BoardStudio() {
   );
   const slide = slides[Math.min(index, slides.length - 1)];
   const onBoard = slide?.kind === "board";
+  // The list can get shorter under the player (a rebuilt quiz), so never read past the last board.
+  const board = states[index] ?? states[states.length - 1] ?? EMPTY;
+  const quizzing = quizFor === lesson.id && !lesson.check;
 
   const chapters = useMemo(() => {
     const list: Array<DockSceneItem & { first: number }> = [];
@@ -180,7 +224,7 @@ export default function BoardStudio() {
   const elapsed = startOf(index) + (slide ? slide.sec * (onBoard ? t : 1) : 0);
 
   // Credit the photos on the board right now.
-  const credits = (states[index]?.objects ?? [])
+  const credits = board.objects
     .flatMap((o) => o.wiki ?? [])
     .map((title) => lesson.photos?.[title])
     .filter((photo, i, all): photo is Photo => Boolean(photo) && all.indexOf(photo) === i);
@@ -199,9 +243,10 @@ export default function BoardStudio() {
   }, [steps, index, muted, load]);
 
   useEffect(() => {
-    if (ended === handled.current) return;
+    // A raised hand holds the lesson where it is.
+    if (ended === handled.current || asking) return;
     const next = slides[index + 1];
-    if (slide?.kind !== "board" || (!next && !loading)) {
+    if (slide?.kind !== "board" || (!next && !loading && !quizzing)) {
       // The lab and quiz wait for the learner.
       handled.current = ended;
       setPlaying(false);
@@ -210,7 +255,7 @@ export default function BoardStudio() {
       setT(0);
       setIndex(index + 1);
     }
-  }, [ended, index, slides, slide, loading]);
+  }, [ended, index, slides, slide, loading, quizzing, asking]);
 
   useEffect(() => setRecent(history()), []);
   useEffect(() => {
@@ -244,6 +289,7 @@ export default function BoardStudio() {
 
   const teach = useCallback(
     async (topic: string, atLevel: LessonLevel = level) => {
+      unlockSound();
       reset();
       const controller = new AbortController();
       abort.current = controller;
@@ -262,9 +308,23 @@ export default function BoardStudio() {
         if (!res.ok || !res.body) throw new Error((await res.json().catch(() => ({}))).error ?? "Could not start the lesson.");
         const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
         let buffer = "";
+        let stalled = false;
+        let watchdog = 0;
+        const watch = () => {
+          clearTimeout(watchdog);
+          watchdog = window.setTimeout(() => {
+            stalled = true;
+            void reader.cancel();
+          }, STALL_MS);
+        };
         for (;;) {
+          watch();
           const { value, done } = await reader.read();
-          if (done) break;
+          if (done) {
+            clearTimeout(watchdog);
+            if (stalled) setError("The lesson stopped arriving. Try again.");
+            break;
+          }
           const lines = (buffer + value).split("\n");
           buffer = lines.pop() ?? "";
           for (const line of lines) {
@@ -289,6 +349,7 @@ export default function BoardStudio() {
       }
       // Stopped or replaced: another lesson may be on screen now.
       if (controller.signal.aborted) return;
+      if (draft.steps.length) setQuizFor(draft.id);
       setLoading(false);
       if (!draft.steps.length) {
         setPlaying(false);
@@ -297,6 +358,7 @@ export default function BoardStudio() {
       }
       const after = await followUps(draft);
       setLesson((l) => (l.id === draft.id && l.language === draft.language ? { ...l, ...after } : l));
+      setQuizFor((id) => (id === draft.id ? "" : id));
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [language, level, stop],
@@ -319,20 +381,26 @@ export default function BoardStudio() {
     if (lessonId.current !== lesson.id) return;
     if (!data) {
       setLanguage(lesson.language);
+      setPlaying(false);
       setError("Could not switch language. Try again.");
       return;
     }
     const moved = { ...lesson, language: lang, check: undefined, steps: lesson.steps.map((s, i) => ({ ...s, say: data.translations[`${i}`] ?? s.say })) };
     // The quiz is written for one language, so build it again.
     setLesson(moved);
+    // The quiz slide is gone for now, so step back to the last board if the player was on it.
+    setIndex((i) => Math.min(i, moved.steps.length - 1 + (plays.length ? 1 : 0)));
+    setQuizFor(moved.id);
     const after = await followUps(moved);
     setLesson((l) => (l.id === moved.id && l.language === lang ? { ...l, ...after } : l));
+    setQuizFor((id) => (id === moved.id ? "" : id));
   };
 
   const goTo = (i: number, play = playing) => {
     stop();
     // Jumping to a step starts its sentence from the beginning.
     forget();
+    setError("");
     setIndex(Math.max(0, Math.min(slides.length - 1, i)));
     setT(play ? 0 : 1);
     setPlaying(play);
@@ -340,6 +408,8 @@ export default function BoardStudio() {
 
   const togglePlay = () => {
     if (!slides.length) return;
+    unlockSound();
+    setError("");
     setAsking(false);
     setPrompting(false);
     // Play on a finished lesson starts it over.
@@ -367,7 +437,7 @@ export default function BoardStudio() {
         stop();
         setPlaying(false);
         setAsking(false);
-        setPrompting((v) => !v);
+        setPrompting((v) => !lesson.id || !v);
       } else if (e.key === "Escape") {
         if (asking) stop();
         setAsking(false);
@@ -394,6 +464,7 @@ export default function BoardStudio() {
         lessonLevel={lesson.steps.length ? lesson.level : level}
         muted={muted}
         translating={translating}
+        busy={loading}
         onChangeLanguage={(l) => void changeLanguage(l)}
         onChangeLevel={setLevel}
         onReteachAtLevel={() => void teach(lesson.topic, level)}
@@ -417,6 +488,7 @@ export default function BoardStudio() {
               onSelectRecent={(id) => {
                 const found = recent.find((l) => l.id === id);
                 if (!found) return;
+                unlockSound();
                 reset();
                 setLoading(false);
                 setLesson(found);
@@ -446,7 +518,7 @@ export default function BoardStudio() {
           <div className="absolute inset-0 flex cursor-pointer flex-col pt-12 sm:pt-16" onClick={asking ? undefined : togglePlay}>
             <ArtContext.Provider value={lesson.art ?? {}}>
               <PhotoContext.Provider value={lesson.photos ?? {}}>
-              <BoardCanvas prev={states[index - 1] ?? EMPTY} next={states[index]} step={steps[index]} t={reduced ? 1 : t} tall={tall} resting={!playing} sound={!muted && !asking && !prompting} />
+              <BoardCanvas prev={states[index - 1] ?? EMPTY} next={board} step={steps[index]} t={reduced ? 1 : t} tall={tall} resting={!playing} sound={!muted && !asking && !prompting} />
               </PhotoContext.Provider>
             </ArtContext.Provider>
             {/* The licences ask for credit: one quiet link, with the names a click away. */}
@@ -464,9 +536,9 @@ export default function BoardStudio() {
                 </ul>
               </details>
             )}
-            {states[index].chapter && (
-              <h2 key={states[index].chapter} className="font-chalk chalk-write underline decoration-[#e5ad54]/60 decoration-wavy decoration-1 underline-offset-8 pointer-events-none absolute left-4 top-3 pr-16 text-3xl text-[#f2efe6] sm:left-7 sm:top-5 sm:text-4xl">
-                {states[index].chapter}
+            {board.chapter && (
+              <h2 key={board.chapter} className="font-chalk chalk-write underline decoration-[#e5ad54]/60 decoration-wavy decoration-1 underline-offset-8 pointer-events-none absolute left-4 top-3 pr-16 text-3xl text-[#f2efe6] sm:left-7 sm:top-5 sm:text-4xl">
+                {board.chapter}
               </h2>
             )}
             {!playing && !asking && (
@@ -557,10 +629,14 @@ export default function BoardStudio() {
           let target = 0;
           while (target < slides.length - 1 && cursor + slides[target].sec < sec) cursor += slides[target++].sec;
           setPrompting(false);
-          goTo(target, commit ? playing : false);
+          // Grabbing the timeline pauses; letting go carries on as before.
+          scrubbing.current ??= playing;
+          goTo(target, commit ? scrubbing.current : false);
+          if (commit) scrubbing.current = null;
         }}
         onRaiseHand={() => {
           if (!lesson.steps.length) return;
+          unlockSound();
           stop();
           setPlaying(false);
           setPrompting(false);
@@ -570,5 +646,13 @@ export default function BoardStudio() {
         }}
       />}
     </div>
+  );
+}
+
+export default function BoardStudio() {
+  return (
+    <ErrorBoundary>
+      <Studio />
+    </ErrorBoundary>
   );
 }

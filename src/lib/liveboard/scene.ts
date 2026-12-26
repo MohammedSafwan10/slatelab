@@ -130,6 +130,9 @@ export function stage(cast: Actor[], tall: boolean): Record<string, Stand> {
   return out;
 }
 
+/** Room is kept for a drawing or a photo beside each name. */
+const pictured = (o: { pics?: string[]; wiki?: string[] }) => Boolean(o.pics?.some(Boolean) || o.wiki?.some(Boolean));
+
 /** `tall` is an upright phone: figures stack downward so their text stays readable. */
 function size(o: Partial<Obj> & { kind: Kind }, tall: boolean): { w: number; h_: number } {
   const text = Math.max(o.label?.length ?? 0, (o.sub?.length ?? 0) * 0.7);
@@ -167,7 +170,7 @@ function size(o: Partial<Obj> & { kind: Kind }, tall: boolean): { w: number; h_:
     case "timeline":
       return tall
         ? { w: 560, h_: Math.max(3, o.labels?.length ?? 3) * 150 + 40 }
-        : { w: Math.max(3, o.labels?.length ?? 3) * 200 + 60, h_: o.pics?.some(Boolean) ? 390 : 300 };
+        : { w: Math.max(3, o.labels?.length ?? 3) * 200 + 60, h_: pictured(o) ? 390 : 300 };
     case "compare":
       return { w: tall ? 620 : 1000, h_: Math.max(o.left?.length ?? 2, o.right?.length ?? 2) * (tall ? 130 : 82) + 160 };
     case "cycle":
@@ -181,7 +184,7 @@ function size(o: Partial<Obj> & { kind: Kind }, tall: boolean): { w: number; h_:
         for (let j = parents[i]; j >= 0 && j < i && d < 4; j = parents[j]) d++;
         rows[d] = (rows[d] ?? 0) + 1;
       });
-      const extra = o.pics?.some(Boolean) ? 130 : 0;
+      const extra = pictured(o) ? 130 : 0;
       // A phone puts one wide family in two columns instead of one tiny row.
       if (tall && rows[0] === 1 && rows.length === 2 && rows[1] > 3) return { w: 520, h_: (Math.ceil(rows[1] / 2) + 1) * (extra ? 200 : 130) };
       // Every level needs its own band, or a deep family piles up on itself.
@@ -190,7 +193,7 @@ function size(o: Partial<Obj> & { kind: Kind }, tall: boolean): { w: number; h_:
     case "flow":
       return tall
         ? { w: 440, h_: Math.max(2, o.labels?.length ?? 2) * 230 }
-        : { w: Math.max(2, o.labels?.length ?? 2) * 320, h_: o.pics?.some(Boolean) ? 320 : 250 };
+        : { w: Math.max(2, o.labels?.length ?? 2) * 320, h_: pictured(o) ? 320 : 250 };
     case "wave":
       return { w: tall ? 560 : 900, h_: 400 };
     case "layers": {

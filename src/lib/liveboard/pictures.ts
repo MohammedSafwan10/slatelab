@@ -125,8 +125,7 @@ export function createPictures() {
           : !NAMED.has(figure.of ?? "") && !VAGUE.has(word) && fetch(word, false) ? word
           : "";
         const shared = own || drawn[figure.parents?.[i] ?? -1] || kind;
-        // A photo takes the place of a drawing, so an item with one needs something to stand in.
-        drawn.push(shared || (figure.wiki?.[i] && fetch("idea") ? "idea" : ""));
+        drawn.push(shared);
       });
       op.pics = drawn;
     }

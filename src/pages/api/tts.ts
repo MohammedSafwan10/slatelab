@@ -2,7 +2,7 @@ import type { APIRoute } from "astro";
 import { getSarvamClient } from "@/lib/sarvam/client";
 import { VOICE_PROFILES } from "@/lib/sarvam/voices";
 import { normalizeSarvamError } from "@/lib/sarvam/errors";
-import { checkGlobalBudget, checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
+import { checkBudget, checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
 import { TtsRequestSchema } from "@/lib/schemas/lesson";
 
 // Lightweight in-memory audio cache so replaying beats costs ₹0 extra
@@ -49,7 +49,7 @@ export const POST: APIRoute = async ({ request }) => {
     });
   }
 
-  if (!checkGlobalBudget("tts", 1500).allowed) {
+  if (!checkBudget("tts", getClientIp(request))) {
     return Response.json({ error: "This demo is very busy. Try again later." }, { status: 429 });
   }
 

@@ -23,7 +23,9 @@
 - Voices pass a speech-to-text round trip on one sentence per language. Nobody has judged them by ear.
 - Upright phones are screenshot-tested, not tried on a real device.
 - The quiz, hint and Raise Hand reply are in the lesson language; board text and activity labels are English.
-- Rate limits and caches live in memory, so a restart clears them. Run one instance.
+- Rate limits (`src/lib/security/rateLimit.ts`: per visitor each hour, everyone each hour and day) and caches live in memory, so a restart clears them. Run one instance.
+- The iPhone voice fix (one shared audio element, unlocked by a tap) has not been tried on a real iPhone.
+- A quiz tap is graded by Prism, which is not told which choice is right.
 - `npm audit` lists issues in Astro's SVG optimiser, which only runs at build time.
 
 ## Next

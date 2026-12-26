@@ -2,7 +2,7 @@ import type { APIRoute } from "astro";
 import { z } from "zod";
 import { getSarvamClient } from "@/lib/sarvam/client";
 import { normalizeSarvamError } from "@/lib/sarvam/errors";
-import { checkGlobalBudget, checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
+import { checkBudget, checkRateLimit, getClientIp } from "@/lib/security/rateLimit";
 import { LanguageCodeSchema, LevelSchema, type LanguageCode } from "@/lib/schemas/lesson";
 import { buildBoardPrompt } from "@/lib/liveboard/prompt";
 import { createStepExtractor } from "@/lib/liveboard/stepStream";
@@ -30,7 +30,7 @@ async function localise(say: string, language: LanguageCode): Promise<string> {
 }
 
 const RequestSchema = z.object({
-  topic: z.string().trim().min(2).max(200),
+  topic: z.string().trim().min(1).max(200),
   language: LanguageCodeSchema,
   level: LevelSchema,
 });
@@ -42,7 +42,7 @@ export const POST: APIRoute = async ({ request }) => {
   }
   const parsed = RequestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Invalid lesson request." }, { status: 400 });
-  if (!checkGlobalBudget("board", 150).allowed) {
+  if (!checkBudget("board", getClientIp(request))) {
     return Response.json({ error: "Hourly capacity reached." }, { status: 429 });
   }
 

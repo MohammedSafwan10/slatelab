@@ -18,6 +18,8 @@ interface TopBarProps {
   lessonLevel: LessonLevel;
   muted: boolean;
   translating?: boolean;
+  /** A lesson is still arriving, so its language cannot change yet. */
+  busy?: boolean;
   onChangeLanguage: (lang: LanguageCode) => void;
   onChangeLevel: (level: LessonLevel) => void;
   onReteachAtLevel: () => void;
@@ -110,7 +112,7 @@ function SlateMenu<T extends string>({
           aria-label={label}
           className={`absolute top-full mt-1.5 rounded-lg bg-[#14181b] border border-[#2f353b] p-1 shadow-[0_16px_40px_rgba(0,0,0,0.85)] z-50 ${
             columns === 2
-              ? "w-[316px] grid grid-cols-2 gap-0.5"
+              ? "w-[316px] grid grid-cols-2 gap-0.5 max-sm:fixed max-sm:inset-x-2 max-sm:top-14 max-sm:w-auto"
               : "min-w-[188px]"
           } ${align === "right" ? "right-0" : "left-0"}`}
         >
@@ -161,6 +163,7 @@ export default function TopBar({
   lessonLevel,
   muted,
   translating = false,
+  busy = false,
   onChangeLanguage,
   onChangeLevel,
   onReteachAtLevel,
@@ -221,7 +224,7 @@ export default function TopBar({
             value={language}
             options={languageOptions}
             columns={2}
-            disabled={translating}
+            disabled={translating || busy}
             onChange={onChangeLanguage}
           />
           {translating && (

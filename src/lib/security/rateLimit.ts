@@ -1,5 +1,6 @@
 interface Bucket {
   timestamps: number[];
+  windowMs: number;
 }
 
 const buckets = new Map<string, Bucket>();
@@ -10,27 +11,29 @@ const buckets = new Map<string, Bucket>();
 export function checkRateLimit(
   key: string,
   maxRequests = 30,
-  windowMs = 60_000
+  windowMs = 60_000,
+  cost = 1,
 ): { allowed: boolean; retryAfterSec: number } {
   const now = Date.now();
   const cutoff = now - windowMs;
-  const bucket = buckets.get(key) ?? { timestamps: [] };
+  const bucket = buckets.get(key) ?? { timestamps: [], windowMs };
   bucket.timestamps = bucket.timestamps.filter((t) => t > cutoff);
 
-  if (bucket.timestamps.length >= maxRequests) {
+  if (bucket.timestamps.length + cost > maxRequests) {
     const oldest = bucket.timestamps[0] ?? now;
     const retryAfterSec = Math.max(1, Math.ceil((oldest + windowMs - now) / 1000));
     buckets.set(key, bucket);
     return { allowed: false, retryAfterSec };
   }
 
-  bucket.timestamps.push(now);
+  for (let i = 0; i < cost; i++) bucket.timestamps.push(now);
   buckets.set(key, bucket);
 
   // Periodic cleanup to avoid unbounded map growth
   if (buckets.size > 2000) {
     for (const [k, b] of buckets.entries()) {
-      if (b.timestamps.length === 0 || b.timestamps[b.timestamps.length - 1] < cutoff) {
+      // Each bucket is kept for its own window, so a busy minute cannot wipe the hourly counts.
+      if (b.timestamps.length === 0 || b.timestamps[b.timestamps.length - 1] < now - b.windowMs) {
         buckets.delete(k);
       }
     }
@@ -51,9 +54,25 @@ export function getClientIp(request: Request): string {
   return "local";
 }
 
-export function checkGlobalBudget(
-  key: string,
-  maxPerHour = 150
-): { allowed: boolean; retryAfterSec: number } {
-  return checkRateLimit(`global:${key}`, maxPerHour, 3_600_000);
+/**
+ * What one paid route may spend: per visitor each hour, then everyone each hour and each day.
+ * The per-visitor numbers leave room for several people behind one shared Wi-Fi address.
+ */
+const BUDGETS = {
+  board: [40, 150, 500],
+  scene: [80, 600, 1500],
+  tts: [600, 1500, 6000],
+  "raise-hand": [60, 200, 800],
+  check: [80, 300, 1200],
+  // Counted per sentence.
+  translate: [400, 900, 3000],
+} as const;
+
+export function checkBudget(route: keyof typeof BUDGETS, ip: string, cost = 1): boolean {
+  const [each, hour, day] = BUDGETS[route];
+  return (
+    checkRateLimit(`hour:${route}:${ip}`, each, 3_600_000, cost).allowed &&
+    checkRateLimit(`global:${route}`, hour, 3_600_000, cost).allowed &&
+    checkRateLimit(`day:${route}`, day, 86_400_000, cost).allowed
+  );
 }
