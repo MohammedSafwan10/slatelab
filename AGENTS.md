@@ -76,6 +76,7 @@ Official Sarvam skills are in `.agents/skills/` (gitignored).
 - Validate every API input with zod, with length limits, a per-IP rate limit and, for any route that spends credits, a daily cap per visitor and in total (`checkBudget`).
 - Read secrets with `getSecret` from `astro:env/server`. `import.meta.env` copies them into the build.
 - Sign-in is Google only (Better Auth, `src/lib/auth/server.ts`). `src/middleware.ts` refuses guests on `/api/*` (except health, me and auth) and sets the security headers, so a new outside script, font or image host must be added to its policy. Call paid routes with `apiFetch` (`src/lib/api.ts`), which opens the sign-in box on a 401. Daily limits are per account in `src/lib/usage.ts`.
+- Visit counts come from Cloudflare Web Analytics (`CF_ANALYTICS_TOKEN`, `BaseLayout.astro`), off on `/admin`.
 - Accounts and usage live in one SQLite file (`DATA_DIR`). Changing what is collected means changing `src/pages/privacy.astro` too.
 - No raw model HTML. The one `dangerouslySetInnerHTML` is KaTeX with `trust: false` (`ChalkMath.tsx`).
 - `.env`, `.agents/`, `.claude/` and `skills-lock.json` stay gitignored.

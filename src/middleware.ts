@@ -4,15 +4,15 @@ import { visitor } from "@/lib/auth/server";
 /** API paths a guest may call. Everything else under /api costs credits or reads an account. */
 const OPEN = (path: string) => path === "/api/health" || path === "/api/me" || path.startsWith("/api/auth/");
 
-/** Only what the page really loads: its own files, Google Fonts and Google profile pictures. */
+/** Only what the page really loads: its own files, Google Fonts, Google profile pictures and Cloudflare analytics. */
 const POLICY = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: https://lh3.googleusercontent.com",
   "media-src 'self' data:",
-  "connect-src 'self'",
+  "connect-src 'self' https://cloudflareinsights.com",
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'self'",

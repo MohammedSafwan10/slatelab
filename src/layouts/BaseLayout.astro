@@ -1,6 +1,7 @@
 ---
 import "@/styles/global.css";
 import "katex/dist/katex.min.css";
+import { getSecret } from "astro:env/server";
 
 interface Props {
   title?: string;
@@ -10,6 +11,8 @@ const { title = "SlateLab: a live chalkboard teacher" } = Astro.props;
 const description = "Ask about a topic and watch it taught on a live chalkboard, with voice, pictures and a quiz, in English, Hinglish or an Indian language.";
 // Share cards need the full public address, which the server cannot tell from behind a proxy.
 const image = new URL("/og.png", Astro.site);
+// Cloudflare Web Analytics: no cookies. Off until a token is set, and never on the admin page.
+const analytics = Astro.url.pathname.startsWith("/admin") ? undefined : getSecret("CF_ANALYTICS_TOKEN");
 ---
 
 <!doctype html>
@@ -35,6 +38,7 @@ const image = new URL("/og.png", Astro.site);
       href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Kalam:wght@400;700&display=swap"
       rel="stylesheet"
     />
+    {analytics && <script is:inline defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: analytics })}></script>}
   </head>
   <body class="min-h-screen bg-[#121517] text-[#f2efe6] selection:bg-[#d99b3e] selection:text-[#17140f]">
     <slot />
