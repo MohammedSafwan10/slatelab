@@ -56,7 +56,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
   try {
     const client = getSarvamClient();
     const res = await client.textToSpeech.convert({
-      text,
+      // Bulbul spells "Chandrayaan-1" letter by letter. A space in place of the hyphen reads it as a name.
+      text: text.replace(/([A-Za-z]{2,})-(?=\d)/g, "$1 "),
       language_code: profile.ttsLanguageCode as never,
       model: "bulbul:v4-flash" as never,
       speaker: profile.speaker as never,
