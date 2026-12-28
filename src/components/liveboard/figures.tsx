@@ -226,6 +226,10 @@ function Tree({ o, p, seed }: Props) {
         const from = parents[i] >= 0 && parents[i] < i ? pos[parents[i]] : null;
         const narrow = o.h_ > 500;
         const w = narrow ? 176 : Math.min(250, Math.max(130, name.length * 18 + 30));
+        // Under a picture there is room for two lines, so a long name gets longer lines and smaller letters.
+        const base = narrow ? 30 : 36;
+        const per = pics[i] ? Math.max(narrow ? 11 : 15, Math.ceil(name.length / 2) + 3) : narrow ? 11 : 15;
+        const letters = pics[i] ? Math.min(base, (w - 12) / (per * 0.45)) : base;
         return (
           <g key={i}>
             {from && <Stroke shape={grid ? ["poly", [[0, from[1] + half], [0, y], [x - Math.sign(x) * (w / 2), y], [0, y]]] : ["line", from[0], from[1] + half, x, y - half - 2]} seed={seed + i + 40} p={q} color={MUTED} />}
@@ -233,7 +237,7 @@ function Tree({ o, p, seed }: Props) {
             <Stroke shape={["rect", x - w / 2, y - half, w, half * 2]} seed={seed + i} p={q} color={hot(o, i)} />
             <g opacity={q}>
               {pics[i] && <Doodle name={pics[i]} photo={photoOf(o, i)} x={x} y={y - 26} size={84} p={q} seed={seed + i * 7} />}
-              <Lines x={x} y={pics[i] ? y + 48 : y} text={name} size={narrow ? 30 : 36} color={hot(o, i)} max={narrow ? 11 : 15} />
+              <Lines x={x} y={pics[i] ? y + 48 : y} text={name} size={letters} color={hot(o, i)} max={per} />
             </g>
           </g>
         );

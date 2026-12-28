@@ -85,7 +85,7 @@ for (const lesson of LESSONS) {
     }
     const photos = {};
     for (const [title, person] of wanted) {
-      const photo = await findPhoto(title, person);
+      const photo = await findPhoto(title, lesson.topic, person);
       if (photo) photos[title] = photo;
       else console.log("  no photo:", title);
     }

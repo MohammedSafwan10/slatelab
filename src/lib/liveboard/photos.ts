@@ -32,11 +32,12 @@ async function query(params: Record<string, string>): Promise<any> {
 const plain = (html = "") => html.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&#0?39;/g, "'").replace(/\s+/g, " ").trim();
 
 /** Clef looks at the picture: is this the subject, and can it be made out when small? */
-async function looksRight(title: string, src: string, sure = 0.5): Promise<boolean> {
+async function looksRight(title: string, topic: string, src: string, sure = 0.5): Promise<boolean> {
   const res = (await getSarvamClient().decisions.create(
     {
       model: "clef",
-      state: `A school lesson wants a small picture of: ${title}.`,
+      // Without the topic, any country's parliament passes for "National Assembly".
+      state: `A school lesson on "${topic}" wants a small picture of: ${title}, as meant in that lesson.`,
       images: [src],
       questions: {
         shows: { type: "noul", instructions: "Would a student looking at this picture agree it clearly shows that subject?" },
@@ -80,7 +81,7 @@ async function openverse(url: string): Promise<Response | null> {
 }
 
 /** For things with no article of their own. Search results are noisy, so Clef has to be surer. */
-async function search(title: string): Promise<Photo | null> {
+async function search(title: string, topic: string): Promise<Photo | null> {
   // Only licences that allow reuse in any app, commercial or not.
   const found = await openverse(`${OPENVERSE}/images/?${new URLSearchParams({ q: title, license: "by,by-sa,cc0,pdm", page_size: "3" })}`);
   if (!found) return null;
@@ -89,7 +90,7 @@ async function search(title: string): Promise<Photo | null> {
     // One broken thumbnail does not end the search.
     const image = await openverse(`${OPENVERSE}/images/${encodeURIComponent(hit.id)}/thumb/`).catch(() => null);
     const src = image && (await inline(image));
-    if (!src || !(await looksRight(title, src, 0.7))) continue;
+    if (!src || !(await looksRight(title, topic, src, 0.7))) continue;
     const license = hit.license === "pdm" ? "Public domain" : hit.license === "cc0" ? "CC0" : `CC ${hit.license.toUpperCase()} ${hit.license_version ?? ""}`.trim();
     const page = hit.foreign_landing_url?.startsWith("https://") ? hit.foreign_landing_url : `https://openverse.org/image/${hit.id}`;
     return { src, credit: `${plain(hit.creator).slice(0, 40) || "Openverse"}, ${license}`, page };
@@ -97,7 +98,7 @@ async function search(title: string): Promise<Photo | null> {
   return null;
 }
 
-async function lookUp(title: string, person: boolean): Promise<Photo | null> {
+async function lookUp(title: string, topic: string, person: boolean): Promise<Photo | null> {
   const page = await query({ titles: title, redirects: "1", prop: "pageimages", piprop: "thumbnail|name", pithumbsize: "330", pilicense: "free" });
   const thumb = page?.thumbnail;
   if (!thumb?.source || !page.pageimage) return null;
@@ -114,16 +115,16 @@ async function lookUp(title: string, person: boolean): Promise<Photo | null> {
   if (!src) return null;
 
   // Clef often doubts portraits, and a person's own article picture is that person.
-  if (!person && !(await looksRight(title, src))) return null;
+  if (!person && !(await looksRight(title, topic, src))) return null;
   return { src, credit: `${artist}, ${license}`, page: String(file.descriptionurl ?? "") };
 }
 
-export function findPhoto(title: string, person: boolean): Promise<Photo | null> {
-  const key = `${title.toLowerCase()}:${person}`;
+export function findPhoto(title: string, topic: string, person: boolean): Promise<Photo | null> {
+  const key = `${title.toLowerCase()}:${topic.toLowerCase()}:${person}`;
   let hit = cache.get(key);
   if (!hit) {
     // A stranger's photo cannot be checked to be a particular person, so people come from Wikipedia only.
-    hit = lookUp(title, person).then((photo) => photo ?? (person ? null : search(title))).catch((error) => {
+    hit = lookUp(title, topic, person).then((photo) => photo ?? (person ? null : search(title, topic))).catch((error) => {
       console.warn("photo", title, error instanceof Error ? error.message : error);
       // A slow or busy service is tried again next time.
       cache.delete(key);

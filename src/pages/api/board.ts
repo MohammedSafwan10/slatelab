@@ -81,16 +81,22 @@ export const POST: APIRoute = async ({ request, locals }) => {
         // Photos arrive on their own, so a slow one never holds up the lesson.
         const photos = new Map<string, Promise<void>>();
         const kinds = new Map<string, string>();
+        const shown = new Set<string>();
+        const want = (title: string, person: boolean) => {
+          if (!title || photos.has(title) || photos.size >= 10) return;
+          photos.set(title, findPhoto(title, topic, person).then((photo) => {
+            // Two names can lead to one picture. Showing it twice says they are the same thing.
+            if (!photo || shown.has(photo.page)) return;
+            shown.add(photo.page);
+            send({ type: "photo", photos: { [title]: photo } });
+          }));
+        };
         const wantPhotos = (step: Step) => {
           for (const op of step.ops) {
             if (op.op !== "add" && op.op !== "set") continue;
             if (op.of) kinds.set(op.id, op.of.toLowerCase());
-            for (const title of op.wiki ?? []) {
-              if (!title || photos.has(title) || photos.size >= 10) continue;
-              photos.set(title, findPhoto(title, kinds.get(op.id) === "person").then((photo) => {
-                if (photo) send({ type: "photo", photos: { [title]: photo } });
-              }));
-            }
+            for (const title of op.wiki ?? []) want(title, kinds.get(op.id) === "person");
+            for (const actor of op.cast ?? []) want(actor.wiki ?? "", /^(person|man|woman|king|queen|leader)$/.test(actor.who));
           }
         };
         for await (const chunk of stream) {

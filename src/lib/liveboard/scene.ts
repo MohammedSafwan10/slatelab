@@ -346,7 +346,9 @@ export function applyStep(prev: BoardState, step: Step, tall = false): BoardStat
       const { at, ...patch } = rest as typeof rest & { at?: Place; kind?: Kind };
       const existing = objects.find((o) => o.id === id);
       if (existing) {
-        Object.assign(existing, patch, { kind: existing.kind });
+        // "set" sends the whole cast again, and may leave out an actor's photo title.
+        const cast = (patch as Partial<Obj>).cast?.map((a) => ({ ...a, wiki: a.wiki ?? existing.cast?.find((b) => b.id === a.id && b.who === a.who)?.wiki }));
+        Object.assign(existing, patch, cast && { cast }, { kind: existing.kind });
         Object.assign(existing, size(existing, tall));
       } else if (kindOfOp === "add") {
         if (pinned((patch as { kind: Kind }).kind)) continue;

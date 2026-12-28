@@ -41,6 +41,8 @@ const cast = z
       at: z.enum(SPOTS).catch("middle"),
       count: z.coerce.number().int().min(1).max(6).optional().catch(undefined),
       label: clip(20).optional(),
+      // Wikipedia title, for an actor that is one named real thing.
+      wiki: clip(80).optional().catch(undefined),
       fx: z.enum(EFFECTS).optional().catch(undefined),
     }).catch(null as never),
   )

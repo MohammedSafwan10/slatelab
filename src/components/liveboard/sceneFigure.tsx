@@ -4,7 +4,7 @@ import { stage, type Obj } from "@/lib/liveboard/scene";
 import type { Actor } from "@/lib/liveboard/types";
 import { CHALK, MUTED, OCHRE, Stroke, Text, seedOf } from "./chalk";
 import { Doodle, SPRITES } from "./sprites";
-import { ArtContext } from "./art";
+import { ArtContext, PhotoContext } from "./art";
 
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -20,8 +20,11 @@ const HUDDLE: Array<Array<[number, number]>> = [
 
 function Figurine({ actor, x, y, size, p, hot, dim }: { actor: Actor; x: number; y: number; size: number; p: number; hot: boolean; dim: boolean }) {
   const art = useContext(ArtContext);
+  const photos = useContext(PhotoContext);
+  // A photo is of one named thing, so a crowd stays drawn.
+  const photo = (actor.count ?? 1) === 1 && photos[actor.wiki ?? ""] ? actor.wiki : undefined;
   // A thing with no drawing is written once, on its own card, however many there are.
-  const written = !art[actor.who] && !(actor.who in SPRITES);
+  const written = !photo && !art[actor.who] && !(actor.who in SPRITES);
   const count = written ? 1 : (actor.count ?? 1);
   const each = count === 1 ? size * 0.92 : size * (count < 3 ? 0.52 : count < 5 ? 0.48 : 0.34);
   const seed = seedOf(actor.id + actor.who);
@@ -31,7 +34,7 @@ function Figurine({ actor, x, y, size, p, hot, dim }: { actor: Actor; x: number;
     <g transform={`translate(${x} ${y})`} opacity={actor.fx === "fade" ? 0.3 : dim ? 0.68 : 1}>
       <g className={motion}>
         {HUDDLE[count - 1].map(([dx, dy], i) => (
-          <Doodle key={i} name={written ? (actor.label ?? actor.who) : actor.who} x={dx * size} y={dy * size} size={each} p={p} seed={seed + i * 11} />
+          <Doodle key={i} name={written ? (actor.label ?? actor.who) : actor.who} x={dx * size} y={dy * size} size={photo ? each * 0.85 : each} photo={photo} p={p} seed={seed + i * 11} />
         ))}
       </g>
       {hot && <Stroke shape={["ellipse", 0, 0, size * 1.16, size * 1.06]} seed={seed + 70} p={p} color={OCHRE} width={4} />}

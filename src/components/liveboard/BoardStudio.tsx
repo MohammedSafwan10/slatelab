@@ -276,7 +276,7 @@ function Studio() {
 
   // Credit the photos on the board right now.
   const credits = board.objects
-    .flatMap((o) => o.wiki ?? [])
+    .flatMap((o) => [...(o.wiki ?? []), ...(o.cast ?? []).map((actor) => actor.wiki ?? "")])
     .map((title) => lesson.photos?.[title])
     .filter((photo, i, all): photo is Photo => Boolean(photo) && all.indexOf(photo) === i);
 
