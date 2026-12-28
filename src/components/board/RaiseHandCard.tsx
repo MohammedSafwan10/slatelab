@@ -6,6 +6,8 @@ import type { AnswerPart } from "@/components/liveboard/useAnswer";
 
 interface RaiseHandCardProps {
   topic: string;
+  /** The words of the photographed page, when the lesson teaches one. */
+  page?: string;
   language: LanguageCode;
   level: LessonLevel;
   sceneTitle: string;
@@ -35,6 +37,7 @@ const QUIET_BUTTON = "inline-flex h-9 shrink-0 cursor-pointer items-center gap-2
 /** The doubt panel. It takes the player's place under the chalk rail, so it never covers the board. */
 export default function RaiseHandCard({
   topic,
+  page,
   language,
   level,
   sceneTitle,
@@ -88,6 +91,7 @@ export default function RaiseHandCard({
         signal: controller.signal,
         body: JSON.stringify({
           topic: topic.slice(0, 200),
+          page,
           language,
           level,
           sceneTitle: sceneTitle.slice(0, 120),

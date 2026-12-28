@@ -28,6 +28,8 @@ interface Lesson {
   language: LanguageCode;
   level: LessonLevel;
   steps: Step[];
+  /** The words of the textbook page this lesson teaches. */
+  page?: string;
   /** Drawings looked up for the nouns in this lesson. */
   art?: Record<string, Art>;
   photos?: Record<string, Photo>;
@@ -347,7 +349,7 @@ function Studio() {
   };
 
   const teach = useCallback(
-    async (topic: string, atLevel: LessonLevel = level) => {
+    async (topic: string, atLevel: LessonLevel = level, page?: string) => {
       if (knowsMe && !me.user) {
         setSigningIn({ topic });
         return;
@@ -356,7 +358,7 @@ function Studio() {
       reset();
       const controller = new AbortController();
       abort.current = controller;
-      let draft: Lesson = { id: `${Date.now()}`, topic, language, level: atLevel, steps: [] };
+      let draft: Lesson = { id: `${Date.now()}`, topic, language, level: atLevel, steps: [], page };
       setLesson(draft);
       setLoading(true);
       setPlaying(true);
@@ -364,7 +366,7 @@ function Studio() {
         const res = await apiFetch("/api/board", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ topic, language, level: atLevel }),
+          body: JSON.stringify({ topic, language, level: atLevel, page }),
           signal: controller.signal,
         });
         // A proxy error page is not JSON.
@@ -565,7 +567,7 @@ function Studio() {
           setLevel(next);
           setRepicked(true);
         }}
-        onReteachAtLevel={() => void teach(lesson.topic, level)}
+        onReteachAtLevel={() => void teach(lesson.topic, level, lesson.page)}
         onToggleMute={() => {
           stop();
           setMuted((m) => !m);
@@ -592,6 +594,11 @@ function Studio() {
               }}
               onCancel={lesson.id ? () => setPrompting(false) : undefined}
               onTopic={(topic) => void teach(topic)}
+              onPage={(title, text) => void teach(title, level, text)}
+              allowPage={() => {
+                if (knowsMe && !me.user) setSigningIn({});
+                return !knowsMe || Boolean(me.user);
+              }}
               onStarter={(slug, topic) => void openStarter(slug, topic)}
             />
           </div>
@@ -600,7 +607,7 @@ function Studio() {
             <div className="font-chalk text-3xl text-[#98a0a6]">
               <p role="status">{error || "Picking up the chalk..."}</p>
               {error ? (
-                <button type="button" onClick={() => void teach(lesson.topic)} className="mt-4 cursor-pointer border border-[#e5ad54]/60 px-6 py-1.5 text-2xl text-[#e5ad54] hover:bg-[#e5ad54]/10">
+                <button type="button" onClick={() => void teach(lesson.topic, level, lesson.page)} className="mt-4 cursor-pointer border border-[#e5ad54]/60 px-6 py-1.5 text-2xl text-[#e5ad54] hover:bg-[#e5ad54]/10">
                   Try again
                 </button>
               ) : (
@@ -699,6 +706,7 @@ function Studio() {
           // A new step is a new doubt.
           key={`${lesson.id}-${index}`}
           topic={lesson.topic}
+          page={lesson.page}
           language={lesson.language}
           level={lesson.level}
           sceneTitle={slide?.chapter ?? lesson.topic}

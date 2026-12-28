@@ -81,6 +81,8 @@ export const RaiseHandRequestSchema = z.object({
   clickedElement: z.string().trim().max(120).optional(),
   recentNarration: z.string().trim().max(600).optional(),
   question: z.string().trim().min(2).max(500),
+  /** The photographed page this lesson teaches, if any. */
+  page: z.string().trim().max(5000).optional(),
   /** The last exchange, so "why?" has something to refer to. */
   previous: z.object({ question: z.string().max(500), answer: z.string().max(400) }).optional(),
 });

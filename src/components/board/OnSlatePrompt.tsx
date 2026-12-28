@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { CHALK, MUTED, OCHRE, Stroke } from "@/components/liveboard/chalk";
+import SnapPage from "./SnapPage";
 
 interface OnSlatePromptProps {
   recentTopics?: Array<{ id: string; topic: string; detail: string }>;
@@ -9,6 +10,9 @@ interface OnSlatePromptProps {
   /** Present only when there is a lesson to go back to. */
   onCancel?: () => void;
   onTopic: (topic: string) => void;
+  /** A photographed page, already read. */
+  onPage: (title: string, text: string) => void;
+  allowPage: () => boolean;
   /** A starter card: a lesson already recorded. */
   onStarter: (slug: string, topic: string) => void;
 }
@@ -89,7 +93,7 @@ const STARTERS = [
   },
 ];
 
-export default function OnSlatePrompt({ recentTopics = [], onSelectRecent, onCancel, onTopic, onStarter }: OnSlatePromptProps) {
+export default function OnSlatePrompt({ recentTopics = [], onSelectRecent, onCancel, onTopic, onPage, allowPage, onStarter }: OnSlatePromptProps) {
   const [topic, setTopic] = useState("");
 
   return (
@@ -134,6 +138,7 @@ export default function OnSlatePrompt({ recentTopics = [], onSelectRecent, onCan
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
+        <SnapPage onPage={onPage} allow={allowPage} />
       </form>
       <section aria-labelledby="starters" className="space-y-3">
         <h2 id="starters" className="text-sm text-[#98a0a6]">Start with one of these, no sign-in needed</h2>
