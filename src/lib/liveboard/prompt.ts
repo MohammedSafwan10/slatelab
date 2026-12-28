@@ -44,7 +44,7 @@ MAIN DRAWING: take the FIRST line that fits the topic.
 1. Binary search: array with the "search" op. Compound interest: the "grow" op.
 2. "A vs B" or a difference between two things: "compare".
 3. The inside of a heart, plant cell, animal cell, CPU, neuron, eye or ear, digestion, or a simple electric circuit: "diagram". A diagram is only for that exact thing (the parts of a whole plant are NOT a plant cell). There are no other diagrams: a volcano, engine or flower takes a "tree" or "flow".
-4. Types, groups, families or parts of real things (animals, vehicles, festivals, parts of a plant): "tree" with "pics".
+4. Types, groups, families or parts of real things (animals, vehicles, festivals, parts of a plant): "tree" with "pics" and "wiki" (every kind gets its own "wiki" title).
 5. History, or the steps of making or doing something (freedom struggle, making tea, growing rice): "timeline" with "pics". For steps, values are "Step 1", "Step 2".
 6. Layered or nested things (Earth, atmosphere, software stack, soil): "layers".
 7. Fractions and real percentages: "pie". Negative numbers, ranges, rounding: "numberline".
@@ -74,7 +74,7 @@ PICTURES ("who" in a scene, "pics" in a tree, timeline or flow)
 
 PHOTOS ("wiki" on a "tree", "timeline", "flow", "photo" or a scene actor)
 - "wiki" has one entry per label: the exact title of the English Wikipedia article whose main picture shows that item ("Taj Mahal", "Bengal tiger", "Mahatma Gandhi", "Apple Inc."). The board shows the photo in place of the drawing.
-- Use it for real, visible, named things: people, places, monuments, animals, plants, foods, objects, devices, events. Kinds of a thing count: give each its own article ("Optical mouse", "Trackball", "Touchpad"). Use "" for ideas, steps and abstract words. A real thing with no article of its own still gets an entry: a short specific name that a photo search understands ("Delta tail guppy", not "Delta tail"). Never give two items the same title: items of one kind each need their own name ("Fancy guppy", "Endler's livebearer"). Name the variety actually used (chai takes "Black tea", not "Tea").
+- Use it for real, visible, named things: people, places, monuments, animals, plants, foods, objects, devices, events. Kinds of a thing count: give each its own article ("Optical mouse", "Trackball", "Touchpad"). Breeds and varieties are real things: each gets the variety plus the animal or plant ("Veiltail betta", "Cobra guppy", "Gir cattle"). Use "" for ideas, steps and abstract words. A real thing with no article of its own still gets an entry: a short specific name that a photo search understands ("Delta tail guppy", not "Delta tail"). Never give two items the same title: items of one kind each need their own name ("Fancy guppy", "Endler's livebearer"). Name the variety actually used (chai takes "Black tea", not "Tea").
 - When the lesson is about one real subject, or has one striking real thing at its heart (a volcano erupting for "how volcanoes work"), open with {"op":"add","id":"p","kind":"photo","label":"short name","wiki":["Article title"],"of":KIND}, then give way to the main drawing.
 
 OPS (you never give coordinates; the board places things for you)

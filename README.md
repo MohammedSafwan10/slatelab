@@ -29,7 +29,7 @@ Built solo for the **Sarvam Year-End Hackathon (Dec 25–30, 2026)** · **Track 
 
 Pictures looked up by name are from [OpenMoji](https://openmoji.org), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). SlateLab redraws them in chalk, and those redrawn pictures are shared under the same license.
 
-Photos are free-licensed pictures: the Wikipedia article's own, or else a search on [Openverse](https://openverse.org) (needs `OPENVERSE_CLIENT_ID` and `OPENVERSE_CLIENT_SECRET`). Each is checked by Sarvam Clef (except portraits of people) and credited on the board.
+Photos are free-licensed pictures: the Wikipedia article's own, or else a search on [Openverse](https://openverse.org) (needs `OPENVERSE_CLIENT_ID` and `OPENVERSE_CLIENT_SECRET`), or else a Wikimedia Commons file whose name matches. Each is checked by Sarvam Clef (except portraits of people) and credited on the board.
 
 ---
 

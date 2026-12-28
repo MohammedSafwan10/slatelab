@@ -236,8 +236,8 @@ function Tree({ o, p, seed }: Props) {
             <Shade shape={["rect", x - w / 2 + 3, y - half + 3, w - 6, half * 2 - 6]} seed={seed + i} p={q} color={hot(o, i)} opacity={0.1} />
             <Stroke shape={["rect", x - w / 2, y - half, w, half * 2]} seed={seed + i} p={q} color={hot(o, i)} />
             <g opacity={q}>
-              {pics[i] && <Doodle name={pics[i]} photo={photoOf(o, i)} x={x} y={y - 26} size={84} p={q} seed={seed + i * 7} />}
-              <Lines x={x} y={pics[i] ? y + 48 : y} text={name} size={letters} color={hot(o, i)} max={per} />
+              {pics[i] && <Doodle name={pics[i]} photo={photoOf(o, i)} x={x} y={y - 30} size={80} p={q} seed={seed + i * 7} />}
+              <Lines x={x} y={pics[i] ? y + 49 : y} text={name} size={letters} color={hot(o, i)} max={per} />
             </g>
           </g>
         );

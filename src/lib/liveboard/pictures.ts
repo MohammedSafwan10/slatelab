@@ -90,7 +90,8 @@ export function picture(name: string, loose = true): Art | undefined {
 /**
  * Looks up the drawings for one lesson. In a tree, timeline or flow, an item with no drawing of its
  * own tries its label ("Clouds"), then its parent's drawing (a wired mouse is still a mouse), then
- * the one for its kind. A vague word draws nothing.
+ * the one for its kind. A vague word draws nothing. One drawing is never repeated across items:
+ * three identical fish say nothing about three kinds of fish, so the later ones keep just their names.
  */
 export function createPictures() {
   const sent = new Set<string>();
@@ -129,7 +130,15 @@ export function createPictures() {
         const shared = own || (solo ? "" : drawn[figure.parents?.[i] ?? -1] || kind);
         drawn.push(shared);
       });
-      op.pics = drawn;
+      // In a tree only the root may keep a repeated drawing, so no sibling looks singled out.
+      // Two names can lead to one drawing ("shark", "sharks"), so drawings are compared, not names.
+      const icons = drawn.map((name) => find(name) ?? find(slug(name).split("-").pop()!) ?? name);
+      const root = figure.parents?.filter((parent) => parent < 0).length === 1 ? figure.parents.findIndex((parent) => parent < 0) : -1;
+      op.pics = drawn.map((name, i) => {
+        if (!name || icons.indexOf(icons[i]) === icons.lastIndexOf(icons[i])) return name;
+        const keeps = figure.parents ? i === root : icons.indexOf(icons[i]) === i;
+        return keeps ? name : "";
+      });
     }
     return out;
   };

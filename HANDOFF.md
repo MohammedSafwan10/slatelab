@@ -9,7 +9,7 @@
 - Binary search and compound interest are computed and narrated by code.
 - Drawing kinds: box, circle, note, formula, array, bars, axes (with tangent), triangle, verdict, timeline, compare, cycle, tree, flow, wave, layers, pie/fraction, number line, picture scenes and labelled diagrams (heart, plant cell, animal cell, CPU, neuron, eye, ear, digestive system, circuit).
 - Scenes, trees, timelines and flows draw any noun that OpenMoji has. An item with no drawing of its own gets one for its kind (game, movie, person and so on).
-- Trees, timelines, flows, a large single "photo" figure and named scene actors show free Wikipedia photos, or else Openverse ones (not for people; keys `OPENVERSE_CLIENT_ID`/`SECRET`), checked by Clef and credited on the board.
+- Trees, timelines, flows, a large single "photo" figure and named scene actors show free Wikipedia photos, or else Openverse ones (not for people; keys `OPENVERSE_CLIENT_ID`/`SECRET`), or else a Wikimedia Commons file named like the thing, checked by Clef and credited on the board.
 - Chapter timeline, subtitles, voice speed, full screen, chalk and duster sounds.
 - Hosted from the `Dockerfile`: health route, security headers, icons, share card, 404 page.
 - Google sign-in (Better Auth, SQLite in `DATA_DIR`), daily limits per account, `/admin`, `/privacy`, `/terms`.

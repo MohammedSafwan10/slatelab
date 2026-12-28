@@ -36,6 +36,12 @@ const RequestSchema = z.object({
   level: LevelSchema,
 });
 
+/** "top 5 jails" must show five: the model tends to stop at four. */
+function howMany(topic: string): string {
+  const n = Number(/\btop\s*(\d{1,2})(?!\d)/i.exec(topic)?.[1] ?? 0);
+  return n >= 2 && n <= 8 ? `\nThe topic asks for ${n}: the main drawing must name exactly ${n} items, and the lesson must cover each one.` : "";
+}
+
 export const POST: APIRoute = async ({ request, locals }) => {
   const limit = checkRateLimit(`board:${locals.user!.id}`, 12, 60_000, locals.user!.admin);
   if (!limit.allowed) {
@@ -65,7 +71,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
             { role: "system", content: buildBoardPrompt(language, level) },
             {
               role: "user",
-              content: `Teach: ${topic}\nWrite every "say" in this language, whatever language the topic is typed in: ${VOICE_PROFILES[language].promptInstruction}\nEverything written on the board (chapter, labels, sub, notes) stays short English.${/compound(ed|ing)?\b.*interest|compound interest/i.test(topic) ? "\nThis is compound interest: the main drawing must be the \"grow\" op, with the principal, rate and years from the topic." : ""}${/\bvs\.?\b|\bversus\b|difference between/i.test(topic) ? "\nThis is a comparison: the main drawing must be a \"compare\" figure." : ""}`,
+              content: `Teach: ${topic}\nWrite every "say" in this language, whatever language the topic is typed in: ${VOICE_PROFILES[language].promptInstruction}\nEverything written on the board (chapter, labels, sub, notes) stays short English.${/compound(ed|ing)?\b.*interest|compound interest/i.test(topic) ? "\nThis is compound interest: the main drawing must be the \"grow\" op, with the principal, rate and years from the topic." : ""}${/\bvs\.?\b|\bversus\b|difference between/i.test(topic) ? "\nThis is a comparison: the main drawing must be a \"compare\" figure." : ""}${howMany(topic)}`,
             },
           ],
           temperature: 0.4,

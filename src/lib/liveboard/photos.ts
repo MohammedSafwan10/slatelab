@@ -1,6 +1,6 @@
 /**
  * A free photo for a named thing, checked by Clef before it reaches the board: the Wikipedia
- * article's picture first, then an Openverse search. Server only. Anything that goes wrong gives nothing, and the board keeps its drawing.
+ * article's picture first, then an Openverse search, then a Wikimedia Commons one. Server only. Anything that goes wrong gives nothing, and the board keeps its drawing.
  */
 import { getSecret } from "astro:env/server";
 import { getSarvamClient } from "@/lib/sarvam/client";
@@ -98,6 +98,36 @@ async function search(title: string, topic: string): Promise<Photo | null> {
   return null;
 }
 
+/** A search hit only counts for a variety if its file name says so: "a guppy" is not a "cobra guppy". */
+function named(file: string, title: string): boolean {
+  const name = file.toLowerCase().replace(/[^a-z0-9]+/g, "");
+  return title.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).every((word) => name.includes(word.replace(/s$/, "")));
+}
+
+/** Commons has many breeds and varieties that have no article and are not on Openverse. */
+async function commons(title: string, topic: string): Promise<Photo | null> {
+  const params = { action: "query", format: "json", formatversion: "2", generator: "search", gsrsearch: `${title} filetype:bitmap`, gsrnamespace: "6", gsrlimit: "8", prop: "imageinfo", iiprop: "extmetadata|url", iiurlwidth: "330" };
+  const url = `${API.replace("en.wikipedia", "commons.wikimedia")}?${new URLSearchParams(params)}`;
+  const ask = async () => (await (await get(url)).json()) as any;
+  let body = await ask();
+  // A busy search answers 200 with an error inside. Try once more, and never keep that as "no photo".
+  if (body.error) body = await new Promise((done) => setTimeout(done, 1500)).then(ask);
+  if (body.error) throw new Error(`Commons ${body.error.code}`);
+  const pages = (body.query?.pages ?? []) as any[];
+  for (const hit of pages.sort((a, b) => a.index - b.index).filter((x) => named(x.title, title)).slice(0, 3)) {
+    const file = hit.imageinfo?.[0];
+    const license = plain(file?.extmetadata?.LicenseShortName?.value);
+    if (!/^(CC0|Public domain|CC BY(-SA)? )/i.test(license) || !file.thumburl) continue;
+    const thumb = new URL(file.thumburl);
+    if (thumb.protocol !== "https:" || !thumb.hostname.endsWith(".wikimedia.org")) continue;
+    const src = await get(thumb.href).then(inline).catch(() => null);
+    if (!src || !(await looksRight(title, topic, src, 0.7))) continue;
+    const artist = plain(file.extmetadata.Artist?.value).slice(0, 40) || "Wikimedia Commons";
+    return { src, credit: `${artist}, ${license}`, page: String(file.descriptionurl ?? "") };
+  }
+  return null;
+}
+
 async function lookUp(title: string, topic: string, person: boolean): Promise<Photo | null> {
   const page = await query({ titles: title, redirects: "1", prop: "pageimages", piprop: "thumbnail|name", pithumbsize: "330", pilicense: "free" });
   const thumb = page?.thumbnail;
@@ -115,7 +145,8 @@ async function lookUp(title: string, topic: string, person: boolean): Promise<Ph
   if (!src) return null;
 
   // Clef often doubts portraits, and a person's own article picture is that person.
-  if (!person && !(await looksRight(title, topic, src))) return null;
+  // An article's own picture is rarely wrong, so it needs less certainty than a search hit.
+  if (!person && !(await looksRight(title, topic, src, 0.35))) return null;
   return { src, credit: `${artist}, ${license}`, page: String(file.descriptionurl ?? "") };
 }
 
@@ -124,7 +155,7 @@ export function findPhoto(title: string, topic: string, person: boolean): Promis
   let hit = cache.get(key);
   if (!hit) {
     // A stranger's photo cannot be checked to be a particular person, so people come from Wikipedia only.
-    hit = lookUp(title, topic, person).then((photo) => photo ?? (person ? null : search(title, topic))).catch((error) => {
+    hit = lookUp(title, topic, person).then((photo) => photo ?? (person ? null : search(title, topic).catch(() => null).then((found) => found ?? commons(title, topic)))).catch((error) => {
       console.warn("photo", title, error instanceof Error ? error.message : error);
       // A slow or busy service is tried again next time.
       cache.delete(key);
