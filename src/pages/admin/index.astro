@@ -22,7 +22,7 @@ const chosen = Astro.url.searchParams.get("user");
 const person = chosen ? account(chosen) : undefined;
 const list = person ? [] : accounts(search);
 const when = (at: number | string | null) => (at ? new Date(at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) : "never");
-const NAMES: Record<string, string> = { board: "Lesson", scene: "Quiz written", "raise-hand": "Question", check: "Quiz answer", translate: "Translation" };
+const NAMES: Record<string, string> = { board: "Lesson", page: "Photo read", scene: "Quiz written", "raise-hand": "Question", check: "Quiz answer", translate: "Translation" };
 const cell = "px-3 py-2.5 align-middle";
 const head = "px-3 py-2 text-left text-xs font-medium text-[#8e959b]";
 ---

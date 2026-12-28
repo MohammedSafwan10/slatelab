@@ -36,7 +36,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   const parsed = RequestSchema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Invalid lesson request." }, { status: 400 });
 
-  const over = spend(locals.user!, "board", { text: parsed.data.topic, language: parsed.data.language });
+  const over = spend(locals.user!, "board", { text: parsed.data.page ? `Textbook page: ${parsed.data.topic}` : parsed.data.topic, language: parsed.data.language });
   if (over) return Response.json({ error: over }, { status: 429 });
 
   const { topic, language, level, page } = parsed.data;
