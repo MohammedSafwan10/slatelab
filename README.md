@@ -20,6 +20,7 @@ Built solo for the **Sarvam Year-End Hackathon (Dec 25–30, 2026)** · **Track 
 - **Languages.** English, Hinglish, Hindi, Malayalam, Tamil, Telugu, Kannada, Bengali, Marathi, Gujarati and Punjabi.
 - **Then you try it.** Put a timeline in order, run a binary search or match a note by ear, using what the board just drew. Then a quiz graded by Sarvam Prism.
 - **Snap a textbook page** and the lesson teaches that page.
+- **Share** a finished lesson as a link that plays with voice, no sign-in needed.
 - **Raise Hand** at any moment to ask a question. The answer is drawn on a clean board while it is spoken, then the lesson board returns.
 - **Download notes** at the end of a lesson: a PDF revision sheet with the drawings, your doubts and the question you got wrong.
 - **Six recorded starter lessons** in English and Hinglish that play at once, without an account.

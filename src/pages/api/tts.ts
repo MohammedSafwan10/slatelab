@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { getSarvamClient } from "@/lib/sarvam/client";
+import { synthesize } from "@/lib/sarvam/speak";
 import { VOICE_PROFILES } from "@/lib/sarvam/voices";
 import { normalizeSarvamError } from "@/lib/sarvam/errors";
 import { checkRateLimit } from "@/lib/security/rateLimit";
@@ -54,18 +54,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (over) return Response.json({ error: over }, { status: 429 });
 
   try {
-    const client = getSarvamClient();
-    const res = await client.textToSpeech.convert({
-      // Bulbul spells "Chandrayaan-1" letter by letter. A space in place of the hyphen reads it as a name.
-      text: text.replace(/([A-Za-z]{2,})-(?=\d)/g, "$1 "),
-      language_code: profile.ttsLanguageCode as never,
-      model: "bulbul:v4-flash" as never,
-      speaker: profile.speaker as never,
-      pace,
-      enable_preprocessing: true,
-    });
-
-    const audioBase64 = res.audios?.[0];
+    const audioBase64 = await synthesize(text, language, pace);
     if (!audioBase64) {
       return Response.json(
         { error: "Bulbul TTS returned no audio." },

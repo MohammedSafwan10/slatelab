@@ -1,0 +1,13 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import BoardStudio from "@/components/liveboard/BoardStudio";
+import { sharedLesson } from "@/lib/share";
+
+const lesson = sharedLesson(Astro.params.id ?? "");
+if (!lesson) Astro.response.status = 404;
+---
+
+<BaseLayout title={lesson ? `${lesson.topic} | SlateLab` : "SlateLab"}>
+  <meta slot="head" name="robots" content="noindex" />
+  <BoardStudio client:only="react" />
+</BaseLayout>

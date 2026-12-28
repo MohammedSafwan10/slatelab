@@ -11,8 +11,8 @@ export default defineConfig({
   devToolbar: { enabled: false },
   adapter: node({
     mode: "standalone",
-    // The largest honest request is a translation of one lesson.
-    bodySizeLimit: 256 * 1024,
+    // A shared lesson carries its photos. Smaller limits for everything else are in src/middleware.ts.
+    bodySizeLimit: 8 * 1024 * 1024,
   }),
   integrations: [react()],
   vite: {

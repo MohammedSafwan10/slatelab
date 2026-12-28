@@ -15,6 +15,7 @@
 - Google sign-in (Better Auth, SQLite in `DATA_DIR`), daily limits per account, `/admin`, `/privacy`, `/terms`.
 - Six recorded starter lessons (English and Hinglish) that need no account or API call to play.
 - Textbook page to lesson: the home board takes a photo, `/api/page` reads it, `/api/board` teaches from the words (15 a day per account). The photo is not kept; its words stay in the browser with the lesson.
+- Share: a finished lesson becomes `/l/<id>`, watchable without sign-in. The server signs each streamed piece and stores a lesson only when its owner shares it (20 links a day). Voice is made on first play, kept, and counted against the owner. Starters, translated lessons and lessons made before this have no Share button. Admin can remove links; deleting the account removes them.
 - Raise Hand (the answer is drawn in up to 3 steps with the lesson's commands, words only if drawing fails; one follow-up of memory), "Your turn" activities, quiz graded by Sarvam Prism.
 - "Download notes" after a lesson (`LessonNotes.tsx`): the browser saves a PDF of the drawings, sentences, doubts and the missed quiz question. Checked in Chromium only.
 - English, Hinglish and 9 Indian languages, switchable mid-lesson.

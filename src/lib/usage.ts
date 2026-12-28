@@ -6,6 +6,8 @@ import { getDb } from "@/lib/db";
 /** For one account, and for everyone together, over 24 hours. */
 const BUDGETS = {
   board: [15, 500],
+  // Links made. Each link also costs its voice once, when first played.
+  share: [20, 300],
   // Photos of textbook pages that were read.
   page: [15, 400],
   // Each lesson needs a quiz, and another after a language switch.
@@ -58,6 +60,9 @@ const dropOld = () => void getDb().prepare("DELETE FROM usage WHERE user_id LIKE
 
 /** A deleted account keeps only the last day's counts, with no words, under that fingerprint. */
 export function forget(userId: string, email: string) {
+  // Their links stop working with the account.
+  getDb().prepare("DELETE FROM shared_voice WHERE share_id IN (SELECT id FROM shared WHERE user_id = ?)").run(userId);
+  getDb().prepare("DELETE FROM shared WHERE user_id = ?").run(userId);
   getDb().prepare("DELETE FROM usage WHERE user_id = ? AND at <= ?").run(userId, since());
   getDb().prepare("UPDATE usage SET user_id = ?, detail = NULL, language = NULL WHERE user_id = ?").run(gone(email), userId);
   dropOld();

@@ -6,6 +6,7 @@ import { refund, spend } from "@/lib/usage";
 import { LanguageCodeSchema, LevelSchema } from "@/lib/schemas/lesson";
 import { buildBoardPrompt } from "@/lib/liveboard/prompt";
 import { draw } from "@/lib/liveboard/draw";
+import { newLessonId, sign } from "@/lib/share";
 import { VOICE_PROFILES } from "@/lib/sarvam/voices";
 
 const RequestSchema = z.object({
@@ -47,10 +48,19 @@ export const POST: APIRoute = async ({ request, locals }) => {
     async start(controller) {
       const encoder = new TextEncoder();
       let count = 0;
-      const send = (msg: object) => {
-        if ((msg as { type?: string }).type === "step") count++;
+      // Each piece is signed, so that this lesson, and only this, can be shared later.
+      const lid = newLessonId();
+      const write = (msg: object) => {
         if (!cancelled) controller.enqueue(encoder.encode(`${JSON.stringify(msg)}\n`));
       };
+      const each = <T>(kind: string, entries: Record<string, T>) => Object.fromEntries(Object.entries(entries).map(([key, value]) => [key, sign(lid, kind, key, value)]));
+      const send = (msg: any) => {
+        if (msg.type === "step") msg = { ...msg, sig: sign(lid, "step", count++, msg.step) };
+        else if (msg.type === "art") msg = { ...msg, sigs: each("art", msg.art) };
+        else if (msg.type === "photo") msg = { ...msg, sigs: each("photo", msg.photos) };
+        write(msg);
+      };
+      send({ type: "lesson", lid, sig: sign(lid, "lesson", topic, language, level) });
       try {
         const drawn = await draw({
           system: buildBoardPrompt(language, level),

@@ -15,6 +15,7 @@ import Playground from "@/components/play/Playground";
 import { buildPlays, INVITE, type Play } from "@/lib/liveboard/play";
 import BoardCanvas from "./BoardCanvas";
 import { useAnswer } from "./useAnswer";
+import ShareButton from "./ShareButton";
 import { useNarration, unlockSound } from "./useNarration";
 import { applyStep, EMPTY, type BoardState } from "@/lib/liveboard/scene";
 import type { Art, Photo, Step } from "@/lib/liveboard/types";
@@ -40,7 +41,20 @@ interface Lesson {
   /** A starter lesson comes with its voice (words to file) and its activity's invitation. */
   voice?: Record<string, string>;
   invite?: string;
+  /** The server's signatures, which let this lesson be shared. */
+  seal?: Seal;
 }
+
+interface Seal {
+  lid: string;
+  sig: string;
+  steps: string[];
+  art: Record<string, string>;
+  photos: Record<string, string>;
+}
+
+/** The link this page was opened with, if it is a shared lesson. */
+const SHARED = /^\/l\/([\w-]+)\/?$/;
 
 const HISTORY = "slatelab:board_v1";
 const SETTINGS = "slatelab:settings";
@@ -147,7 +161,7 @@ function Studio() {
   const [rate, setRate] = useState(1);
   const [captions, setCaptions] = useState(() => readSetting(CAPTIONS) !== "off");
   useEffect(() => writeSetting(CAPTIONS, captions ? "on" : "off"), [captions]);
-  const [prompting, setPrompting] = useState(true);
+  const [prompting, setPrompting] = useState(() => !SHARED.test(location.pathname));
   const [index, setIndex] = useState(0);
   const [t, setT] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -227,11 +241,11 @@ function Studio() {
     setInvite("");
     let live = true;
     if (lesson.invite) setInvite(lesson.invite);
-    else if (firstPlay) void localInvite(firstPlay, lesson.language).then((text) => live && setInvite(text));
+    else if (firstPlay && !lesson.id.startsWith("shared-")) void localInvite(firstPlay, lesson.language).then((text) => live && setInvite(text));
     return () => {
       live = false;
     };
-  }, [firstPlay, lesson.language, lesson.invite]);
+  }, [firstPlay, lesson.id, lesson.language, lesson.invite]);
 
   // The timeline is the lesson's sentences, then the lab, then the quiz.
   const slides = useMemo(
@@ -278,6 +292,21 @@ function Studio() {
     >
       {printing ? "Preparing..." : "Download notes"}
     </button>
+  );
+
+  const quiet = "font-chalk shrink-0 cursor-pointer border border-[#3a4147] bg-[#141719] px-6 py-1.5 text-2xl text-[#f2efe6] hover:border-[#e5ad54] disabled:opacity-60";
+  const endButtons = (
+    <>
+      {lesson.seal && (
+        <ShareButton key={lesson.id} topic={lesson.topic} className={quiet} body={() => ({ topic: lesson.topic, language: lesson.language, level: lesson.level, seal: lesson.seal, steps: lesson.steps, art: lesson.art, photos: lesson.photos })} />
+      )}
+      {lesson.id.startsWith("shared-") && (
+        <button type="button" onClick={(e) => { e.stopPropagation(); stop(); setPlaying(false); setPrompting(true); window.history.replaceState(null, "", "/"); }} className={quiet}>
+          Make your own lesson
+        </button>
+      )}
+      {notesButton}
+    </>
   );
 
   // Credit the photos on the board right now.
@@ -356,6 +385,7 @@ function Studio() {
       }
       unlockSound();
       reset();
+      if (SHARED.test(location.pathname)) window.history.replaceState(null, "", "/");
       const controller = new AbortController();
       abort.current = controller;
       let draft: Lesson = { id: `${Date.now()}`, topic, language, level: atLevel, steps: [], page };
@@ -395,6 +425,16 @@ function Studio() {
           for (const line of lines) {
             if (!line) continue;
             const msg = JSON.parse(line);
+            if (msg.type === "lesson") {
+              draft = { ...draft, seal: { lid: msg.lid, sig: msg.sig, steps: [], art: {}, photos: {} } };
+              setLesson((l) => ({ ...l, seal: draft.seal }));
+              continue;
+            }
+            const seal = draft.seal;
+            if (seal) {
+              draft = { ...draft, seal: { ...seal, steps: msg.type === "step" ? [...seal.steps, msg.sig] : seal.steps, art: { ...seal.art, ...(msg.type === "art" ? msg.sigs : {}) }, photos: { ...seal.photos, ...(msg.type === "photo" ? msg.sigs : {}) } } };
+              setLesson((l) => ({ ...l, seal: draft.seal }));
+            }
             if (msg.type === "step") {
               draft = { ...draft, steps: [...draft.steps, msg.step] };
               setLesson((l) => ({ ...l, steps: draft.steps }));
@@ -439,6 +479,27 @@ function Studio() {
     setPlaying(true);
   };
 
+  useEffect(() => {
+    const id = SHARED.exec(location.pathname)?.[1];
+    if (!id) return;
+    void (async () => {
+      const res = await fetch(`/api/shared/${id}`).catch(() => null);
+      const found = res?.ok ? ((await res.json().catch(() => null)) as Omit<Lesson, "id"> | null) : null;
+      if (!found) {
+        setError(res?.status === 404 ? "This shared lesson is no longer here." : "Could not open this lesson. Reload to try again.");
+        return;
+      }
+      const voice = Object.fromEntries(found.steps.map((step, i) => [step.say, `/api/shared/${id}/voice/${i}`]));
+      setLesson({ ...found, id: `shared-${id}`, voice });
+      setLanguage(found.language);
+      // Paused: a browser only allows sound after a tap.
+      setIndex(0);
+      setT(1);
+      // Ask for the voice in order now, so it is ready by the time it is wanted.
+      for (const url of Object.values(voice)) await fetch(url).catch(() => null);
+    })();
+  }, []);
+
   const openStarter = async (slug: string, topic: string) => {
     unlockSound();
     const found = RECORDED.includes(language) ? await loadStarter(slug, language) : null;
@@ -480,7 +541,7 @@ function Studio() {
       setError("Could not switch language. Try again.");
       return;
     }
-    const moved = { ...lesson, id: lesson.id.replace("starter-", "from-"), language: lang, voice: undefined, invite: undefined, check: undefined, steps: lesson.steps.map((s, i) => ({ ...s, say: data.translations[`${i}`] ?? s.say })) };
+    const moved = { ...lesson, id: lesson.id.replace("starter-", "from-"), language: lang, voice: undefined, invite: undefined, check: undefined, seal: undefined, steps: lesson.steps.map((s, i) => ({ ...s, say: data.translations[`${i}`] ?? s.say })) };
     // The quiz is written for one language, so build it again.
     setLesson(moved);
     // The quiz slide is gone for now, so step back to the last board if the player was on it.
@@ -606,7 +667,9 @@ function Studio() {
           <div className="relative z-10 grid flex-1 place-items-center px-5 text-center">
             <div className="font-chalk text-3xl text-[#98a0a6]">
               <p role="status">{error || "Picking up the chalk..."}</p>
-              {error ? (
+              {error && SHARED.test(location.pathname) ? (
+                <a href="/" className="mt-4 inline-block border border-[#e5ad54]/60 px-6 py-1.5 text-2xl text-[#e5ad54] hover:bg-[#e5ad54]/10">Make your own lesson</a>
+              ) : error ? (
                 <button type="button" onClick={() => void teach(lesson.topic, level, lesson.page)} className="mt-4 cursor-pointer border border-[#e5ad54]/60 px-6 py-1.5 text-2xl text-[#e5ad54] hover:bg-[#e5ad54]/10">
                   Try again
                 </button>
@@ -682,13 +745,13 @@ function Studio() {
                     Next: quick check →
                   </button>
                 )}
-                {noted && notesButton}
+                {noted && endButtons}
               </div>
             )}
           </div>
         )}
         {/* A lesson with nothing after its last drawing offers the notes over the board. */}
-        {noted && onBoard && <div className="absolute bottom-2 right-3 z-20 sm:right-7">{notesButton}</div>}
+        {noted && onBoard && <div className="absolute bottom-2 right-3 z-20 flex flex-wrap justify-end gap-2 sm:right-7">{endButtons}</div>}
         {/* A lesson that stops part-way, or a language that would not switch, says so. */}
         {error && slide && !prompting && (
           <p role="alert" className="absolute left-1/2 top-2 z-30 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 border border-[#d96b52]/60 bg-[#1c2023] px-3 py-1 text-sm text-[#f28b82]">{error}</p>

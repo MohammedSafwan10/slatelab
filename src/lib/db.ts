@@ -26,6 +26,22 @@ export function getDb(): DatabaseSync {
     );
     CREATE INDEX IF NOT EXISTS usage_user ON usage (user_id, route, at);
     CREATE INDEX IF NOT EXISTS usage_route ON usage (route, at);
+    CREATE TABLE IF NOT EXISTS shared (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      lid TEXT NOT NULL,
+      topic TEXT NOT NULL,
+      language TEXT NOT NULL,
+      lesson TEXT NOT NULL,
+      at INTEGER NOT NULL,
+      UNIQUE (user_id, lid)
+    );
+    CREATE TABLE IF NOT EXISTS shared_voice (
+      share_id TEXT NOT NULL,
+      step INTEGER NOT NULL,
+      audio BLOB NOT NULL,
+      PRIMARY KEY (share_id, step)
+    );
   `);
   return db;
 }

@@ -31,6 +31,7 @@ Any AI coding agent working in this repository reads this file and [`HANDOFF.md`
 | `src/components/liveboard/` | `BoardStudio` (player), `BoardCanvas`, `figures`, `diagrams`, `sceneFigure`, `sprites` |
 | `src/lib/prompts/` | Quiz and Raise Hand prompts |
 | `src/pages/api/page.ts` | Reads a photographed textbook page (`SnapPage.tsx` shrinks and sends it) |
+| `src/lib/share.ts` | Signing, storing and reading shared lessons and their voice (server only) |
 | `src/lib/liveboard/draw.ts` | The drawing stream shared by lessons and Raise Hand (server only) |
 | `src/components/liveboard/useAnswer.ts` | Plays a drawn Raise Hand answer on its own board |
 
@@ -77,6 +78,7 @@ Official Sarvam skills are in `.agents/skills/` (gitignored).
 ## 5. Security and quality
 
 - No `eval()` or `new Function()`. Math goes through `src/lib/math/safeEval.ts`.
+- Guests may call `/api/shared/*` (read only). A lesson is stored only if every piece carries the server's signature; a change to what `/api/board` streams must keep `share.ts` in step. Body size limits are per path in `src/middleware.ts`.
 - Validate every API input with zod, with length limits, a per-IP rate limit and, for any route that spends credits, a daily cap per visitor and in total (`checkBudget`).
 - Read secrets with `getSecret` from `astro:env/server`. `import.meta.env` copies them into the build.
 - Sign-in is Google only (Better Auth, `src/lib/auth/server.ts`). `src/middleware.ts` refuses guests on `/api/*` (except health, me and auth) and sets the security headers, so a new outside script, font or image host must be added to its policy. Call paid routes with `apiFetch` (`src/lib/api.ts`), which opens the sign-in box on a 401. Daily limits are per account in `src/lib/usage.ts`; admins have none, but their use is still recorded.
