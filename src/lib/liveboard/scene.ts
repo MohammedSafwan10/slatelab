@@ -162,6 +162,7 @@ function size(o: Partial<Obj> & { kind: Kind }, tall: boolean): { w: number; h_:
       return { w: per * (cellWidth(o.values) + 8) + 8, h_: 190 + (Math.ceil(n / per) - 1) * 180 };
     }
     case "bars":
+      if (tall && (o.values?.length ?? 0) > 6) return { w: 560, h_: o.values!.length * 62 + 40 };
       return { w: Math.max(2, o.values?.length ?? 2) * 110 + 20, h_: 330 };
     case "axes":
       return { w: 640, h_: 440 };
@@ -378,7 +379,9 @@ export function applyStep(prev: BoardState, step: Step, tall = false): BoardStat
     } else if (op.op === "mark") marks = op.ids.filter(has);
     else if (op.op === "focus") focus = op.ids;
     else if (op.op === "remove") {
-      const gone = op.ids.filter((id) => !objects.some((o) => o.id === id && o.kind === "diagram"));
+      // A diagram stays unless the same step brings several new things to talk about, which would otherwise have no room.
+      const replaced = step.ops.filter((next) => next.op === "add" && NODES.includes(next.kind)).length > 1;
+      const gone = op.ids.filter((id) => replaced || !objects.some((o) => o.id === id && o.kind === "diagram"));
       objects = objects.filter((o) => !gone.includes(o.id));
       links = links.filter((l) => !gone.includes(l.from) && !gone.includes(l.to));
     }
@@ -391,6 +394,7 @@ export function applyStep(prev: BoardState, step: Step, tall = false): BoardStat
   // A newly added object must not start out dimmed.
   const added = objects.some((o) => !prev.objects.some((p) => p.id === o.id));
   if (added && !step.ops.some((op) => op.op === "focus")) focus = [];
+  else if (focus.length) focus = [...focus, ...objects.filter((o) => !prev.objects.some((p) => p.id === o.id)).map((o) => o.id)];
   // The camera follows whatever this sentence highlights.
   let zoom: BoardState["zoom"];
   for (const op of step.ops) {

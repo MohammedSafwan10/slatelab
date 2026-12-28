@@ -179,6 +179,31 @@ function Bars({ o, p, seed }: { o: Obj; p: number; seed: number }) {
   const values = (o.values ?? []).map((v) => Number(v) || 0);
   const max = Math.max(1e-9, ...values.map(Math.abs));
   const left = -(values.length * 110) / 2;
+  // A phone lays a long run of bars on their sides, so every number stays readable.
+  if (o.w < values.length * 110) {
+    return (
+      <>
+        {values.map((v, i) => {
+          const y = (i - (values.length - 1) / 2) * 62;
+          const w = (Math.abs(v) / max) * 290;
+          const hot = o.highlight?.includes(i);
+          return (
+            <g key={i}>
+              <Text x={-165} y={y + 9} size={28} anchor="end" color={MUTED}>{o.labels?.[i] ?? ""}</Text>
+              {w > 1 && (
+                <>
+                  <Shade shape={["rect", -150, y - 23, w, 46]} seed={seed + i} p={p} color={hot ? OCHRE : CHALK} opacity={hot ? 0.6 : 0.25} />
+                  <Stroke shape={["rect", -150, y - 23, w, 46]} seed={seed + i + 1} p={p} color={hot ? OCHRE : CHALK} />
+                  <Text x={-138 + w} y={y + 10} size={30} anchor="start">{fmt(v)}</Text>
+                </>
+              )}
+            </g>
+          );
+        })}
+        {o.label && <Text x={0} y={-o.h_ / 2} size={30}>{o.label}</Text>}
+      </>
+    );
+  }
   return (
     <>
       <Stroke shape={["line", left - 10, 110, -left + 10, 110]} seed={seed} p={p} color={MUTED} />

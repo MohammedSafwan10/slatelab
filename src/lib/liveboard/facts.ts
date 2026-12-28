@@ -43,19 +43,31 @@ function searchSteps(id: string, values: number[], target: number): Step[] {
   return steps;
 }
 
-/** One step per year, compound against simple interest. */
+/** The first years one by one, then the rest at once, then compound against simple interest. */
 function growthSteps(id: string, principal: number, rate: number, years: number): Step[] {
   const labels = Array.from({ length: years + 1 }, (_, i) => (i ? `year ${i}` : "start"));
   const at = (year: number) => principal * (1 + rate / 100) ** year;
   const steps: Step[] = [];
-  for (let year = 1; year <= years; year++) {
+  const filled = (year: number) => labels.map((_, i) => (i <= year ? Math.round(at(i)) : 0));
+  // A long run narrated year by year sends the learner to sleep.
+  const slow = years > 5 ? 3 : years;
+  for (let year = 1; year <= slow; year++) {
     const before = at(year - 1);
     const now = at(year);
     steps.push({
       say: `Year ${year}. We earn ${rate} percent of ${money(before)}, which is ${money(now - before)}, so we now have ${money(now)}.`,
       ops: [
-        { op: "set", id, values: labels.map((_, i) => (i <= year ? Math.round(at(i)) : 0)), labels, highlight: [year] },
+        { op: "set", id, values: filled(year), labels, highlight: [year] },
         { op: "add", id: `${id}_verdict`, kind: "verdict", label: `${money(before)} + ${money(now - before)} = ${money(now)}` },
+      ],
+    });
+  }
+  if (slow < years) {
+    steps.push({
+      say: `Keep going the same way, and after ${years} years the money has grown to ${money(at(years))}.`,
+      ops: [
+        { op: "set", id, values: filled(years), labels, highlight: [years] },
+        { op: "add", id: `${id}_verdict`, kind: "verdict", label: `year ${years}: ${money(at(years))}` },
       ],
     });
   }
@@ -102,7 +114,7 @@ export function createFacts() {
         });
         finished = true;
       } else if (op.op === "grow") {
-        const years = Math.min(6, Math.max(2, Math.round(op.years)));
+        const years = Math.min(10, Math.max(2, Math.round(op.years)));
         plain.push({
           op: "add",
           id: op.id,

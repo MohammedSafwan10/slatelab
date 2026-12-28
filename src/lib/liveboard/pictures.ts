@@ -10,7 +10,7 @@ const library = openmoji as unknown as { icons: Record<string, { body: string }>
 /** Everyday words whose drawing goes by another name. Only same-thing swaps belong here. */
 const SAME: Record<string, string> = {
   pigeon: "dove", human: "standing-person", man: "man-standing", woman: "woman-standing", germ: "microbe", bacterium: "microbe",
-  water: "droplet", "rain-drop": "droplet", forest: "evergreen-tree", bike: "bicycle", motorbike: "motorcycle", bus: "bus",
+  water: "droplet", tap: "droplet", "rain-drop": "droplet", forest: "evergreen-tree", bike: "bicycle", motorbike: "motorcycle", bus: "bus",
   train: "locomotive", aeroplane: "airplane", boat: "sailboat", "auto": "auto-rickshaw", rickshaw: "auto-rickshaw",
   earth: "globe-showing-asia-australia", moon: "crescent-moon", rain: "cloud-with-rain", money: "money-bag", rupee: "money-bag",
   hospital: "hospital", doctor: "health-worker", farmer: "farmer", teacher: "teacher", student: "student", king: "crown",
@@ -22,13 +22,13 @@ const SAME: Record<string, string> = {
   company: "office-building", brand: "office-building", app: "mobile-phone", website: "globe-with-meridians",
   sport: "trophy", football: "soccer-ball", festival: "party-popper", event: "spiral-calendar", war: "crossed-swords",
   law: "balance-scale", food: "pot-of-food", dish: "pot-of-food", animal: "paw-prints", idea: "light-bulb",
-  step: "gear", process: "gear", service: "gear", language: "speech-balloon", science: "microscope", thing: "package",
+  language: "speech-balloon", science: "microscope", thing: "package",
   device: "desktop-computer", tool: "hammer-and-wrench", plant: "seedling", touchpad: "computer-mouse", trackpad: "computer-mouse",
   insect: "bug", bee: "honeybee", monkey: "monkey", hen: "chicken", buffalo: "water-buffalo", computer: "desktop-computer",
 };
 
 /** Words that name no particular thing. Their drawing would only be filler repeated across boxes. */
-const VAGUE = new Set(["idea", "object", "thing"]);
+const VAGUE = new Set(["idea", "object", "thing", "step", "process", "service"]);
 
 /** Kinds whose labels are names: "Apple" the company is not the fruit. */
 const NAMED = new Set(["game", "movie", "song", "person", "team", "city", "country", "company", "app", "website"]);

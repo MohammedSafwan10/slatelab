@@ -78,7 +78,7 @@ export default function Scene({ o, p }: { o: Obj; p: number }) {
           if (along <= 0 || along >= length - out - into || Math.abs(off) >= c.size * 0.6) continue;
           // Level arrows go over the top, because captions sit underneath.
           const side = Math.abs(off) > 30 ? -Math.sign(off) : ux > 0.2 ? -1 : 1;
-          const reach = side * (c.size * 0.7 + 50) + off;
+          const reach = side * (c.size * 0.55 + 34) + off;
           if (Math.abs(reach) > Math.abs(bow)) bow = reach;
         }
         // The control point sits twice as far out as the curve itself reaches.

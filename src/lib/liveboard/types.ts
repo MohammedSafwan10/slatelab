@@ -14,7 +14,7 @@ export const SPRITE_NAMES = [
   "person", "people", "virus", "bacteria", "antibody", "cell", "syringe", "pill", "shield", "lungs", "heart", "brain",
   "house", "school", "shop", "bank", "factory", "coin", "moneybag", "tree", "plant", "sun", "cloud", "drop", "fire", "wind", "bolt",
   "car", "truck", "ship", "plane", "tank", "filter", "rocket", "satellite", "tower", "phone", "laptop", "server", "router", "database", "robot",
-  "lock", "key", "mail", "package", "book", "bulb", "gear", "battery", "magnet", "atom", "globe", "apple", "clock", "balance", "cpu",
+  "lock", "key", "mail", "package", "book", "bulb", "gear", "battery", "magnet", "atom", "globe", "apple", "clock", "balance", "cpu", "black hole",
 ] as const;
 export type SpriteName = (typeof SPRITE_NAMES)[number];
 export const SPOTS = ["left", "middle", "right", "top", "bottom"] as const;

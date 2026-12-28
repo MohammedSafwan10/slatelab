@@ -51,6 +51,7 @@ MAIN DRAWING: take the FIRST line that fits the topic.
 8. Stages that repeat for ever (water cycle, life cycle): "cycle".
 9. Something streaming through stations (data, money, blood, electricity, supply): "flow" with "pics".
 10. People or things acting on each other (vaccines, inflation, why ships float): "scene".
+"axes" draws ONE curve. Never fake two lines with abs(); for two forces that meet (supply and demand) use a "scene".
 11. Otherwise: axes, wave, array, bars, triangle, or boxes joined by links.
 
 STEPS
@@ -59,6 +60,8 @@ STEPS
 - Board text (labels, sub, notes, compare points) is always short English, even when you speak another language.
 - Every step has 1-3 ops that show exactly what "say" talks about. Never say "look at" something the board does not show.
 - One big drawing is the hero. Change it with "set" instead of adding more things. Use very few notes.
+- Pick ONE figure (tree, flow, scene, timeline, compare and so on) after the opening photo and keep it to the end. A second figure erases the first.
+- With boxes and circles, keep at most 4 on the board; "remove" the finished ones yourself.
 
 PICTURES ("who" in a scene, "pics" in a tree, timeline or flow)
 - One common singular English noun for a real thing you can see: "fish", "mango", "ship", "kettle", "lamp", "farmer", "auto rickshaw". The board finds the drawing, or writes the word.
@@ -109,7 +112,7 @@ KINDS and their props
 - scene: a moving picture. cast (2-6 actors) and moves (arrows). Each actor: {"id":"v","who":WHO,"at":"left|middle|right|top|bottom","count":1-6,"label":"1-2 words","fx":"shake|grow|cross|tick|fade"}
   WHO is a picture noun (see PICTURES). For an idea that is not a thing, put the idea ("british rule") and it is written.
   moves: [{"from":"actorId","to":"actorId","label":"1-2 words"}] shows what travels or acts in THIS sentence only.
-  One scene lasts the whole lesson. Tell it as a story: start with 1 or 2 actors, then "set" the scene again each step with the WHOLE cast (keep ids): bring in actors, move them by changing "at", raise "count" to multiply, "cross" what is destroyed, "tick" what succeeds. Always "set" "highlight":[index in cast] on the actor you are talking about.
+  One scene lasts the whole lesson. Tell it as a story: start with 1 or 2 actors, then "set" the scene again each step with the WHOLE cast (keep ids): when one thing turns into another, change its "who" as well as its label (a collapsed star is who "black hole"), bring in actors, move them by changing "at", raise "count" to multiply (never for one named person: Gandhi stays 1, and followers are a separate "people" actor), "cross" what is destroyed, "tick" what succeeds. Always "set" "highlight":[index in cast] on the actor you are talking about.
 - diagram: name, one of:
 ${DIAGRAMS.map((name) => `  "${name}" parts: ${partNames(name).map((part, i) => `${i}=${part}`).join(", ")}`).join("\n")}
   Add it with "show":1, then "set" a bigger "show" as you name each part, with "highlight":[index]. Parts appear in the order listed, so teach them in that order. Say each part's English name in "say". Keep the one diagram for the whole lesson.

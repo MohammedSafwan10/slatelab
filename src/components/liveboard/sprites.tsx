@@ -92,6 +92,7 @@ export const SPRITES: Record<SpriteName, Sprite> = {
   globe: { tone: BLUE, body: [o(0, 0, 42)], lines: [o(0, 0, 18, 42), "M-42 0 H42 M-36 -22 H36 M-36 22 H36"] },
   apple: { tone: RED, body: ["M0 -20 C-18 -34 -44 -20 -40 8 C-36 36 -16 48 0 38 C16 48 36 36 40 8 C44 -20 18 -34 0 -20 Z"], lines: ["M0 -20 Q0 -36 10 -44", "M4 -32 q14 -12 24 -4 q-12 12 -24 4"] },
   clock: { tone: CHALK, body: [o(0, 0, 42)], lines: ["M0 -28 V0 L20 12", "M0 -42 v7 M0 42 v-7 M-42 0 h7 M42 0 h-7"] },
+  "black hole": { tone: OCHRE, lines: [o(0, 0, 17), o(0, 0, 27), "M0 -36 C24 -36 40 -18 36 6", "M0 36 C-24 36 -40 18 -36 -6"] },
   balance: { tone: OCHRE, body: ["M-46 8 H-14 Q-30 30 -46 8 Z", "M14 8 H46 Q30 30 14 8 Z"], lines: ["M0 -38 V38 M-20 42 H20 M-30 -28 H30", "M-30 -28 L-46 8 M-30 -28 L-14 8 M30 -28 L14 8 M30 -28 L46 8"] },
   cpu: { tone: GREEN, body: [r(-28, -28, 56, 56)], lines: [r(-13, -13, 26, 26), "M-14 -28 V-44 M0 -28 V-44 M14 -28 V-44 M-14 28 V44 M0 28 V44 M14 28 V44", "M-28 -14 H-44 M-28 0 H-44 M-28 14 H-44 M28 -14 H44 M28 0 H44 M28 14 H44"] },
 };

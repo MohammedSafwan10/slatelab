@@ -65,7 +65,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
             { role: "system", content: buildBoardPrompt(language, level) },
             {
               role: "user",
-              content: `Teach: ${topic}${/\bvs\.?\b|\bversus\b|difference between/i.test(topic) ? "\nThis is a comparison: the main drawing must be a \"compare\" figure." : ""}`,
+              content: `Teach: ${topic}\nWrite every "say" in this language, whatever language the topic is typed in: ${VOICE_PROFILES[language].promptInstruction}\nEverything written on the board (chapter, labels, sub, notes) stays short English.${/compound(ed|ing)?\b.*interest|compound interest/i.test(topic) ? "\nThis is compound interest: the main drawing must be the \"grow\" op, with the principal, rate and years from the topic." : ""}${/\bvs\.?\b|\bversus\b|difference between/i.test(topic) ? "\nThis is a comparison: the main drawing must be a \"compare\" figure." : ""}`,
             },
           ],
           temperature: 0.4,
