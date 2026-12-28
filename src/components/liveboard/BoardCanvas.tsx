@@ -103,8 +103,13 @@ function Triangle({ o, p, seed }: { o: Obj; p: number; seed: number }) {
   return (
     <g transform={`translate(${-A / 2} ${B / 2})`}>
       <Stroke shape={["poly", [[0, 0], [A, 0], [0, -B]]]} seed={seed} p={p} width={4} />
-      <Text x={A / 2} y={-22} size={36}>{`a = ${fmt(a)}`}</Text>
-      <Text x={10} y={-B / 2} size={36} anchor="start">{`b = ${fmt(b)}`}</Text>
+      {/* The triangle is too narrow for words. With squares, each side's sum is written in its own square. */}
+      {!o.squares && (
+        <>
+          <Text x={A / 2} y={28} size={36}>{`a = ${fmt(a)}`}</Text>
+          <Text x={-14} y={-B / 2} size={36} anchor="end">{`b = ${fmt(b)}`}</Text>
+        </>
+      )}
       {o.squares && (
         <>
           <Shade shape={["rect", 0, 0, A, A]} seed={seed + 1} p={p} color={OCHRE} />
@@ -114,9 +119,9 @@ function Triangle({ o, p, seed }: { o: Obj; p: number; seed: number }) {
           <Stroke shape={["rect", -B, -B, B, B]} seed={seed + 2} p={p} color={OCHRE} />
           <Stroke shape={["poly", [[A, 0], [A + B, -A], [B, -B - A], [0, -B]]]} seed={seed + 3} p={p} color={CHALK} />
           <g opacity={p}>
-            <Text size={48} x={A / 2} y={A / 2} color={OCHRE}>{fmt(a * a)}</Text>
-            <Text size={48} x={-B / 2} y={-B / 2} color={OCHRE}>{fmt(b * b)}</Text>
-            <Text size={48} x={(A + B) / 2} y={-(A + B) / 2}>{fmt(c2)}</Text>
+            <Text size={40} x={A / 2} y={A / 2} color={OCHRE}>{`a² = ${fmt(a * a)}`}</Text>
+            <Text size={40} x={-B / 2} y={-B / 2} color={OCHRE}>{`b² = ${fmt(b * b)}`}</Text>
+            <Text size={40} x={(A + B) / 2} y={-(A + B) / 2}>{`c² = ${fmt(c2)}`}</Text>
           </g>
         </>
       )}

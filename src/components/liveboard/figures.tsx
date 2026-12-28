@@ -155,7 +155,7 @@ function Cycle({ o, p, seed }: Props) {
   return (
     <>
       {complete && !still() && (
-        <circle r={11} fill={OCHRE}>
+        <circle className="orbit" r={11} fill={OCHRE}>
           <animateMotion dur="7s" repeatCount="indefinite" path={`M0 ${-ry} A${rx} ${ry} 0 1 1 -0.1 ${-ry} Z`} />
         </circle>
       )}

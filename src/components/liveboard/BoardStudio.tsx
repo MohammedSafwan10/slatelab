@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { Loader2, Play as PlayIcon } from "lucide-react";
+import LessonNotes, { type Doubt, type Mistake } from "./LessonNotes";
 import SignInDialog from "@/components/account/SignInDialog";
 import { fetchMe, GUEST, takePendingTopic, type Me } from "@/lib/account";
 import { SIGN_IN_EVENT } from "@/lib/api";
@@ -30,6 +31,9 @@ interface Lesson {
   art?: Record<string, Art>;
   photos?: Record<string, Photo>;
   check?: Scene;
+  /** What this learner asked and got wrong, for their notes. */
+  doubts?: Doubt[];
+  mistake?: Mistake;
   /** A starter lesson comes with its voice (words to file) and its activity's invitation. */
   voice?: Record<string, string>;
   invite?: string;
@@ -153,6 +157,7 @@ function Studio() {
   const [recent, setRecent] = useState<Lesson[]>([]);
   /** The lesson whose quiz is being written. */
   const [quizFor, setQuizFor] = useState("");
+  const [printing, setPrinting] = useState(false);
   const abort = useRef<AbortController | null>(null);
   /** Whether the lesson was playing when the timeline was grabbed. */
   const scrubbing = useRef<boolean | null>(null);
@@ -250,6 +255,24 @@ function Studio() {
   const startOf = (i: number) => slides.slice(0, i).reduce((sum, s) => sum + s.sec, 0);
   const total = startOf(slides.length);
   const elapsed = startOf(index) + (slide ? slide.sec * (onBoard ? t : 1) : 0);
+
+  // Notes are offered once the lesson has been taught.
+  const noted = !prompting && !asking && !loading && steps.length > 0 && (!onBoard || (!playing && index >= slides.length - 1));
+  const notesButton = (
+    <button
+      type="button"
+      disabled={printing}
+      onClick={(e) => {
+        e.stopPropagation();
+        stop();
+        setPlaying(false);
+        setPrinting(true);
+      }}
+      className="font-chalk shrink-0 cursor-pointer border border-[#3a4147] bg-[#141719] px-6 py-1.5 text-2xl text-[#f2efe6] hover:border-[#e5ad54] disabled:opacity-60"
+    >
+      {printing ? "Preparing..." : "Download notes"}
+    </button>
+  );
 
   // Credit the photos on the board right now.
   const credits = board.objects
@@ -626,16 +649,29 @@ function Studio() {
               </ArtContext.Provider>
             )}
             {/* The activity waits for the learner, so there is always a clear way on. */}
-            {slide.kind === "lab" && lesson.check && (
-              <button type="button" onClick={() => goTo(index + 1, true)} className="font-chalk mx-auto mt-3 shrink-0 cursor-pointer border border-[#e5ad54]/60 px-6 py-1.5 text-2xl text-[#e5ad54] hover:bg-[#e5ad54]/10">
-                Next: quick check →
-              </button>
-            )}
             {slide.kind === "check" && lesson.check && (
-              <MasteryCheckScene key={lesson.check.check?.prompt} topic={lesson.topic} scene={lesson.check} onReplayLesson={() => goTo(0, true)} />
+              <MasteryCheckScene
+                key={lesson.check.check?.prompt}
+                topic={lesson.topic}
+                scene={lesson.check}
+                onReplayLesson={() => goTo(0, true)}
+                onMistake={(mistake) => setLesson((l) => ({ ...l, mistake }))}
+              />
+            )}
+            {(noted || (slide.kind === "lab" && lesson.check)) && (
+              <div className="mt-3 flex shrink-0 flex-wrap justify-center gap-3">
+                {slide.kind === "lab" && lesson.check && (
+                  <button type="button" onClick={() => goTo(index + 1, true)} className="font-chalk cursor-pointer border border-[#e5ad54]/60 px-6 py-1.5 text-2xl text-[#e5ad54] hover:bg-[#e5ad54]/10">
+                    Next: quick check →
+                  </button>
+                )}
+                {noted && notesButton}
+              </div>
             )}
           </div>
         )}
+        {/* A lesson with nothing after its last drawing offers the notes over the board. */}
+        {noted && onBoard && <div className="absolute bottom-2 right-3 z-20 sm:right-7">{notesButton}</div>}
         {/* A lesson that stops part-way, or a language that would not switch, says so. */}
         {error && slide && !prompting && (
           <p role="alert" className="absolute left-1/2 top-2 z-30 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 border border-[#d96b52]/60 bg-[#1c2023] px-3 py-1 text-sm text-[#f28b82]">{error}</p>
@@ -671,7 +707,25 @@ function Studio() {
           onAddMarginNote={(text) => setNote({ text, index })}
           onSpeakText={(text) => speak(text, () => {}, () => {})}
           onStopSpeaking={stop}
+          onAnswered={(doubt) => setLesson((l) => ({ ...l, doubts: [...(l.doubts ?? []), doubt].slice(-8) }))}
         />
+      )}
+
+      {printing && (
+        <ArtContext.Provider value={lesson.art ?? {}}>
+          <PhotoContext.Provider value={lesson.photos ?? {}}>
+            <LessonNotes
+              topic={lesson.topic}
+              steps={steps}
+              // The sheet is a wide page, whatever shape the screen is.
+              states={steps.reduce<BoardState[]>((all, step) => [...all, applyStep(all[all.length - 1] ?? EMPTY, step, false)], [])}
+              doubts={lesson.doubts}
+              mistake={lesson.mistake}
+              credits={[...new Set(Object.values(lesson.photos ?? {}).map((photo) => photo.credit))]}
+              onDone={() => setPrinting(false)}
+            />
+          </PhotoContext.Provider>
+        </ArtContext.Provider>
       )}
 
       {signingIn && <SignInDialog topic={signingIn.topic} onClose={() => setSigningIn(null)} />}

@@ -7,6 +7,8 @@ interface MasteryCheckSceneProps {
   topic: string;
   scene: Scene;
   onReplayLesson: () => void;
+  /** A wrong answer goes into the learner's notes. */
+  onMistake: (mistake: { question: string; yours: string; right?: string; why: string }) => void;
 }
 
 interface Grade {
@@ -20,6 +22,7 @@ export default function MasteryCheckScene({
   topic,
   scene,
   onReplayLesson,
+  onMistake,
 }: MasteryCheckSceneProps) {
   const check = scene.check;
   const [answer, setAnswer] = useState("");
@@ -30,12 +33,16 @@ export default function MasteryCheckScene({
 
   if (!check) return null;
 
+  const missed = (yours: string) =>
+    check && onMistake({ question: check.prompt, yours, right: check.correct, why: check.expectedConcept });
+
   async function evaluateAnswer(submittedText: string) {
     if (!submittedText.trim() || !check || loading) return;
     // A tapped choice is either the right one or not. Only the learner's own words need a model.
     if (check.correct && check.quickChoices?.includes(submittedText)) {
       setError(null);
       setResult({ understood: submittedText === check.correct, close: false });
+      if (submittedText !== check.correct) missed(submittedText);
       return;
     }
     setLoading(true);
@@ -56,6 +63,7 @@ export default function MasteryCheckScene({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Could not check your answer. Try again.");
       setResult({ ...(data as Grade), prism: true });
+      if (!(data as Grade).understood) missed(submittedText.trim());
     } catch (e) {
       setError(e instanceof TypeError ? "No connection. Check your internet and try again." : e instanceof Error ? e.message : "Could not check your answer.");
     } finally {

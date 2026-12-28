@@ -15,6 +15,7 @@
 - Google sign-in (Better Auth, SQLite in `DATA_DIR`), daily limits per account, `/admin`, `/privacy`, `/terms`.
 - Six recorded starter lessons (English and Hinglish) that need no account or API call to play.
 - Raise Hand (quick questions, one follow-up of memory), "Your turn" activities, quiz graded by Sarvam Prism.
+- "Download notes" after a lesson (`LessonNotes.tsx`): the browser saves a PDF of the drawings, sentences, doubts and the missed quiz question. Checked in Chromium only.
 - English, Hinglish and 9 Indian languages, switchable mid-lesson.
 
 ## Known gaps

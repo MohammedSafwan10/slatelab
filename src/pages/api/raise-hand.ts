@@ -86,7 +86,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
       if (!cleaned || cleaned.startsWith("{")) {
         return Response.json({ error: "Your teacher could not answer. Try again." }, { status: 502 });
       }
-      answer = { answer: cleaned.slice(0, 700) };
+      // The model sometimes writes the two fields as labelled lines. The labels must not be read out.
+      const [text = "", note] = cleaned.split(/\s*\bmarginNote\s*:\s*/i);
+      answer = { answer: text.replace(/^answer\s*:\s*/i, "").slice(0, 700), marginNote: note?.trim().slice(0, 60) };
     }
     const reply = { ...answer, marginNote: answer.marginNote ?? "" };
 

@@ -268,3 +268,58 @@ input[type="range"].slate-slider:focus-visible {
     animation: none;
   }
 }
+
+/* Lesson notes: laid out off screen, then printed on their own, in dark ink on white paper. */
+.notes {
+  position: fixed;
+  top: 0;
+  left: -10000px;
+  width: 680px;
+  color: #1d2226;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.notes header { border-bottom: 2px solid #9a6412; margin-bottom: 14px; }
+.notes h1 { font: 700 34px/1.2 "Caveat", "Kalam", cursive; margin: 0; }
+.notes h1::first-letter { text-transform: uppercase; }
+.notes header p, .notes footer { color: #5b646b; font-size: 11px; }
+.notes header p { margin: 2px 0 6px; }
+.notes h2 { font: 700 24px/1.2 "Caveat", "Kalam", cursive; color: #9a6412; margin: 0 0 4px; }
+.notes section { margin-bottom: 18px; }
+.notes h2 { break-after: avoid; }
+.notes footer { break-before: avoid; }
+.notes p, .notes-board { break-inside: avoid; }
+.notes section p { margin: 4px 0 8px; }
+.notes-rule { border: 1.5px solid #9a6412; border-radius: 6px; padding: 8px 12px; margin: 0 0 16px; }
+.notes-board { width: 680px; height: 270px; }
+.notes * { animation: none !important; transition: none !important; }
+/* A dot travelling round a cycle would print as a stray blot. */
+.notes .orbit { display: none; }
+/* The paper grain filter would turn the drawing into a blurry bitmap. */
+.notes svg g[filter] { filter: none; }
+.notes [fill="#f2efe6"] { fill: #1d2226; }
+.notes [stroke="#f2efe6"] { stroke: #1d2226; }
+.notes [fill="#e5ad54"], .notes [fill="#d99b3e"] { fill: #9a6412; }
+.notes [stroke="#e5ad54"], .notes [stroke="#d99b3e"] { stroke: #9a6412; }
+.notes [fill="#98a0a6"], .notes [fill="#b9bfc4"], .notes [fill="#d5d9dc"], .notes [fill="#8a9298"] { fill: #5b646b; }
+.notes [stroke="#98a0a6"], .notes [stroke="#b9bfc4"], .notes [stroke="#d5d9dc"], .notes [stroke="#8a9298"] { stroke: #5b646b; }
+.notes [fill="#8fb3d9"] { fill: #2d5f91; }
+.notes [stroke="#8fb3d9"] { stroke: #2d5f91; }
+.notes [fill="#9fc497"] { fill: #3f7a36; }
+.notes [stroke="#9fc497"] { stroke: #3f7a36; }
+.notes [fill="#e08a76"] { fill: #a8442f; }
+.notes [stroke="#e08a76"] { stroke: #a8442f; }
+.notes [fill="#c3a9d6"] { fill: #6b4a8a; }
+.notes [stroke="#c3a9d6"] { stroke: #6b4a8a; }
+.notes [fill="#1c2023"] { fill: #fff; }
+/* The dark halo behind board lettering would smudge it on paper. */
+.notes [stroke="#1c2023"] { stroke: #fff; }
+.notes .chalk-katex .katex { color: #1d2226; }
+.notes .chalk-katex, .notes foreignObject div { color: #1d2226 !important; }
+
+@page { margin: 14mm; }
+@media print {
+  html:has(.notes), html:has(.notes) body { background: #fff; color-scheme: light; overflow: visible; }
+  body:has(> .notes) > :not(.notes) { display: none !important; }
+  .notes { position: static; margin: 0 auto; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

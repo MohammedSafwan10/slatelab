@@ -16,6 +16,8 @@ interface RaiseHandCardProps {
   onAddMarginNote: (note: string) => void;
   onSpeakText: (text: string) => void;
   onStopSpeaking: () => void;
+  /** An answered doubt goes into the learner's notes. */
+  onAnswered: (doubt: { question: string; answer: string }) => void;
 }
 
 interface TutorReply {
@@ -41,6 +43,7 @@ export default function RaiseHandCard({
   onAddMarginNote,
   onSpeakText,
   onStopSpeaking,
+  onAnswered,
 }: RaiseHandCardProps) {
   const [question, setQuestion] = useState("");
   const [asked, setAsked] = useState("");
@@ -89,6 +92,7 @@ export default function RaiseHandCard({
       const answer = data.reply as TutorReply;
       previous.current = { question: doubt, answer: answer.answer.slice(0, 400) };
       setReply(answer);
+      onAnswered({ question: doubt, answer: answer.answer });
       if (answer.marginNote) onAddMarginNote(answer.marginNote);
       onSpeakText(answer.answer);
     } catch (err) {
