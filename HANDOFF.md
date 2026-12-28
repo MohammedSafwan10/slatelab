@@ -35,6 +35,6 @@
 
 ## Next
 
-1. On Coolify: add a volume at `/data`, set the Google, Better Auth and admin variables, remove the two Turnstile variables, redeploy. Sign-in has never run with real Google keys.
+1. Redeploy on Coolify, then check on the live site: a textbook photo from a phone, a share link in a private tab (and again after another redeploy, so `/data` persists), `/admin`, and Raise Hand with sound.
 2. Listen to the voices and try a real phone.
-3. Record the demo video.
+3. Record the demo video and write the posts. The README pictures are in `docs/screens/`.

@@ -1,99 +1,119 @@
 # SlateLab
 
-**Live: [slatelab.nexdark.com](https://slatelab.nexdark.com)**
+**A teacher that draws while it talks.** Type any topic and watch it explained on a chalkboard, in English, Hinglish or one of 9 Indian languages.
 
-**Ask about a topic and watch it taught on a live chalkboard: drawings build and change in time with the voice, in English, Hinglish or an Indian language.**
+**[Try it: slatelab.nexdark.com](https://slatelab.nexdark.com)**
 
-Built solo for the **Sarvam Year-End Hackathon (Dec 25–30, 2026)** · **Track 4: Learn a New Skill**.
+Built solo for the Sarvam Year-End Hackathon (Dec 25 to 30, 2026), Track 4: Learn a New Skill.
 
-![SlateLab Interactive Studio](docs/design/preview.png)
+![Typing "how the human heart works" and watching the board draw it step by step](docs/screens/lesson.gif)
 
----
+<sub>A real lesson recorded from the app, sped up. The voice is off in this recording.</sub>
+
+## Why I built it
+
+A good teacher picks up chalk. They draw one part, explain it, add the next, circle the thing that matters. Most AI tools answer a student with a wall of text. SlateLab answers with a board.
+
+## Try it in a minute
+
+1. Open the [live site](https://slatelab.nexdark.com) and tap one of the six starter cards. No sign-in needed.
+2. Sign in with Google and type anything: `how UPI works`, `types of sharks`, `French Revolution`, `why is the sky blue`.
+3. In the middle of the lesson, press **Raise Hand** and ask a question.
+4. At the end, take the quiz.
+
+## What you get
+
+### The board fits the topic
+
+A heart is drawn part by part. History goes on a timeline. "Types of" becomes a tree with real photos.
+
+| Diagrams that build up | Photos of real things |
+| :---: | :---: |
+| ![A heart diagram with each chamber labelled](docs/screens/diagram.webp) | ![A tree of shark types, each with a photo](docs/screens/photos.webp) |
+| **History on a timeline** | **Taught in your language** |
+| ![A timeline of the French Revolution](docs/screens/timeline.webp) | ![How UPI works, narrated in Hinglish](docs/screens/hinglish.webp) |
+
+### Raise your hand, get a drawing back
+
+Ask a doubt at any point. The board clears, the answer is drawn while it is spoken, and then your lesson comes back where you left it.
+
+![Asking why red is on the outside of a rainbow, answered with a drawing](docs/screens/raise-hand.webp)
+
+### Snap a textbook page
+
+Take a photo of a page and the lesson teaches that page. Below, a page of class 10 maths notes became a lesson on arithmetic progressions. The photo is not stored.
+
+![A board teaching the nth term formula from a photographed page](docs/screens/textbook.webp)
+
+### Works on a phone
+
+| Lesson | Formulas | Asking a doubt |
+| :---: | :---: | :---: |
+| <img src="docs/screens/phone-maths.webp" width="240" alt="Squares on the sides of a triangle"> | <img src="docs/screens/phone-formula.webp" width="240" alt="Finding the long side of a right triangle"> | <img src="docs/screens/phone-ask.webp" width="240" alt="A doubt about vaccines answered in Hinglish"> |
+
+### After the lesson
+
+- **Your turn:** put a timeline in order, run a binary search or match a note by ear, using what the board just drew.
+- **Quiz:** graded by Sarvam Prism.
+- **Download notes:** a PDF revision sheet with the drawings, your doubts and the question you got wrong.
+- **Share:** send a link that replays the lesson with voice. Your friend needs no account.
+
+![The home screen](docs/screens/home.webp)
+
+## Where Sarvam does the work
+
+| Job | Model | Endpoint |
+| :--- | :--- | :--- |
+| Writes the lesson and quiz | `deepseekv4.1-flash-1017-interactive` on Token Factory | `/v2/chat/completions`, streamed JSON |
+| Reads a photographed page | `deepseekv4.1-flash-1017-interactive` (vision) | `/v2/chat/completions` |
+| Draws the Raise Hand answer | `deepseekv4.1-flash-1017-interactive` | `/v2/chat/completions` |
+| Answers in words if drawing fails | `sarvam-105b-conversations` | `/v1/chat/completions` |
+| Speaks | `bulbul:v4-flash` | `/text-to-speech` |
+| Grades the quiz | `sarvam-prism` | `/v2/systemone` |
+| Checks that a photo shows the right thing | `clef` | `/v2/systemone` |
+| Switches language mid-lesson | `mayura:v1` | `/translate` |
 
 ## How it works
 
-- **One board that stays alive.** The model sends small drawing commands (add, change, link, mark). Code decides positions, so it never picks pixels.
-- **Code does the maths.** Binary search steps, compound interest and graph points are calculated, not guessed.
-- **A story that fits the topic.** A puzzle, a journey, a face-off, a history or a build-up, with timelines, comparisons, cycles, trees, flows and waves.
-- **Pictures for what you name.** Animals, foods, tools and more are looked up and drawn in chalk, in scenes, trees, timelines and flows. With no drawing, the board writes the word.
-- **Diagrams that build up.** Heart, cells, CPU, neuron, eye, ear, digestion and circuit, part by part.
-- **Languages.** English, Hinglish, Hindi, Malayalam, Tamil, Telugu, Kannada, Bengali, Marathi, Gujarati and Punjabi.
-- **Then you try it.** Put a timeline in order, run a binary search or match a note by ear, using what the board just drew. Then a quiz graded by Sarvam Prism.
-- **Snap a textbook page** and the lesson teaches that page.
-- **Share** a finished lesson as a link that plays with voice, no sign-in needed.
-- **Raise Hand** at any moment to ask a question. The answer is drawn on a clean board while it is spoken, then the lesson board returns.
-- **Download notes** at the end of a lesson: a PDF revision sheet with the drawings, your doubts and the question you got wrong.
-- **Six recorded starter lessons** in English and Hinglish that play at once, without an account.
-
----
-
-## Credits
-
-Pictures looked up by name are from [OpenMoji](https://openmoji.org), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). SlateLab redraws them in chalk, and those redrawn pictures are shared under the same license.
-
-Photos are free-licensed pictures: the Wikipedia article's own, or else a search on [Openverse](https://openverse.org) (needs `OPENVERSE_CLIENT_ID` and `OPENVERSE_CLIENT_SECRET`), or else a Wikimedia Commons file whose name matches. Each is checked by Sarvam Clef (except portraits of people) and credited on the board.
-
----
-
-## Sarvam AI Stack
-
-| Role | Product | Model / Endpoint |
-| :--- | :--- | :--- |
-| Lesson and quiz | Token Factory | `deepseekv4.1-flash-1017-interactive` (`/v2/chat/completions`, `reasoning_effort: "none"`), streamed JSON |
-| Reading a photographed page | DeepSeek V4.1 Flash (vision) | `deepseekv4.1-flash-1017-interactive` (`/v2/chat/completions`) |
-| Raise Hand drawn answer | DeepSeek V4.1 Flash | `deepseekv4.1-flash-1017-interactive` (`/v2/chat/completions`) |
-| Raise Hand backup, in words | Sarvam 105B | `sarvam-105b-conversations` (`/v1/chat/completions`) |
-| Teacher voice | Bulbul TTS | `bulbul:v4-flash` (`/text-to-speech`) |
-| Quiz grading | Sarvam Prism | `sarvam-prism` (`POST /v2/systemone`), typed decisions with probabilities |
-| Language switch | Mayura | `mayura:v1` (`/translate`) |
-
----
-
-## Architecture
+The model never draws a pixel. It sends small commands such as "add a box", "link these two" or "mark this one". The app checks each command, decides where it goes and draws it in chalk as the voice reaches it.
 
 ```mermaid
 flowchart LR
-  U["Learner"] --> S["BoardStudio (Astro + React)"]
-  S --> B["/api/board (DeepSeek, streamed commands)"]
-  B --> E["Layout + computed steps + SVG chalk renderer"]
-  S --> T["/api/tts (Bulbul)"]
-  S --> L["/api/scene (quiz)"]
-  S --> R["/api/raise-hand (DeepSeek draws, Sarvam 105B backup)"]
-  S --> C["/api/check (Sarvam Prism)"]
-  S --> M["/api/translate-lesson (Mayura)"]
+  A["Topic or textbook photo"] --> B["DeepSeek streams drawing commands"]
+  B --> C["Zod checks each one"]
+  C --> D["Code does layout and maths"]
+  D --> E["Chalk drawing on the board"]
+  B --> F["Bulbul voice"]
+  F -. keeps time .-> E
 ```
 
-Model output is validated with Zod and drawn as SVG/React. No model HTML, no `eval()`. `SARVAM_API_KEY` stays on the server, with Google sign-in (Better Auth) and daily limits (15 lessons per account). The six starter lessons are recorded, so they play without an account.
+- **Code does the maths.** Binary search steps, compound interest and graph points are calculated, never guessed.
+- **No model HTML and no `eval()`.** Output is validated and drawn as SVG.
+- **Keys stay on the server.** Sign-in is Google only, with daily limits per account (15 lessons).
 
----
+One honest limit: the facts in a lesson are written by a model and can be wrong, so check anything that matters.
 
-## Quick Start
+## Run it yourself
 
-### 1. Prerequisites
-- Node.js `>= 22`
-- A Sarvam AI API key from [Indus](https://indus.sarvam.ai)
+You need Node.js 22 or newer and a Sarvam API key from [Indus](https://indus.sarvam.ai).
 
-### 2. Install & Configure
 ```bash
 git clone https://github.com/MohammedSafwan10/slatelab.git
 cd slatelab
 npm install
-cp .env.example .env
-# Add your SARVAM_API_KEY to .env
+cp .env.example .env   # add your SARVAM_API_KEY
+npm run dev            # http://localhost:4321
 ```
 
-### 3. Run Locally
-```bash
-npm run dev
-# Open http://localhost:4321
-```
+Sign-in is not needed in `npm run dev`.
 
-### 4. Production
-The `Dockerfile` builds for x86 and ARM64. It listens on port 4321 and reports health at `/api/health`.
+### Production
+
+The `Dockerfile` builds for x86 and ARM64, listens on port 4321 and reports health at `/api/health`.
 
 ```bash
 docker build -t slatelab .
-docker run -p 4321:4321 -e SARVAM_API_KEY=... slatelab
+docker run -p 4321:4321 --env-file .env -v slatelab-data:/data slatelab
 ```
 
 | Variable | Needed | Use |
@@ -103,13 +123,18 @@ docker run -p 4321:4321 -e SARVAM_API_KEY=... slatelab
 | `BETTER_AUTH_SECRET` | yes | `openssl rand -base64 32` |
 | `BETTER_AUTH_URL` | if not slatelab.nexdark.com | The public address |
 | `ADMIN_EMAILS` | for `/admin` | Comma-separated Google addresses |
+| `OPENVERSE_CLIENT_ID`, `OPENVERSE_CLIENT_SECRET` | no | More lesson photos |
+| `CF_ANALYTICS_TOKEN` | no | Visit counts without cookies |
 
-Accounts and usage are kept in SQLite under `/data`: mount a volume there.
+Accounts, usage and shared lessons live in `/data`, so mount a volume there. Run one instance behind a proxy that sets `x-real-ip` (Coolify's Traefik does).
 
-Run it behind a proxy that sets `x-real-ip` (Coolify's Traefik does), so limits apply per visitor.
+## Credits
 
----
+Drawings looked up by name come from [OpenMoji](https://openmoji.org), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). SlateLab redraws them in chalk and shares those versions under the same licence.
 
-## Project Documentation
+Photos are free-licensed pictures from Wikipedia, [Openverse](https://openverse.org) or Wikimedia Commons, each credited on the board.
+
+## More
+
 - [`AGENTS.md`](AGENTS.md): engineering and design rules
 - [`HANDOFF.md`](HANDOFF.md): current state and next steps
