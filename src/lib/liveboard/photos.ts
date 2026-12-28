@@ -1,11 +1,13 @@
 /**
- * A free photo for a named Wikipedia article, checked by Clef before it reaches the board.
- * Server only. Anything that goes wrong gives nothing, and the board keeps its drawing.
+ * A free photo for a named thing, checked by Clef before it reaches the board: the Wikipedia
+ * article's picture first, then an Openverse search. Server only. Anything that goes wrong gives nothing, and the board keeps its drawing.
  */
+import { getSecret } from "astro:env/server";
 import { getSarvamClient } from "@/lib/sarvam/client";
 import type { Photo } from "./types";
 
 const API = "https://en.wikipedia.org/w/api.php";
+const OPENVERSE = "https://api.openverse.org/v1";
 const HEADERS = { "User-Agent": "SlateLab/1.0 (https://github.com/MohammedSafwan10/slatelab)" };
 const MAX_BYTES = 500_000;
 
@@ -30,7 +32,7 @@ async function query(params: Record<string, string>): Promise<any> {
 const plain = (html = "") => html.replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&#0?39;/g, "'").replace(/\s+/g, " ").trim();
 
 /** Clef looks at the picture: is this the subject, and can it be made out when small? */
-async function looksRight(title: string, src: string): Promise<boolean> {
+async function looksRight(title: string, src: string, sure = 0.5): Promise<boolean> {
   const res = (await getSarvamClient().decisions.create(
     {
       model: "clef",
@@ -43,7 +45,56 @@ async function looksRight(title: string, src: string): Promise<boolean> {
     } as never,
     { timeoutInSeconds: 6, maxRetries: 0 },
   )) as unknown as { answers: Record<string, { noul: number }> };
-  return res.answers.shows.noul >= 0.5 && res.answers.clear.noul >= 0.5;
+  return res.answers.shows.noul >= sure && res.answers.clear.noul >= 0.5;
+}
+
+/** The picture as a data URL, so the browser never calls another site. */
+async function inline(image: Response): Promise<string | null> {
+  const type = image.headers.get("content-type") ?? "";
+  if (!image.ok || !/^image\/(jpeg|png|webp)$/.test(type)) return null;
+  const bytes = Buffer.from(await image.arrayBuffer());
+  return bytes.length > MAX_BYTES ? null : `data:${type};base64,${bytes.toString("base64")}`;
+}
+
+let token: { value: string; until: number } | undefined;
+
+async function openverse(url: string): Promise<Response | null> {
+  const id = getSecret("OPENVERSE_CLIENT_ID");
+  const secret = getSecret("OPENVERSE_CLIENT_SECRET");
+  // Without keys the search allows ten requests a day, so it is left off.
+  if (!id || !secret) return null;
+  if (!token || Date.now() > token.until) {
+    const res = await fetch(`${OPENVERSE}/auth_tokens/token/`, {
+      method: "POST",
+      headers: HEADERS,
+      body: new URLSearchParams({ grant_type: "client_credentials", client_id: id, client_secret: secret }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) throw new Error(`Openverse sign-in ${res.status}`);
+    const body = (await res.json()) as { access_token: string; expires_in: number };
+    token = { value: body.access_token, until: Date.now() + (body.expires_in - 60) * 1000 };
+  }
+  const res = await fetch(url, { headers: { ...HEADERS, Authorization: `Bearer ${token.value}` }, signal: AbortSignal.timeout(5000) });
+  if (!res.ok) throw new Error(`Openverse ${res.status}`);
+  return res;
+}
+
+/** For things with no article of their own. Search results are noisy, so Clef has to be surer. */
+async function search(title: string): Promise<Photo | null> {
+  // Only licences that allow reuse in any app, commercial or not.
+  const found = await openverse(`${OPENVERSE}/images/?${new URLSearchParams({ q: title, license: "by,by-sa,cc0,pdm", page_size: "3" })}`);
+  if (!found) return null;
+  const { results } = (await found.json()) as { results: Array<{ id: string; license: string; license_version?: string; creator?: string; foreign_landing_url?: string }> };
+  for (const hit of results) {
+    // One broken thumbnail does not end the search.
+    const image = await openverse(`${OPENVERSE}/images/${encodeURIComponent(hit.id)}/thumb/`).catch(() => null);
+    const src = image && (await inline(image));
+    if (!src || !(await looksRight(title, src, 0.7))) continue;
+    const license = hit.license === "pdm" ? "Public domain" : hit.license === "cc0" ? "CC0" : `CC ${hit.license.toUpperCase()} ${hit.license_version ?? ""}`.trim();
+    const page = hit.foreign_landing_url?.startsWith("https://") ? hit.foreign_landing_url : `https://openverse.org/image/${hit.id}`;
+    return { src, credit: `${plain(hit.creator).slice(0, 40) || "Openverse"}, ${license}`, page };
+  }
+  return null;
 }
 
 async function lookUp(title: string, person: boolean): Promise<Photo | null> {
@@ -59,12 +110,8 @@ async function lookUp(title: string, person: boolean): Promise<Photo | null> {
   // Some files name the author twice, once hidden.
   const artist = plain(file.extmetadata.Artist?.value).replace(/^(.+?) ?\1$/, "$1").replace(/\s*\([^)]*\)?/g, "").slice(0, 40) || "Wikimedia Commons";
 
-  const image = await get(url.href);
-  const type = image.headers.get("content-type") ?? "";
-  if (!/^image\/(jpeg|png|webp)$/.test(type)) return null;
-  const bytes = Buffer.from(await image.arrayBuffer());
-  if (bytes.length > MAX_BYTES) return null;
-  const src = `data:${type};base64,${bytes.toString("base64")}`;
+  const src = await inline(await get(url.href));
+  if (!src) return null;
 
   // Clef often doubts portraits, and a person's own article picture is that person.
   if (!person && !(await looksRight(title, src))) return null;
@@ -75,7 +122,8 @@ export function findPhoto(title: string, person: boolean): Promise<Photo | null>
   const key = `${title.toLowerCase()}:${person}`;
   let hit = cache.get(key);
   if (!hit) {
-    hit = lookUp(title, person).catch((error) => {
+    // A stranger's photo cannot be checked to be a particular person, so people come from Wikipedia only.
+    hit = lookUp(title, person).then((photo) => photo ?? (person ? null : search(title))).catch((error) => {
       console.warn("photo", title, error instanceof Error ? error.message : error);
       // A slow or busy service is tried again next time.
       cache.delete(key);

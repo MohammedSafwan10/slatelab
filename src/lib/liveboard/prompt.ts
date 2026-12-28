@@ -74,7 +74,7 @@ PICTURES ("who" in a scene, "pics" in a tree, timeline or flow)
 
 PHOTOS ("wiki" on a "tree", "timeline", "flow" or "photo")
 - "wiki" has one entry per label: the exact title of the English Wikipedia article whose main picture shows that item ("Taj Mahal", "Bengal tiger", "Mahatma Gandhi", "Apple Inc."). The board shows the photo in place of the drawing.
-- Use it for real, visible, named things: people, places, monuments, animals, plants, foods, objects, devices, events. Kinds of a thing count: give each its own article ("Optical mouse", "Trackball", "Touchpad"). Use "" for ideas, steps and abstract words. Never guess a title.
+- Use it for real, visible, named things: people, places, monuments, animals, plants, foods, objects, devices, events. Kinds of a thing count: give each its own article ("Optical mouse", "Trackball", "Touchpad"). Use "" for ideas, steps and abstract words. A real thing with no article of its own still gets an entry: a short specific name that a photo search understands ("Delta tail guppy", not "Delta tail"). Never give two items the same title: items of one kind each need their own name ("Fancy guppy", "Endler's livebearer").
 - When the lesson is about one real subject, or has one striking real thing at its heart (a volcano erupting for "how volcanoes work"), open with {"op":"add","id":"p","kind":"photo","label":"short name","wiki":["Article title"],"of":KIND}, then give way to the main drawing.
 
 OPS (you never give coordinates; the board places things for you)
