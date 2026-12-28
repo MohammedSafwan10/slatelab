@@ -30,6 +30,8 @@ Any AI coding agent working in this repository reads this file and [`HANDOFF.md`
 | `src/lib/liveboard/play.ts` | Activities built from the board's figures |
 | `src/components/liveboard/` | `BoardStudio` (player), `BoardCanvas`, `figures`, `diagrams`, `sceneFigure`, `sprites` |
 | `src/lib/prompts/` | Quiz and Raise Hand prompts |
+| `src/lib/liveboard/draw.ts` | The drawing stream shared by lessons and Raise Hand (server only) |
+| `src/components/liveboard/useAnswer.ts` | Plays a drawn Raise Hand answer on its own board |
 
 Rules:
 
@@ -61,7 +63,7 @@ Official Sarvam skills are in `.agents/skills/` (gitignored).
 - **Key:** `new SarvamAIClient({ apiSubscriptionKey: process.env.SARVAM_API_KEY })`, on the server only. No `PUBLIC_*`.
 - **Chat:** there is no `.create()` on the chat methods.
   - `/api/board` and `/api/scene`: `chat.completionsV2`, `deepseekv4.1-flash-1017-interactive`, `reasoning_effort: "none"`, `response_format: { type: "json_object" }`.
-  - `/api/raise-hand`: `chat.completions`, `sarvam-105b-conversations`.
+  - `/api/raise-hand`: draws with the same DeepSeek call; if nothing is drawn, `chat.completions`, `sarvam-105b-conversations`.
   - Check `message.content` for null, and leave room in `max_tokens`: Indian scripts take several tokens a word.
 - **Bulbul (`bulbul:v4-flash`):** always name the model. Speaker ids are `voice_language_style` (the ones in use are in `src/lib/sarvam/voices.ts`). Use `language_code`. Send Indian words in native script with English loanwords in Latin. No SSML.
 - **Prism (`sarvam-prism`):** `client.decisions.create`, not chat. Types are `noul`, `choice` (include `other`) and `score` (lowest first). Gate on `noul` or `probabilities`, not `confidence`. One request per evaluation.

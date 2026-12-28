@@ -14,6 +14,7 @@ import MasteryCheckScene from "@/components/board/MasteryCheckScene";
 import Playground from "@/components/play/Playground";
 import { buildPlays, INVITE, type Play } from "@/lib/liveboard/play";
 import BoardCanvas from "./BoardCanvas";
+import { useAnswer } from "./useAnswer";
 import { useNarration, unlockSound } from "./useNarration";
 import { applyStep, EMPTY, type BoardState } from "@/lib/liveboard/scene";
 import type { Art, Photo, Step } from "@/lib/liveboard/types";
@@ -171,6 +172,9 @@ function Studio() {
     return () => query.removeEventListener("change", update);
   }, []);
 
+  const drawing = useAnswer(speak, stop, asking, tall);
+  const answer = drawing.view;
+
   const [me, setMe] = useState<Me>(GUEST);
   const [knowsMe, setKnowsMe] = useState(false);
   /** The sign-in box, with the topic waiting behind it. */
@@ -275,9 +279,11 @@ function Studio() {
   );
 
   // Credit the photos on the board right now.
-  const credits = board.objects
+  const shown = answer?.board ?? board;
+  const photos = answer ? { ...lesson.photos, ...answer.photos } : lesson.photos;
+  const credits = shown.objects
     .flatMap((o) => [...(o.wiki ?? []), ...(o.cast ?? []).map((actor) => actor.wiki ?? "")])
-    .map((title) => lesson.photos?.[title])
+    .map((title) => photos?.[title])
     .filter((photo, i, all): photo is Photo => Boolean(photo) && all.indexOf(photo) === i);
 
   const say = onBoard ? steps[index]?.say : slide?.kind === "check" ? lesson.check?.beats[0]?.narration : invite;
@@ -602,12 +608,16 @@ function Studio() {
               )}
             </div>
           </div>
-        ) : onBoard ? (
+        ) : onBoard || answer ? (
           // Tapping the board pauses and resumes, as on a video.
           <div className="absolute inset-0 flex cursor-pointer flex-col pt-12 sm:pt-16" onClick={asking ? undefined : togglePlay}>
-            <ArtContext.Provider value={lesson.art ?? {}}>
-              <PhotoContext.Provider value={lesson.photos ?? {}}>
-              <BoardCanvas prev={states[index - 1] ?? EMPTY} next={board} step={steps[index]} t={reduced ? 1 : t} tall={tall} resting={!playing} sound={!muted && !asking && !prompting} />
+            <ArtContext.Provider value={answer ? { ...lesson.art, ...answer.art } : (lesson.art ?? {})}>
+              <PhotoContext.Provider value={photos ?? {}}>
+              {answer ? (
+                <BoardCanvas key="answer" prev={answer.prev} next={answer.board} step={answer.step} t={reduced ? 1 : answer.t} tall={tall} resting={!drawing.running} sound={!muted} />
+              ) : (
+                <BoardCanvas key="lesson" prev={states[index - 1] ?? EMPTY} next={board} step={steps[index]} t={reduced ? 1 : t} tall={tall} resting={!playing} sound={!muted && !asking && !prompting} />
+              )}
               </PhotoContext.Provider>
             </ArtContext.Provider>
             {/* The licences ask for credit: one quiet link, with the names a click away. */}
@@ -625,9 +635,9 @@ function Studio() {
                 </ul>
               </details>
             )}
-            {board.chapter && (
-              <h2 key={board.chapter} className="font-chalk chalk-write underline decoration-[#e5ad54]/60 decoration-wavy decoration-1 underline-offset-8 pointer-events-none absolute left-4 top-3 pr-16 text-3xl text-[#f2efe6] sm:left-7 sm:top-5 sm:text-4xl">
-                {board.chapter}
+            {shown.chapter && (
+              <h2 key={shown.chapter} className="font-chalk chalk-write underline decoration-[#e5ad54]/60 decoration-wavy decoration-1 underline-offset-8 pointer-events-none absolute left-4 top-3 pr-16 text-3xl text-[#f2efe6] sm:left-7 sm:top-5 sm:text-4xl">
+                {shown.chapter}
               </h2>
             )}
             {!playing && !asking && (
@@ -707,6 +717,7 @@ function Studio() {
           onAddMarginNote={(text) => setNote({ text, index })}
           onSpeakText={(text) => speak(text, () => {}, () => {})}
           onStopSpeaking={stop}
+          drawing={drawing}
           onAnswered={(doubt) => setLesson((l) => ({ ...l, doubts: [...(l.doubts ?? []), doubt].slice(-8) }))}
         />
       )}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { ArrowUp, Loader2, Play, Square, Volume2, X } from "lucide-react";
 import type { LanguageCode, LessonLevel } from "@/lib/schemas/lesson";
+import type { AnswerPart } from "@/components/liveboard/useAnswer";
 
 interface RaiseHandCardProps {
   topic: string;
@@ -18,6 +19,8 @@ interface RaiseHandCardProps {
   onStopSpeaking: () => void;
   /** An answered doubt goes into the learner's notes. */
   onAnswered: (doubt: { question: string; answer: string }) => void;
+  /** A drawn answer goes to the board piece by piece, and the board speaks it. */
+  drawing: { running: boolean; receive: (part: AnswerPart) => void; replay: () => void; finish: () => void; clear: () => void };
 }
 
 interface TutorReply {
@@ -44,11 +47,13 @@ export default function RaiseHandCard({
   onSpeakText,
   onStopSpeaking,
   onAnswered,
+  drawing,
 }: RaiseHandCardProps) {
   const [question, setQuestion] = useState("");
   const [asked, setAsked] = useState("");
   const [loading, setLoading] = useState(false);
   const [reply, setReply] = useState<TutorReply | null>(null);
+  const [drawn, setDrawn] = useState(false);
   const [error, setError] = useState("");
   const request = useRef<AbortController | null>(null);
   const input = useRef<HTMLInputElement | null>(null);
@@ -57,16 +62,22 @@ export default function RaiseHandCard({
   // A reply that arrives after the panel has closed must not start talking over the lesson.
   useEffect(() => () => request.current?.abort(), []);
 
+  const talking = drawn ? drawing.running : speaking;
+
   async function ask(text: string) {
     const doubt = text.trim();
     if (doubt.length < 2 || loading) return;
     onStopSpeaking();
+    drawing.clear();
     const controller = new AbortController();
     request.current = controller;
-    const timeout = setTimeout(() => controller.abort("timeout"), 20_000);
+    // Given up on only when nothing has arrived for a while; a long answer keeps resetting it.
+    let timeout = setTimeout(() => controller.abort("timeout"), 20_000);
+    let spoken = "";
     setAsked(doubt);
     setQuestion("");
     setReply(null);
+    setDrawn(false);
     setError("");
     setLoading(true);
 
@@ -85,18 +96,57 @@ export default function RaiseHandCard({
           question: doubt,
         }),
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.reply) throw new Error(data.error || "Your teacher could not answer. Try again.");
-      if (controller.signal.aborted) return;
+      // A proxy error page is not JSON.
+      if (!res.ok || !res.body) throw new Error((await res.json().catch(() => ({}))).error || "Your teacher could not answer. Try again.");
 
-      const answer = data.reply as TutorReply;
-      previous.current = { question: doubt, answer: answer.answer.slice(0, 400) };
-      setReply(answer);
-      onAnswered({ question: doubt, answer: answer.answer });
-      if (answer.marginNote) onAddMarginNote(answer.marginNote);
-      onSpeakText(answer.answer);
+      const keep = (answer: string) => {
+        previous.current = { question: doubt, answer: answer.slice(0, 400) };
+        onAnswered({ question: doubt, answer });
+      };
+      const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = "";
+      let answered = false;
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (controller.signal.aborted) return;
+        if (done) break;
+        clearTimeout(timeout);
+        timeout = setTimeout(() => controller.abort("timeout"), 20_000);
+        const lines = (buffer + value).split("\n");
+        buffer = lines.pop() ?? "";
+        for (const line of lines) {
+          if (!line) continue;
+          const msg = JSON.parse(line);
+          if (msg.type === "error") throw new Error(msg.error);
+          if (msg.type === "reply") {
+            answered = true;
+            const answer = msg.reply as TutorReply;
+            setReply(answer);
+            setLoading(false);
+            keep(answer.answer);
+            if (answer.marginNote) onAddMarginNote(answer.marginNote);
+            onSpeakText(answer.answer);
+            continue;
+          }
+          if (msg.type === "step") {
+            spoken = `${spoken} ${msg.step.say}`.trim();
+            setReply({ answer: spoken, marginNote: "" });
+            setDrawn(true);
+            setLoading(false);
+          }
+          if (msg.type === "answered") {
+            answered = true;
+            setLoading(false);
+            if (spoken) keep(spoken);
+          }
+          drawing.receive(msg as AnswerPart);
+        }
+      }
+      if (!answered) throw new Error("The answer stopped part-way. Try again.");
     } catch (err) {
       if (controller.signal.aborted && controller.signal.reason !== "timeout") return;
+      // Let what was drawn finish playing.
+      drawing.receive({ type: "answered" });
       setError(
         controller.signal.aborted
           ? "That took too long. Try again."
@@ -148,9 +198,9 @@ export default function RaiseHandCard({
                 <>
                   <p className="break-words text-[15px] leading-relaxed text-[#f2efe6]">{reply.answer}</p>
                   {!muted && (
-                    <button type="button" onClick={() => (speaking ? onStopSpeaking() : onSpeakText(reply.answer))} className="inline-flex h-8 cursor-pointer items-center gap-1.5 text-sm text-[#d99b3e] hover:text-[#e5ad54]">
-                      {speaking ? <Square className="h-3 w-3 fill-current" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />}
-                      {speaking ? "Stop voice" : "Hear it again"}
+                    <button type="button" onClick={() => (talking ? (drawn ? drawing.finish() : onStopSpeaking()) : drawn ? drawing.replay() : onSpeakText(reply.answer))} className="inline-flex h-8 cursor-pointer items-center gap-1.5 text-sm text-[#d99b3e] hover:text-[#e5ad54]">
+                      {talking ? <Square className="h-3 w-3 fill-current" aria-hidden="true" /> : <Volume2 className="h-4 w-4" aria-hidden="true" />}
+                      {talking ? "Stop voice" : "Hear it again"}
                     </button>
                   )}
                 </>

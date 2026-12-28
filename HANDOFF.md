@@ -14,7 +14,7 @@
 - Hosted from the `Dockerfile`: health route, security headers, icons, share card, 404 page.
 - Google sign-in (Better Auth, SQLite in `DATA_DIR`), daily limits per account, `/admin`, `/privacy`, `/terms`.
 - Six recorded starter lessons (English and Hinglish) that need no account or API call to play.
-- Raise Hand (quick questions, one follow-up of memory), "Your turn" activities, quiz graded by Sarvam Prism.
+- Raise Hand (the answer is drawn in up to 3 steps with the lesson's commands, words only if drawing fails; one follow-up of memory), "Your turn" activities, quiz graded by Sarvam Prism.
 - "Download notes" after a lesson (`LessonNotes.tsx`): the browser saves a PDF of the drawings, sentences, doubts and the missed quiz question. Checked in Chromium only.
 - English, Hinglish and 9 Indian languages, switchable mid-lesson.
 

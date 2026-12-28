@@ -19,7 +19,7 @@ Built solo for the **Sarvam Year-End Hackathon (Dec 25–30, 2026)** · **Track 
 - **Diagrams that build up.** Heart, cells, CPU, neuron, eye, ear, digestion and circuit, part by part.
 - **Languages.** English, Hinglish, Hindi, Malayalam, Tamil, Telugu, Kannada, Bengali, Marathi, Gujarati and Punjabi.
 - **Then you try it.** Put a timeline in order, run a binary search or match a note by ear, using what the board just drew. Then a quiz graded by Sarvam Prism.
-- **Raise Hand** at any moment to ask a question.
+- **Raise Hand** at any moment to ask a question. The answer is drawn on a clean board while it is spoken, then the lesson board returns.
 - **Download notes** at the end of a lesson: a PDF revision sheet with the drawings, your doubts and the question you got wrong.
 - **Six recorded starter lessons** in English and Hinglish that play at once, without an account.
 
@@ -38,7 +38,8 @@ Photos are free-licensed pictures: the Wikipedia article's own, or else a search
 | Role | Product | Model / Endpoint |
 | :--- | :--- | :--- |
 | Lesson and quiz | Token Factory | `deepseekv4.1-flash-1017-interactive` (`/v2/chat/completions`, `reasoning_effort: "none"`), streamed JSON |
-| Raise Hand tutor | Sarvam 105B | `sarvam-105b-conversations` (`/v1/chat/completions`) |
+| Raise Hand drawn answer | DeepSeek V4.1 Flash | `deepseekv4.1-flash-1017-interactive` (`/v2/chat/completions`) |
+| Raise Hand backup, in words | Sarvam 105B | `sarvam-105b-conversations` (`/v1/chat/completions`) |
 | Teacher voice | Bulbul TTS | `bulbul:v4-flash` (`/text-to-speech`) |
 | Quiz grading | Sarvam Prism | `sarvam-prism` (`POST /v2/systemone`), typed decisions with probabilities |
 | Language switch | Mayura | `mayura:v1` (`/translate`) |
@@ -54,7 +55,7 @@ flowchart LR
   B --> E["Layout + computed steps + SVG chalk renderer"]
   S --> T["/api/tts (Bulbul)"]
   S --> L["/api/scene (quiz)"]
-  S --> R["/api/raise-hand (Sarvam 105B)"]
+  S --> R["/api/raise-hand (DeepSeek draws, Sarvam 105B backup)"]
   S --> C["/api/check (Sarvam Prism)"]
   S --> M["/api/translate-lesson (Mayura)"]
 ```
