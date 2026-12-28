@@ -288,13 +288,13 @@ function Studio() {
         setPlaying(false);
         setPrinting(true);
       }}
-      className="font-chalk shrink-0 cursor-pointer border border-[#3a4147] bg-[#141719] px-6 py-1.5 text-2xl text-[#f2efe6] hover:border-[#e5ad54] disabled:opacity-60"
+      className="font-chalk shrink-0 cursor-pointer border border-[#3a4147] bg-[#141719] px-3 py-1 text-lg text-[#f2efe6] hover:border-[#e5ad54] disabled:opacity-60 sm:px-6 sm:py-1.5 sm:text-2xl"
     >
       {printing ? "Preparing..." : "Download notes"}
     </button>
   );
 
-  const quiet = "font-chalk shrink-0 cursor-pointer border border-[#3a4147] bg-[#141719] px-6 py-1.5 text-2xl text-[#f2efe6] hover:border-[#e5ad54] disabled:opacity-60";
+  const quiet = "font-chalk shrink-0 cursor-pointer border border-[#3a4147] bg-[#141719] px-3 py-1 text-lg text-[#f2efe6] hover:border-[#e5ad54] disabled:opacity-60 sm:px-6 sm:py-1.5 sm:text-2xl";
   const endButtons = (
     <>
       {lesson.seal && (
@@ -302,7 +302,7 @@ function Studio() {
       )}
       {lesson.id.startsWith("shared-") && (
         <button type="button" onClick={(e) => { e.stopPropagation(); stop(); setPlaying(false); setPrompting(true); window.history.replaceState(null, "", "/"); }} className={quiet}>
-          Make your own lesson
+          Make your own<span className="max-sm:hidden"> lesson</span>
         </button>
       )}
       {notesButton}
@@ -680,7 +680,7 @@ function Studio() {
           </div>
         ) : onBoard || answer ? (
           // Tapping the board pauses and resumes, as on a video.
-          <div className="absolute inset-0 flex cursor-pointer flex-col pt-12 sm:pt-16" onClick={asking ? undefined : togglePlay}>
+          <div className={`absolute inset-0 flex cursor-pointer flex-col pt-12 sm:pt-16 ${noted ? "pb-12 sm:pb-14" : ""}`} onClick={asking ? undefined : togglePlay}>
             <ArtContext.Provider value={answer ? { ...lesson.art, ...answer.art } : (lesson.art ?? {})}>
               <PhotoContext.Provider value={photos ?? {}}>
               {answer ? (

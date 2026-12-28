@@ -53,6 +53,10 @@ export function sharedLesson(id: string): (SharedLesson & { owner: string }) | u
 export const sharedBy = (userId: string) =>
   getDb().prepare("SELECT id, topic, language, at FROM shared WHERE user_id = ? ORDER BY at DESC LIMIT 100").all(userId) as unknown as Array<{ id: string; topic: string; language: string; at: number }>;
 
+/** Every link, newest first, with who made it. For the admin page. */
+export const allShared = () =>
+  getDb().prepare("SELECT s.id, s.topic, s.at, s.user_id, u.name, u.email FROM shared s LEFT JOIN user u ON u.id = s.user_id ORDER BY s.at DESC LIMIT 500").all() as unknown as Array<{ id: string; topic: string; at: number; user_id: string; name: string | null; email: string | null }>;
+
 export function remove(id: string) {
   getDb().prepare("DELETE FROM shared_voice WHERE share_id = ?").run(id);
   getDb().prepare("DELETE FROM shared WHERE id = ?").run(id);
