@@ -91,7 +91,7 @@ flowchart LR
 
 - **Code does the maths.** Binary search steps, compound interest and graph points are calculated, never guessed.
 - **No model HTML and no `eval()`.** Output is validated and drawn as SVG.
-- **Keys stay on the server.** Sign-in is Google only, with daily limits per account (15 lessons).
+- **Keys stay on the server.** Sign-in is Google only, with daily limits per account (30 lessons).
 
 One honest limit: the facts in a lesson are written by a model and can be wrong, so check anything that matters.
 

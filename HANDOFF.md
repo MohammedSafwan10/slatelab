@@ -14,7 +14,7 @@
 - Hosted from the `Dockerfile`: health route, security headers, icons, share card, 404 page.
 - Google sign-in (Better Auth, SQLite in `DATA_DIR`), daily limits per account, `/admin`, `/privacy`, `/terms`.
 - Six recorded starter lessons (English and Hinglish) that need no account or API call to play.
-- Textbook page to lesson: the home board takes a photo, `/api/page` reads it, `/api/board` teaches from the words (15 a day per account). The photo is not kept; its words stay in the browser with the lesson.
+- Textbook page to lesson: the home board takes a photo, `/api/page` reads it, `/api/board` teaches from the words (15 pages a day per account). The photo is not kept; its words stay in the browser with the lesson.
 - Share: a finished lesson becomes `/l/<id>`, watchable without sign-in. The server signs each streamed piece and stores a lesson only when its owner shares it (20 links a day). Voice is made on first play, kept, and counted against the owner. Starters, translated lessons and lessons made before this have no Share button. Admin can remove links; deleting the account removes them.
 - Raise Hand (the answer is drawn in up to 3 steps with the lesson's commands, words only if drawing fails; one follow-up of memory), "Your turn" activities, quiz graded by Sarvam Prism.
 - "Download notes" after a lesson (`LessonNotes.tsx`): the browser saves a PDF of the drawings, sentences, doubts and the missed quiz question. Checked in Chromium only.
@@ -28,7 +28,7 @@
 - Voices pass a speech-to-text round trip on one sentence per language. Nobody has judged them by ear.
 - Upright phones are screenshot-tested, not tried on a real device.
 - The quiz, hint and Raise Hand reply are in the lesson language; board text and activity labels are English.
-- Daily limits are stored in SQLite (`src/lib/usage.ts`: per account and in total; 15 lessons per account). A deleted account's counts stay for 24 hours under a fingerprint of its email, so deleting does not reset them. The burst limiter (`src/lib/security/rateLimit.ts`) and caches live in memory. Run one instance.
+- Daily limits are stored in SQLite (`src/lib/usage.ts`: per account and in total; 30 lessons per account). A deleted account's counts stay for 24 hours under a fingerprint of its email, so deleting does not reset them. The burst limiter (`src/lib/security/rateLimit.ts`) and caches live in memory. Run one instance.
 - The iPhone voice fix (one shared audio element, unlocked by a tap) has not been tried on a real iPhone.
 - A quiz tap is graded by Prism, which is not told which choice is right.
 - `npm audit` lists issues in Astro's SVG optimiser, which only runs at build time.

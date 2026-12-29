@@ -5,7 +5,7 @@ import { getDb } from "@/lib/db";
 
 /** For one account, and for everyone together, over 24 hours. */
 const BUDGETS = {
-  board: [15, 500],
+  board: [30, 500],
   // Links made. Each link also costs its voice once, when first played.
   share: [20, 300],
   // Photos of textbook pages that were read.
