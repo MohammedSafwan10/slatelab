@@ -4,6 +4,8 @@
 
 **[Try it: slatelab.nexdark.com](https://slatelab.nexdark.com)**
 
+**[Watch the 2-minute demo](docs/demo.mp4)**
+
 Built solo for the Sarvam Year-End Hackathon (Dec 25 to 30, 2026), Track 4: Learn a New Skill.
 
 ![Typing "how the human heart works" and watching the board draw it step by step](docs/screens/lesson.gif)

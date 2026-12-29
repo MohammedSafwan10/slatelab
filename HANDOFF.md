@@ -37,4 +37,4 @@
 
 1. Redeploy on Coolify, then check on the live site: a textbook photo from a phone, a share link in a private tab (and again after another redeploy, so `/data` persists), `/admin`, and Raise Hand with sound.
 2. Listen to the voices and try a real phone.
-3. Record the demo video and write the posts. The README pictures are in `docs/screens/`.
+3. Upload the demo video (`docs/demo.mp4`), put its link in the project form and write the posts. The README pictures are in `docs/screens/`.
